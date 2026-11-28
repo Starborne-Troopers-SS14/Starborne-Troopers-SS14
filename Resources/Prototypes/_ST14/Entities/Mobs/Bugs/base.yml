@@ -432,7 +432,8 @@
     suckSound:
       path: /Audio/_ST14/Mobs/Bugs/brain_suck.ogg
 
-# Placeholder queen: a swollen brain bug that never moves and only lays larvae.
+# The queen: a body on a great egg sac. She never moves and only lays larvae; each birth plays on the sprite
+# (ST14HiveQueenVisualsSystem) and the larva is spawned where it lies in the last frame.
 - type: entity
   parent: [ ST14MobBugCoreBase, ST14MobBugSizeLarge ]
   id: ST14MobBugQueen
@@ -440,12 +441,31 @@
   description: The heart of the hive, swollen with eggs. Kill it and the hive will never grow back.
   components:
   - type: Sprite
-    sprite: _ST14/Mobs/Bugs/brain.rsi
-    scale: 1.4, 1.4
-    color: "#C88CFF"
+    sprite: _ST14/Mobs/Bugs/queen.rsi
+    noRot: true
     layers:
     - map: [ "enum.DamageStateVisualLayers.Base" ]
       state: alive
+    - map: [ "ST14QueenLaying" ]
+      state: laying
+      visible: false
+  # 128 px of art on a 192 px frame: the body and the sac, not the tips of the legs
+  - type: Fixtures
+    fixtures:
+      fix1:
+        shape: !type:PolygonShape
+          vertices:
+            - -1.60,-1.95
+            - 1.60,-1.95
+            - 1.60,-0.30
+            - 0.80,1.40
+            - -0.80,1.40
+            - -1.60,-0.30
+        density: 600
+        mask:
+        - MobMask
+        layer:
+        - MobLayer
   - type: Physics
     bodyType: Static
   - type: MobThresholds
