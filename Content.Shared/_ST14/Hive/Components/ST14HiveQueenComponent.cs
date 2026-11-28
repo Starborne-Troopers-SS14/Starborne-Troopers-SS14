@@ -1,5 +1,7 @@
+using System.Numerics;
 using Robust.Shared.Audio;
 using Robust.Shared.Prototypes;
+using Robust.Shared.Serialization;
 
 namespace Content.Shared._ST14.Hive.Components;
 
@@ -29,4 +31,28 @@ public sealed partial class ST14HiveQueenComponent : Component
 
     [ViewVariables]
     public List<EntityUid> Laid = new();
+
+    /// <summary>
+    /// How long the birth plays on the sprite (the "laying" state of the RSI); the larva comes into being at its end
+    /// </summary>
+    [DataField]
+    public TimeSpan LayDuration = TimeSpan.FromSeconds(2.3);
+
+    /// <summary>
+    /// Where the larva lies in the last frame of the birth, from the queen's centre, in tiles
+    /// </summary>
+    [DataField]
+    public Vector2 LarvaOffset = new(2.375f, -1.69f);
+
+    /// <summary>
+    /// When the birth now playing ends, if one is
+    /// </summary>
+    [DataField, AutoPausedField]
+    public TimeSpan? LayingUntil;
+}
+
+[Serializable, NetSerializable]
+public enum ST14HiveQueenVisuals : byte
+{
+    Laying,
 }

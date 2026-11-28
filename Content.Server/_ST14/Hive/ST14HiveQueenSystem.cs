@@ -1,8 +1,8 @@
 using Content.Shared._ST14.Hive.Components;
 using Content.Shared.Mind.Components;
 using Content.Shared.Mobs.Systems;
+using Robust.Server.GameObjects;
 using Robust.Shared.Audio.Systems;
-using Robust.Shared.Random;
 using Robust.Shared.Timing;
 
 namespace Content.Server._ST14.Hive;
@@ -13,10 +13,10 @@ namespace Content.Server._ST14.Hive;
 public sealed partial class ST14HiveQueenSystem : EntitySystem
 {
     [Dependency] private IGameTiming _timing = default!;
-    [Dependency] private IRobustRandom _random = default!;
     [Dependency] private SharedAudioSystem _audio = default!;
     [Dependency] private MobStateSystem _mobState = default!;
     [Dependency] private SharedTransformSystem _transform = default!;
+    [Dependency] private AppearanceSystem _appearance = default!;
 
     public override void Initialize()
     {
@@ -37,6 +37,14 @@ public sealed partial class ST14HiveQueenSystem : EntitySystem
         var query = EntityQueryEnumerator<ST14HiveQueenComponent>();
         while (query.MoveNext(out var uid, out var queen))
         {
+            if (queen.LayingUntil is { } until)
+            {
+                if (_timing.CurTime >= until)
+                    FinishLaying((uid, queen));
+
+                continue;
+            }
+
             if (_timing.CurTime < queen.NextLay)
                 continue;
 
@@ -51,13 +59,28 @@ public sealed partial class ST14HiveQueenSystem : EntitySystem
             if (queen.Laid.Count >= queen.MaxWaitingLarvae)
                 continue;
 
-            var offset = _random.NextVector2(0.5f, 1.2f);
-            var coords = _transform.GetMapCoordinates(uid).Offset(offset);
-            var larva = Spawn(queen.Larva, coords);
-            queen.Laid.Add(larva);
+            // The birth plays on the sprite first; the larva is spawned where it lies in its last frame
+            queen.LayingUntil = _timing.CurTime + queen.LayDuration;
+            _appearance.SetData(uid, ST14HiveQueenVisuals.Laying, true);
 
             if (queen.LaySound != null)
-                _audio.PlayPvs(queen.LaySound, larva);
+                _audio.PlayPvs(queen.LaySound, uid);
         }
+    }
+
+    private void FinishLaying(Entity<ST14HiveQueenComponent> queen)
+    {
+        queen.Comp.LayingUntil = null;
+        _appearance.SetData(queen, ST14HiveQueenVisuals.Laying, false);
+
+        // killed while giving birth: the larva dies with her
+        if (_mobState.IsDead(queen))
+            return;
+
+        var coords = _transform.GetMapCoordinates(queen).Offset(queen.Comp.LarvaOffset);
+        var larva = Spawn(queen.Comp.Larva, coords);
+        // it crawls out side-on, head to the east, as drawn
+        _transform.SetWorldRotation(larva, Direction.East.ToAngle());
+        queen.Comp.Laid.Add(larva);
     }
 }
