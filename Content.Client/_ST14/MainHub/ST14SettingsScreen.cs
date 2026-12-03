@@ -26,6 +26,7 @@ public sealed partial class ST14SettingsScreen : Control
     private readonly ST14AnimatedScene _scene;
     private readonly ST14CanvasLayout _canvas;
     private readonly List<SettingsTab> _tabs = new();
+    private readonly ST14LabelFitGroup _tabFits = new();
     private SettingsTab? _current;
     private Stylesheet? _controlsSheet;
     private readonly SettingsTab _adminTab;
@@ -96,7 +97,10 @@ public sealed partial class ST14SettingsScreen : Control
     private SettingsTab AddTab(int index, string id, string icon, ProtoId<ST14HubScenePrototype> scene, Vector2 position, Vector2 size,
         Func<Control> factory, Action<Control>? reload)
     {
-        var button = new ST14HubCategoryButton(_resCache, Loc.GetString($"st14-hub-settings-tab-{id}"), ST14HubStyle.Tex(_resCache, icon));
+        var button = new ST14HubCategoryButton(_resCache, Loc.GetString($"st14-hub-settings-tab-{id}"), ST14HubStyle.Tex(_resCache, icon))
+        {
+            FitGroup = _tabFits,
+        };
         // six categories along the bottom bar, the exit icon keeps the right corner
         _canvas.AddAt(button, new Vector2(0, 1), new Vector2(160 + 285 * index, -ST14HubStyle.HubBarCenter), new Vector2(270, 60));
 
@@ -409,11 +413,28 @@ public sealed class ST14HubCategoryButton : ContainerButton
         _label.VAlign = Label.VAlignMode.Center;
         _label.HorizontalExpand = true;
         _label.Align = Label.AlignMode.Center;
+        // a long translation like "Accessibility" gets a smaller font instead of running over the next tab
+        _label.ClipText = true;
+        if (_label is ST14ScaledLabel scaled)
+            scaled.FitWidth = true;
         row.AddChild(_label);
 
         AddChild(row);
         OnPressed += _ => Sounds.Play(ST14HubSound.Tab);
         UpdateLook();
+    }
+
+    /// <summary>
+    /// Tabs of the bar keep text of one size, the longest text decides it
+    /// </summary>
+    public ST14LabelFitGroup? FitGroup
+    {
+        get => (_label as ST14ScaledLabel)?.FitGroup;
+        set
+        {
+            if (_label is ST14ScaledLabel scaled)
+                scaled.FitGroup = value;
+        }
     }
 
     public bool Selected

@@ -109,7 +109,7 @@ public sealed partial class ServerGameTicker
 
             if (gameRule.CancelPresetOnTooFewPlayers)
             {
-                _chatManager.SendAdminAnnouncement(Loc.GetString("preset-not-enough-ready-players",
+                _chatManager.SendAdminAnnouncement(() => Loc.GetString("preset-not-enough-ready-players",
                     ("readyPlayersCount", args.Players.Length),
                     ("minimumPlayers", minPlayers),
                     ("presetName", name)));
@@ -144,7 +144,7 @@ public sealed partial class ServerGameTicker
             if (shell.Player != null)
             {
                 Admin.Add(LogType.EventStarted, $"{shell.Player} tried to add game rule [{rule}] via command");
-                _chatManager.SendAdminAnnouncement(Loc.GetString("add-gamerule-admin", ("rule", rule), ("admin", shell.Player)));
+                _chatManager.SendAdminAnnouncement(() => Loc.GetString("add-gamerule-admin", ("rule", rule), ("admin", shell.Player)));
             }
             else
             {

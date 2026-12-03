@@ -62,6 +62,7 @@ public sealed partial class ST14HubScreen : Control
     private readonly Label _hourLabel;
     private readonly Label _minuteLabel;
     private readonly Label _dateLabel;
+    private readonly ST14LabelFitGroup _plateFits = new(); // the plates of the bottom row share one text size
     private readonly Label _tempLabel;
     private readonly Label _statusLabel;
     private readonly ST14SettingsScreen _settings;
@@ -228,7 +229,7 @@ public sealed partial class ST14HubScreen : Control
 
     private ST14HubButton AddPlate(ST14CanvasLayout canvas, int index, string loc, Color? tint = null, Color? textColor = null)
     {
-        var button = new ST14HubButton(_resCache, Loc.GetString(loc), 19, tint, textColor);
+        var button = new ST14HubButton(_resCache, Loc.GetString(loc), 19, tint, textColor) { FitGroup = _plateFits };
         // the original starts the row with a big "Continue" card, here the plates take its place
         var x = RowLeft + PlateSize.X / 2 + RowStep * index;
         canvas.AddAt(button, new Vector2(0, 1), new Vector2(x, -PlateCenter), PlateSize);

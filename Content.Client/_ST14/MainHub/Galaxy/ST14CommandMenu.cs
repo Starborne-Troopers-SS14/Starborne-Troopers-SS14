@@ -502,10 +502,16 @@ public sealed partial class ST14CommandMenu : ST14WarScreenBase
     /// <summary>
     /// A label for a few lines of text, they start from the top of its place
     /// </summary>
-    private Label AddText(ST14CanvasLayout canvas, string text, ST14HubFont font, int size, Color color, float x, float y, float width, float height)
+    private Label AddText(ST14CanvasLayout canvas, string text, ST14HubFont font, int size, Color color, float x, float y, float width, float height,
+        bool rewrap = true)
     {
         var label = AddLabel(canvas, text, font, size, color, x, y, width, height);
         label.VerticalAlignment = VAlignment.Top;
+
+        // the character count of Wrap suits Cyrillic, wider Latin letters get broken again by the real width
+        if (rewrap && text.Contains('\n') && label is ST14ScaledLabel scaled)
+            scaled.WrapSource = text.Replace('\n', ' ');
+
         return label;
     }
 
@@ -643,7 +649,8 @@ public sealed partial class ST14CommandMenu : ST14WarScreenBase
             _speechShown = 0;
         }
 
-        _speechLabel = AddText(_left, _speech[..(int) MathF.Min(_speechShown, _speech.Length)], ST14HubFont.Regular, 14, Color.White, LeftX + 138, BodyTop + 20, 258, 126);
+        _speechLabel = AddText(_left, _speech[..(int) MathF.Min(_speechShown, _speech.Length)], ST14HubFont.Regular, 14, Color.White, LeftX + 138, BodyTop + 20, 258, 126,
+            rewrap: false);
 
         var y = BodyTop + 150;
         AddStep(1, Step.Target, Loc.GetString("st14-hq-step-target"), TargetValue(war), TargetStatus(), ref y, true);
@@ -1085,6 +1092,10 @@ public sealed partial class ST14CommandMenu : ST14WarScreenBase
 
             var title = AddLabel(_right, Loc.GetString("st14-hq-landing-title").ToUpperInvariant(), ST14HubFont.Black, 20, ST14HubStyle.GoldLight, RightX, y, InnerWidth, 34);
             title.Align = Label.AlignMode.Center;
+            // a longer translation gets a smaller font instead of running out of the panel
+            title.ClipText = true;
+            if (title is ST14ScaledLabel scaledTitle)
+                scaledTitle.FitWidth = true;
             y += 40;
 
             var text = AddText(_right, Wrap(Loc.GetString("st14-hq-landing-text"), 40), ST14HubFont.Regular, 15, Color.White, RightX, y, InnerWidth, 90);

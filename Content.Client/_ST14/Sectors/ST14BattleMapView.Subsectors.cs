@@ -13,7 +13,8 @@ namespace Content.Client._ST14.Sectors;
 /// </summary>
 public sealed partial class ST14BattleMapView
 {
-    private static readonly string[] PointLetters = { "А", "Б", "В", "Г", "Д", "Е" };
+    // Letters of the points in the client language, one string so a language keeps its own alphabet
+    private static string[] PointLetters => Loc.GetString("st14-battle-map-point-letters").Split(' ');
     private static readonly Color Free = Color.FromHex("#C9C3B4");
 
     /// <summary>
@@ -114,6 +115,7 @@ public sealed partial class ST14BattleMapView
     private void AddPointMarks()
     {
         var size = Math.Clamp(5f * _zoom, 7f, 16f);
+        var letters = PointLetters;
         foreach (var group in PointsByCell())
         {
             foreach (var point in group)
@@ -142,12 +144,13 @@ public sealed partial class ST14BattleMapView
     {
         var font = ST14HubStyle.Font(_cache, ST14HubFont.SemiBold, Math.Clamp((int) (4f * _zoom), 11, 18));
         var size = Math.Clamp(5f * _zoom, 7f, 16f);
+        var letters = PointLetters;
         foreach (var group in PointsByCell())
         {
             var index = 0;
             foreach (var point in group)
             {
-                var letter = PointLetters[index++ % PointLetters.Length];
+                var letter = letters[index++ % letters.Length];
                 if (ToWorld(point.Cell, point.Position) is { } world)
                     ST14HubStyle.DrawRotatedText(handle, font, letter, ToScreen(world) + new Vector2(0, size + font.GetLineHeight(1f) * 0.6f), 0, Color.White, ST14HubStyle.TextShadow);
             }

@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.Linq;
 using System.Globalization;
 using Content.Shared._ST14.Localization;
 using Robust.Shared.Enums;
@@ -41,6 +42,26 @@ public sealed partial class ServerLanguageSystem : EntitySystem
         return _cultures.GetValueOrDefault(session.UserId);
     }
 
+    /// <summary>
+    /// Server strings follow the language of the player until disposed, for messages meant only for them
+    /// </summary>
+    public CultureScope Scope(ICommonSession session)
+    {
+        return GetCulture(session) is { } culture ? new CultureScope(culture) : default;
+    }
+
+    /// <summary>
+    /// Builds and sends a message once for every language among the players, each gets it in their own language
+    /// </summary>
+    public void SendPerLanguage(IEnumerable<ICommonSession> sessions, Action<Filter> send)
+    {
+        foreach (var group in sessions.GroupBy(session => GetEffectiveCulture(session).Name))
+        {
+            using var scope = new CultureScope(new CultureInfo(group.Key));
+            send(Filter.Empty().AddPlayers(group));
+        }
+    }
+
     public CultureInfo GetEffectiveCulture(ICommonSession session)
     {
         return GetCulture(session) ?? _localization.DefaultCulture ?? new CultureInfo(Cultures.Default);
@@ -56,12 +77,18 @@ public sealed partial class ServerLanguageSystem : EntitySystem
 
     private void OnSetLanguage(SetLanguageMessage message, EntitySessionEventArgs args)
     {
+        var before = GetCulture(args.SenderSession)?.Name;
+
         if (Cultures.IsSupported(message.Culture))
             _cultures[args.SenderSession.UserId] = new CultureInfo(message.Culture);
         else
             _cultures.Remove(args.SenderSession.UserId);
 
         SendLanguage(args.SenderSession);
+
+        // the lobby info went out before the language was known, so it comes again in the right one
+        if (GetCulture(args.SenderSession)?.Name != before)
+            EntityManager.System<Content.Server.GameTicking.ServerGameTicker>().UpdateInfoText();
     }
 
     private void SendLanguage(ICommonSession session)

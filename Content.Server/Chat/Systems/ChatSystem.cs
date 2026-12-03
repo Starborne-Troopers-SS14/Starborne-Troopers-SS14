@@ -72,7 +72,7 @@ public sealed partial class ChatSystem : SharedChatSystem
         if (_loocEnabled == val) return;
 
         _loocEnabled = val;
-        _chatManager.DispatchServerAnnouncement(
+        _chatManager.DispatchServerAnnouncement(() =>
             Loc.GetString(val ? "chat-manager-looc-chat-enabled-message" : "chat-manager-looc-chat-disabled-message"));
     }
 
@@ -81,7 +81,7 @@ public sealed partial class ChatSystem : SharedChatSystem
         if (_deadLoocEnabled == val) return;
 
         _deadLoocEnabled = val;
-        _chatManager.DispatchServerAnnouncement(
+        _chatManager.DispatchServerAnnouncement(() =>
             Loc.GetString(val ? "chat-manager-dead-looc-chat-enabled-message" : "chat-manager-dead-looc-chat-disabled-message"));
     }
 
@@ -91,7 +91,7 @@ public sealed partial class ChatSystem : SharedChatSystem
             return;
 
         _critLoocEnabled = val;
-        _chatManager.DispatchServerAnnouncement(
+        _chatManager.DispatchServerAnnouncement(() =>
             Loc.GetString(val ? "chat-manager-crit-looc-chat-enabled-message" : "chat-manager-crit-looc-chat-disabled-message"));
     }
 
@@ -101,7 +101,7 @@ public sealed partial class ChatSystem : SharedChatSystem
             return;
 
         _deadChatEnabled = val;
-        _chatManager.DispatchServerAnnouncement(
+        _chatManager.DispatchServerAnnouncement(() =>
             Loc.GetString(val ? "chat-manager-dead-chat-enabled-message" : "chat-manager-dead-chat-disabled-message"));
     }
 
