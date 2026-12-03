@@ -22,6 +22,7 @@ using Content.Shared.Mobs.Components;
 using Content.Shared.Mobs.Systems;
 using Content.Shared.NPC.Components;
 using Content.Shared.NPC.Systems;
+using Content.Shared.Parallax;
 using Content.Shared.Roles.Jobs;
 using Content.Shared.Weapons.Ranged.Components;
 using Robust.Shared.Configuration;
@@ -339,6 +340,9 @@ public sealed partial class ST14SectorSystem : EntitySystem
         foreach (var level in levels.Values)
         {
             _mainOf[level] = map.Value;
+
+            // where there is no floor the sandstorm goes on, not open space: old saves and fresh maps alike
+            SetParallax(level, Settings.Parallax);
         }
 
         if (saved)
@@ -354,6 +358,16 @@ public sealed partial class ST14SectorSystem : EntitySystem
         }
 
         _subsectors.PreparePoints(map.Value, grids!, cell, hiveHeld, !saved);
+    }
+
+    private void SetParallax(EntityUid map, string parallax)
+    {
+        var comp = EnsureComp<ParallaxComponent>(map);
+        if (comp.Parallax == parallax)
+            return;
+
+        comp.Parallax = parallax;
+        Dirty(map, comp);
     }
 
     private void EnsureGravity(EntityUid uid)

@@ -102,4 +102,11 @@ public sealed partial class ST14SectorSettingsPrototype : IPrototype
     /// </summary>
     [DataField]
     public ProtoId<Content.Shared._ST14.ZLevels.Layers.ST14ZLayerSetPrototype>? Layers;
+
+    /// <summary>
+    /// The parallax of every sector map and every z-level of it: what is seen where there is no floor. Plain id,
+    /// parallaxes are client prototypes
+    /// </summary>
+    [DataField]
+    public string Parallax = "ST14Sandstorm";
 }

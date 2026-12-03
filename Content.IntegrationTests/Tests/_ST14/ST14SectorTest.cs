@@ -11,11 +11,13 @@ using Content.Shared._ST14.Sectors;
 using Content.Shared.CCVar;
 using Content.Shared.GameTicking;
 using Content.Shared.Maps;
+using Content.Shared.Parallax;
 using Content.Shared.Spawners.Components;
 using Robust.Shared.ContentPack;
 using Robust.Shared.EntitySerialization.Systems;
 using Robust.Shared.GameObjects;
 using Robust.Shared.Map;
+using Robust.Shared.Map.Components;
 using Robust.Shared.Prototypes;
 using Robust.Shared.Utility;
 
@@ -27,6 +29,9 @@ public sealed class ST14SectorTest : GameTest
 {
     // a plain string: on a server without the hive this prototype does not exist
     private static readonly string BugSpawnPoint = "ST14SpawnPointBug";
+
+    // the parallax of the sectors, a client prototype: the server only carries its id
+    private const string SandstormSky = "ST14Sandstorm";
 
     /// <summary>
     /// Every terrain of the galaxy map has a sector map file and the war has a next battle
@@ -68,7 +73,8 @@ public sealed class ST14SectorTest : GameTest
     }
 
     /// <summary>
-    /// The sector template is a hexagon closed off by the storm with a passage on every edge, spawn points for both sides and places for queens
+    /// The sector template is a hexagon closed off all round by the storm (crossing works anywhere along an edge, there are no
+    /// passages any more), the sandstorm sky, spawn points for both sides and places for queens
     /// </summary>
     [Test]
     public async Task TemplateLayoutTest()
@@ -90,7 +96,9 @@ public sealed class ST14SectorTest : GameTest
             Assert.Multiple(() =>
             {
                 Assert.That(storm, Is.GreaterThan(1000), "The storm does not run along the edges.");
-                Assert.That(gates.OrderBy(e => e), Is.EqualTo(Enumerable.Range(0, 6)), "The template needs one passage on each of the six edges.");
+                Assert.That(gates, Is.Empty, "The template still has the old passages: every stretch of an edge crosses now.");
+                Assert.That(entMan.GetComponentOrNull<ParallaxComponent>(map.Value)?.Parallax, Is.EqualTo(SandstormSky),
+                    "The template opens onto space instead of the sandstorm.");
                 Assert.That(points, Does.Contain("ST14Engineer"), "No landing points for the troopers.");
                 // the hive's points come with the hive
                 if (server.ProtoMan.HasIndex<EntityPrototype>(BugSpawnPoint))
@@ -145,7 +153,14 @@ public sealed class ST14SectorTest : GameTest
             Assert.That(sectors.LoadedMaps.Keys, Is.EquivalentTo(new[] { first }), "The first round should load the target alone.");
 
             var map = sectors.LoadedMaps[first];
-            var grid = entMan.GetComponent<TransformComponent>(FindGate(entMan, map, 0)).GridUid!.Value;
+            var grid = SectorGrid(entMan, map);
+
+            // where there is no floor the sandstorm goes on, on the sector and on every level around it
+            foreach (var level in server.System<Content.Server._ST14.ZLevels.Layers.ST14ZLayerSystem>().GetLevels(map).Values)
+            {
+                Assert.That(entMan.GetComponentOrNull<ParallaxComponent>(level)?.Parallax, Is.EqualTo(SandstormSky),
+                    $"Level {entMan.GetComponent<MetaDataComponent>(level).EntityName} opens onto space instead of the sandstorm.");
+            }
             entMan.SpawnEntity("WallSolid", new EntityCoordinates(grid, builtAt));
             var corpse = entMan.SpawnEntity("MobHuman", new EntityCoordinates(grid, builtAt + new Vector2(2, 0)));
             server.System<Content.Shared.Mobs.Systems.MobStateSystem>().ChangeMobState(corpse, Content.Shared.Mobs.MobState.Dead);
@@ -237,17 +252,25 @@ public sealed class ST14SectorTest : GameTest
         await pair.CleanReturnAsync();
     }
 
-    private static EntityUid FindGate(IEntityManager entMan, EntityUid map, int edge)
+    /// <summary>
+    /// The biggest grid of a sector map: the ground of the sector
+    /// </summary>
+    private static EntityUid SectorGrid(IEntityManager entMan, EntityUid map)
     {
         var mapId = entMan.GetComponent<TransformComponent>(map).MapID;
-        var query = entMan.AllEntityQueryEnumerator<ST14SectorGateComponent, TransformComponent>();
-        while (query.MoveNext(out var uid, out var gate, out var xform))
+        EntityUid? best = null;
+        var size = -1f;
+        var query = entMan.AllEntityQueryEnumerator<MapGridComponent, TransformComponent>();
+        while (query.MoveNext(out var uid, out var grid, out var xform))
         {
-            if (gate.Edge == edge && xform.MapID == mapId)
-                return uid;
+            if (xform.MapID != mapId || grid.LocalAABB.Size.LengthSquared() <= size)
+                continue;
+
+            best = uid;
+            size = grid.LocalAABB.Size.LengthSquared();
         }
 
-        Assert.Fail($"The map has no passage on edge {edge}.");
-        return default;
+        Assert.That(best, Is.Not.Null, "The sector map has no ground.");
+        return best!.Value;
     }
 }

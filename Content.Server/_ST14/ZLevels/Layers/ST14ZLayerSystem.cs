@@ -9,6 +9,7 @@ using Content.Shared._ST14.ZLevels.Layers;
 using Content.Shared._ST14.ZLevels.Roof;
 using Content.Shared.Gravity;
 using Content.Shared.Maps;
+using Content.Shared.Parallax;
 using Robust.Server.GameObjects;
 using Robust.Shared.Map;
 using Robust.Shared.Map.Components;
@@ -136,6 +137,14 @@ public sealed partial class ST14ZLayerSystem : EntitySystem
             var light = EnsureComp<MapLightComponent>(map);
             light.AmbientLightColor = mainLight.AmbientLightColor;
             Dirty(map, light);
+        }
+
+        // and the same void where there is no floor, so a level does not open onto space under a sandy sector
+        if (TryComp<ParallaxComponent>(mainMap, out var mainParallax))
+        {
+            var parallax = EnsureComp<ParallaxComponent>(map);
+            parallax.Parallax = mainParallax.Parallax;
+            Dirty(map, parallax);
         }
 
         CopyGravity(mainMap, map);
