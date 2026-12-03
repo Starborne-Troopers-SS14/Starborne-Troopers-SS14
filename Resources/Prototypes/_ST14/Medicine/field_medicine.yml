@@ -167,8 +167,10 @@
   - type: Item
     sprite: _ST14/Objects/Specific/Medical/autoinjector.rsi
     inhandVisuals: {}
+  # two levels, not one: with one the vanilla visualizer shows a half-filled pen as spent, and every pen here holds
+  # less than it could
   - type: SolutionContainerVisuals
-    maxFillLevels: 1
+    maxFillLevels: 2
     changeColor: false
     emptySpriteName: spent
 
@@ -180,7 +182,7 @@
   components:
   - type: Sprite
     layers:
-    - state: Morphine
+    - state: indigo
       map: ["enum.SolutionContainerLayers.Fill"]
   - type: Solution
     solution:
@@ -196,7 +198,7 @@
   components:
   - type: Sprite
     layers:
-    - state: Adrenaline
+    - state: red
       map: ["enum.SolutionContainerLayers.Fill"]
   - type: Solution
     solution:
@@ -212,7 +214,7 @@
   components:
   - type: Sprite
     layers:
-    - state: CombatStim
+    - state: black
       map: ["enum.SolutionContainerLayers.Fill"]
   - type: Solution
     solution:
@@ -228,7 +230,7 @@
   components:
   - type: Sprite
     layers:
-    - state: Tranexamic
+    - state: brown
       map: ["enum.SolutionContainerLayers.Fill"]
   - type: Solution
     solution:
@@ -244,7 +246,7 @@
   components:
   - type: Sprite
     layers:
-    - state: Naloxone
+    - state: teal
       map: ["enum.SolutionContainerLayers.Fill"]
   - type: Solution
     solution:
@@ -260,7 +262,7 @@
   components:
   - type: Sprite
     layers:
-    - state: Ketamine
+    - state: magenta
       map: ["enum.SolutionContainerLayers.Fill"]
   - type: Solution
     solution:
@@ -351,7 +353,7 @@
   components:
   - type: Sprite
     layers:
-    - state: Atropine
+    - state: purple
       map: ["enum.SolutionContainerLayers.Fill"]
   - type: Solution
     solution:
@@ -367,7 +369,7 @@
   components:
   - type: Sprite
     layers:
-    - state: Amiodarone
+    - state: maroon
       map: ["enum.SolutionContainerLayers.Fill"]
   - type: Solution
     solution:
@@ -383,7 +385,7 @@
   components:
   - type: Sprite
     layers:
-    - state: Ketorolac
+    - state: blue
       map: ["enum.SolutionContainerLayers.Fill"]
   - type: Solution
     solution:
@@ -399,7 +401,7 @@
   components:
   - type: Sprite
     layers:
-    - state: Antibiotic
+    - state: white
       map: ["enum.SolutionContainerLayers.Fill"]
   - type: Solution
     solution:
@@ -415,7 +417,7 @@
   components:
   - type: Sprite
     layers:
-    - state: Antipyretic
+    - state: cyan
       map: ["enum.SolutionContainerLayers.Fill"]
   - type: Solution
     solution:
@@ -431,7 +433,7 @@
   components:
   - type: Sprite
     layers:
-    - state: Osteogen
+    - state: tan
       map: ["enum.SolutionContainerLayers.Fill"]
   - type: Solution
     solution:
@@ -447,7 +449,7 @@
   components:
   - type: Sprite
     layers:
-    - state: Regenerol
+    - state: darkgreen
       map: ["enum.SolutionContainerLayers.Fill"]
   - type: Solution
     solution:
@@ -463,7 +465,7 @@
   components:
   - type: Sprite
     layers:
-    - state: Antivenom
+    - state: green
       map: ["enum.SolutionContainerLayers.Fill"]
   - type: Solution
     solution:
@@ -479,7 +481,7 @@
   components:
   - type: Sprite
     layers:
-    - state: Modafinil
+    - state: olive
       map: ["enum.SolutionContainerLayers.Fill"]
   - type: Solution
     solution:
@@ -495,7 +497,7 @@
   components:
   - type: Sprite
     layers:
-    - state: Plasma
+    - state: yellow
       map: ["enum.SolutionContainerLayers.Fill"]
   - type: Solution
     solution:
@@ -580,23 +582,36 @@
     - id: ST14PlasmaPen
       amount: 2
 
-# A bag of blood for the vein: a quarter of the blood back in one go. The medic hangs it, it takes a while
+# A bag of blood for the vein, poured in three portions: each gives back a twelfth of the blood, the empty bag stays
 - type: entity
   parent: BaseItem
   id: ST14BloodBag
   name: blood bag
-  description: Half a litre of donor blood with a needle. Puts back a quarter of the blood of a man who lost it. Hang it and wait.
+  description: Half a litre of donor blood with a needle, given a portion at a time. The whole bag puts back a quarter of the blood of a man who lost it.
   components:
   - type: Sprite
     sprite: _ST14/Objects/Specific/Medical/bloodbag.rsi
-    state: filled-3
+    layers:
+    - state: filled-3
+      map: ["enum.ST14TreatmentVisuals.Uses"]
+  - type: Appearance
+  - type: GenericVisualizer
+    visuals:
+      enum.ST14TreatmentVisuals.Uses:
+        enum.ST14TreatmentVisuals.Uses:
+          3: { state: filled-3 }
+          2: { state: filled-2 }
+          1: { state: filled-1 }
+          0: { state: base }
   - type: Item
     sprite: _ST14/Objects/Specific/Medical/bloodbag.rsi
     size: Small
   - type: ST14Treatment
     kind: Transfusion
-    delay: 6
-    selfDelay: 9
+    delay: 4
+    selfDelay: 6
+    uses: 3
+    keepEmpty: true
     startSound:
       path: /Audio/Items/Medical/brutepack_begin.ogg
     endSound:

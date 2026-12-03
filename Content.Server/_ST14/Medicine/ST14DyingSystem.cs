@@ -1,8 +1,4 @@
 using Content.Shared._ST14.Medicine;
-using Content.Shared.Damage;
-using Content.Shared.Damage.Prototypes;
-using Content.Shared.Damage.Systems;
-using Content.Shared.FixedPoint;
 using Content.Shared.Humanoid;
 using Content.Shared.Medical;
 using Content.Shared.Mobs;
@@ -11,7 +7,6 @@ using Content.Shared.Traits.Assorted;
 using Robust.Server.Audio;
 using Robust.Server.GameObjects;
 using Robust.Shared.Player;
-using Robust.Shared.Prototypes;
 using Robust.Shared.Timing;
 
 namespace Content.Server._ST14.Medicine;
@@ -21,15 +16,11 @@ namespace Content.Server._ST14.Medicine;
 /// </summary>
 public sealed partial class ST14DyingSystem : EntitySystem
 {
-    private static readonly ProtoId<DamageTypePrototype> DyingDamage = "Asphyxiation";
-    private static readonly ProtoId<DamageGroupPrototype> ReviveHealGroup = "Brute";
     private static readonly TimeSpan ReviveBeatDelay = TimeSpan.FromSeconds(1);
 
     [Dependency] private IGameTiming _timing = default!;
-    [Dependency] private IPrototypeManager _prototype = default!;
     [Dependency] private AudioSystem _audio = default!;
-    [Dependency] private DamageableSystem _damageable = default!;
-    [Dependency] private MobThresholdSystem _thresholds = default!;
+    [Dependency] private ST14WoundSystem _wounds = default!;
 
     private readonly List<Entity<ST14DyingComponent>> _due = new();
     private readonly List<EntityUid> _lost = new();
@@ -86,10 +77,21 @@ public sealed partial class ST14DyingSystem : EntitySystem
 
     private void OnDefibrillated(Entity<ST14DyingComponent> ent, ref TargetDefibrillatedEvent args)
     {
-        ent.Comp.ReviveBeat = true;
-        ent.Comp.Result = ST14BeatResult.None;
-        ent.Comp.NextBeat = _timing.CurTime + ReviveBeatDelay;
-        Dirty(ent);
+        BigBeat(ent.Owner);
+    }
+
+    /// <summary>
+    /// The one big beat after a shock: caught in time it gives the brain its oxygen back
+    /// </summary>
+    public void BigBeat(EntityUid uid)
+    {
+        if (!TryComp<ST14DyingComponent>(uid, out var dying))
+            return;
+
+        dying.ReviveBeat = true;
+        dying.Result = ST14BeatResult.None;
+        dying.NextBeat = _timing.CurTime + ReviveBeatDelay;
+        Dirty(uid, dying);
     }
 
     private void OnPress(ST14HeartbeatPressEvent ev, EntitySessionEventArgs args)
@@ -119,10 +121,9 @@ public sealed partial class ST14DyingSystem : EntitySystem
     /// <param name="after">The beat just done: the next one keeps the rhythm from it, not from when the server got to it</param>
     private void NextBeat(Entity<ST14DyingComponent> ent, TimeSpan? after = null)
     {
-        var critical = _thresholds.GetThresholdForState(ent, MobState.Critical);
-        var dead = _thresholds.GetThresholdForState(ent, MobState.Dead);
-        var progress = dead > critical
-            ? Math.Clamp((_damageable.GetTotalDamage(ent.Owner) - critical).Float() / (dead - critical).Float(), 0f, 1f)
+        // the heart slows as the brain runs out of oxygen
+        var progress = TryComp<ST14WoundsComponent>(ent, out var wounds)
+            ? Math.Clamp(wounds.Hypoxia / wounds.DeadHypoxia, 0f, 1f)
             : 0f;
 
         ent.Comp.BeatInterval = MathHelper.Lerp(ent.Comp.FastestInterval, ent.Comp.SlowestInterval, progress);
@@ -138,7 +139,7 @@ public sealed partial class ST14DyingSystem : EntitySystem
         if (ent.Comp.ReviveBeat)
         {
             if (ent.Comp.Result == ST14BeatResult.Hit)
-                _damageable.HealDistributed(ent.Owner, -ent.Comp.ReviveHeal, ReviveHealGroup);
+                _wounds.Heal(ent.Owner, ent.Comp.ReviveHeal);
         }
         else
         {
@@ -149,9 +150,7 @@ public sealed partial class ST14DyingSystem : EntitySystem
                 _ => 1f,
             };
 
-            var damage = new DamageSpecifier(_prototype.Index(DyingDamage),
-                FixedPoint2.New(ent.Comp.DamagePerSecond * ent.Comp.BeatInterval * multiplier));
-            _damageable.TryChangeDamage(ent.Owner, damage, ignoreResistances: true, interruptsDoAfters: false, ignoreGlobalModifiers: true);
+            _wounds.AddHypoxia(ent.Owner, ent.Comp.DamagePerSecond * ent.Comp.BeatInterval * multiplier);
         }
 
         // the damage or the healing may have changed the state and taken the heart away

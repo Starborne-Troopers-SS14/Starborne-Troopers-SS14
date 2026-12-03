@@ -22,7 +22,8 @@ namespace Content.Server.Entry
             "OptionsVisualizer",
             "AnomalyScannerScreen",
             "MultipartMachineGhost",
-            "DirectionalArrowIndicator"
+            "DirectionalArrowIndicator",
+            "ST14CallingMedic", // ST14: the medic marks are gone, old sector saves may still carry it
         };
     }
 }

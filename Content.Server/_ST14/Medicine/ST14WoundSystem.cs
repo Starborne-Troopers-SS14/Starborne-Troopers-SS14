@@ -1,6 +1,7 @@
 using System.Linq;
 using Content.Server.Body.Components;
 using Content.Server.Chat.Systems;
+using Content.Server.Suicide;
 using Content.Server.Temperature.Systems;
 using Content.Shared.Alert;
 using Content.Shared.Temperature.Components;
@@ -15,7 +16,9 @@ using Content.Shared.Damage;
 using Content.Shared.Damage.Components;
 using Content.Shared.Damage.Prototypes;
 using Content.Shared.Damage.Systems;
+using Content.Shared.DamageOverlay;
 using Content.Shared.Examine;
+using Content.Shared.Interaction.Events;
 using Content.Shared.FixedPoint;
 using Content.Shared.Jittering;
 using Content.Shared.Medical;
@@ -24,6 +27,7 @@ using Content.Shared.Mobs.Systems;
 using Content.Shared.NPC.Prototypes;
 using Content.Shared.NPC.Systems;
 using Content.Shared.Popups;
+using Content.Shared.Rejuvenate;
 using Content.Shared.Speech.Components;
 using Content.Shared.StatusEffectNew;
 using Content.Shared.Stunnable;
@@ -56,7 +60,8 @@ public sealed partial class ST14WoundSystem : EntitySystem
     /// <summary>
     /// Blood one bag puts back, a quarter of all the blood of a human
     /// </summary>
-    private const float TransfusionBlood = 150f;
+    // one portion of a bag of three
+    private const float TransfusionBlood = 50f;
 
     [Dependency] private IGameTiming _timing = default!;
     [Dependency] private IPrototypeManager _prototypes = default!;
@@ -69,6 +74,7 @@ public sealed partial class ST14WoundSystem : EntitySystem
     [Dependency] private ChatSystem _chat = default!;
     [Dependency] private DamageableSystem _damageable = default!;
     [Dependency] private MobStateSystem _mobState = default!;
+    [Dependency] private MobThresholdSystem _thresholds = default!;
     [Dependency] private NpcFactionSystem _faction = default!;
     [Dependency] private SharedJitteringSystem _jitter = default!;
     [Dependency] private SharedPopupSystem _popup = default!;
@@ -78,6 +84,7 @@ public sealed partial class ST14WoundSystem : EntitySystem
     [Dependency] private ST14DismembermentSystem _dismember = default!;
     [Dependency] private ST14DyingSystem _dying = default!;
     [Dependency] private ST14WoundEffectsSystem _effects = default!;
+    [Dependency] private SharedDamageOverlaySystem _overlay = default!;
 
     /// <summary>
     /// When someone last pressed on the chest of a stopped heart: until then the body suffocates slower
@@ -95,9 +102,11 @@ public sealed partial class ST14WoundSystem : EntitySystem
 
         SubscribeLocalEvent<ST14WoundsComponent, MapInitEvent>(OnMapInit);
         SubscribeLocalEvent<ST14WoundsComponent, DamageDealtEvent>(OnDamage);
-        SubscribeLocalEvent<ST14WoundsComponent, MobStateChangedEvent>(OnMobState);
+        SubscribeLocalEvent<ST14WoundsComponent, MobStateChangedEvent>(OnMobState, before: new[] { typeof(MobThresholdSystem) });
+        SubscribeLocalEvent<ST14WoundsComponent, SuicideEvent>(OnSuicide, after: new[] { typeof(SuicideSystem) });
         SubscribeLocalEvent<ST14WoundsComponent, TargetDefibrillatedEvent>(OnDefibrillated);
         SubscribeLocalEvent<ST14WoundsComponent, ExaminedEvent>(OnExamined);
+        SubscribeLocalEvent<ST14WoundsComponent, RejuvenateEvent>(OnRejuvenate);
         InitializePharmacology();
     }
 
@@ -167,25 +176,47 @@ public sealed partial class ST14WoundSystem : EntitySystem
         // damage, the wounds heal and slow the body down on their own
         RemCompDeferred<PassiveDamageComponent>(ent);
         RemCompDeferred<SlowOnDamageComponent>(ent);
+
+        // and the station damage itself: the trauma, the blood and the heart decide when the body goes down
+        TakeOverDamage(ent);
     }
 
     private void OnDamage(Entity<ST14WoundsComponent> ent, ref DamageDealtEvent args)
     {
+        var zone = PickZone(ent);
+        var hit = Absorb(ent, args.Damage, zone);
+        TellDamaged(ent, args.Damage, args.InterruptsDoAfters, args.Origin);
+
+        if (hit > 0f)
+            _lastHit[ent] = _timing.CurTime;
+
         if (_mobState.IsDead(ent))
             return;
 
+        Wound(ent, args, zone);
+
+        // a strong shock can stop the heart
+        if (Damage(args.Damage, "Shock") >= HeartStoppingShock && _random.Prob(0.25f))
+            StopHeart(ent);
+
+        UpdateState(ent);
+        ShowVitals(ent);
+    }
+
+    /// <summary>
+    /// Opens the wounds a hit makes on the part it landed on
+    /// </summary>
+    private void Wound(Entity<ST14WoundsComponent> ent, DamageDealtEvent args, ST14BodyZone zone)
+    {
         var slash = Damage(args.Damage, "Slash");
         var pierce = Damage(args.Damage, "Piercing");
         var blunt = Damage(args.Damage, "Blunt");
-        var heat = Damage(args.Damage, "Heat");
+        var heat = Damage(args.Damage, "Heat") + Damage(args.Damage, "Caustic");
         var total = slash + pierce + blunt + heat;
         if (total <= 0f)
             return;
 
-        _lastHit[ent] = _timing.CurTime;
-
         ent.Comp.PainSpike = MathF.Min(70f, ent.Comp.PainSpike + total * 1.1f);
-        var zone = PickZone(ent);
 
         // bug claws drag the dirt of the hive into the wound
         var dirty = args.Origin is { } origin && _faction.IsMember(origin, Hive);
@@ -588,12 +619,20 @@ public sealed partial class ST14WoundSystem : EntitySystem
 
     private void OnDefibrillated(Entity<ST14WoundsComponent> ent, ref TargetDefibrillatedEvent args)
     {
+        if (_mobState.IsDead(ent))
+        {
+            TryRevive(ent, args.User);
+            return;
+        }
+
         if (ent.Comp.Heart == ST14HeartState.Arrest && _random.Prob(MathF.Min(0.97f, 0.85f + 0.3f * ent.Comp.RestartBonus)))
             RestartHeart(ent);
     }
 
     private void OnMobState(Entity<ST14WoundsComponent> ent, ref MobStateChangedEvent args)
     {
+        MirrorThresholds(ent, args.NewMobState);
+
         if (args.NewMobState == MobState.Dead)
         {
             _nextGrunt.Remove(ent);
@@ -608,6 +647,7 @@ public sealed partial class ST14WoundSystem : EntitySystem
         }
 
         Dirty(ent);
+        ShowVitals(ent);
     }
 
     #endregion
@@ -616,6 +656,9 @@ public sealed partial class ST14WoundSystem : EntitySystem
     {
         if (!args.IsInDetailsRange)
             return;
+
+        if (_mobState.IsDead(ent) && ent.Comp.Cause != ST14DeathCause.None)
+            args.PushMarkup(Loc.GetString($"st14-examine-death-{ent.Comp.Cause.ToString().ToLowerInvariant()}"));
 
         foreach (var (zone, seconds) in ent.Comp.Tourniquets)
         {
@@ -678,14 +721,17 @@ public sealed partial class ST14WoundSystem : EntitySystem
             Bleed(ent, blood, drugs);
             Infection(ent, drugs);
             Bones(ent, drugs);
-            SyncDamage(ent, drugs);
+            FadeTrauma(ent, drugs);
             Tourniquets(ent);
             Pain(ent);
             Heart(ent, now, drugs);
+            Oxygen(ent, now);
             Voice(ent, now);
 
             _effects.Refresh(ent);
             Dirty(uid, comp);
+            UpdateState(ent);
+            ShowVitals(ent);
         }
     }
 
@@ -726,7 +772,9 @@ public sealed partial class ST14WoundSystem : EntitySystem
         if (drugs.BloodRestore > 0f)
             _bloodstream.TryModifyBloodLevel((ent.Owner, blood), FixedPoint2.New(drugs.BloodRestore));
 
-        comp.Blood = _bloodstream.GetBloodLevel((ent.Owner, blood));
+        // a blood that cannot be read is not a body bled white: the level reads zero then, and it would kill
+        if (_solutions.ResolveSolution(ent.Owner, blood.BloodSolutionName, ref blood.BloodSolution, out _))
+            comp.Blood = _bloodstream.GetBloodLevel((ent.Owner, blood));
     }
 
     /// <summary>
@@ -809,9 +857,6 @@ public sealed partial class ST14WoundSystem : EntitySystem
         if (comp.Heart == ST14HeartState.Arrest)
         {
             comp.Pulse = 0;
-            var pumped = _cpr.TryGetValue(ent, out var until) && now < until;
-            var damage = new DamageSpecifier(_prototypes.Index(Asphyxiation), FixedPoint2.New(pumped ? 0.5f : 2.2f));
-            _damageable.TryChangeDamage(ent.Owner, damage, ignoreResistances: true, interruptsDoAfters: false);
             _status.TryUpdateStatusEffectDuration(ent, ForcedSleep, TimeSpan.FromSeconds(3));
 
             // adrenaline alone sometimes kicks it back

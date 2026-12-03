@@ -47,7 +47,7 @@ public enum ST14TreatmentKind : byte
 /// <summary>
 /// A medical tool used on a patient. One click treats the part that needs it most, the right-click menu picks the part
 /// </summary>
-[RegisterComponent, NetworkedComponent]
+[RegisterComponent, NetworkedComponent, AutoGenerateComponentState]
 public sealed partial class ST14TreatmentComponent : Component
 {
     [DataField(required: true)]
@@ -67,6 +67,18 @@ public sealed partial class ST14TreatmentComponent : Component
     /// </summary>
     [DataField]
     public bool Reusable;
+
+    /// <summary>
+    /// How many times it works before it is spent, like a bag of blood poured a portion at a time
+    /// </summary>
+    [DataField, AutoNetworkedField]
+    public int Uses = 1;
+
+    /// <summary>
+    /// Stays empty in the hand after the last use instead of being thrown away
+    /// </summary>
+    [DataField]
+    public bool KeepEmpty;
 
     /// <summary>
     /// The patient has to lie down
@@ -91,6 +103,15 @@ public sealed partial class ST14TreatmentComponent : Component
     /// </summary>
     [DataField]
     public EntProtoId? ReturnedItem;
+}
+
+/// <summary>
+/// The uses left in a medical tool, for its sprite
+/// </summary>
+[Serializable, NetSerializable]
+public enum ST14TreatmentVisuals : byte
+{
+    Uses,
 }
 
 [Serializable, NetSerializable]
@@ -184,7 +205,16 @@ public sealed class ST14MedScannerState(
     byte mobState,
     float ischemiaTime,
     float necrosisTime,
-    bool inRange) : BoundUserInterfaceState
+    bool inRange,
+    Dictionary<ST14BodyZone, float> trauma,
+    float totalTrauma,
+    float critTrauma,
+    float deadTrauma,
+    float headLethal,
+    float hypoxia,
+    float critHypoxia,
+    float deadHypoxia,
+    ST14DeathCause cause) : BoundUserInterfaceState
 {
     public readonly NetEntity Patient = patient;
     public readonly string Name = name;
@@ -208,25 +238,19 @@ public sealed class ST14MedScannerState(
     public readonly float IschemiaTime = ischemiaTime;
     public readonly float NecrosisTime = necrosisTime;
     public readonly bool InRange = inRange;
+
+    /// <summary>
+    /// The trauma of each part, and of all of them with the poison, against what puts the body down and kills it
+    /// </summary>
+    public readonly Dictionary<ST14BodyZone, float> Trauma = trauma;
+    public readonly float TotalTrauma = totalTrauma;
+    public readonly float CritTrauma = critTrauma;
+    public readonly float DeadTrauma = deadTrauma;
+    public readonly float HeadLethal = headLethal;
+
+    public readonly float Hypoxia = hypoxia;
+    public readonly float CritHypoxia = critHypoxia;
+    public readonly float DeadHypoxia = deadHypoxia;
+    public readonly ST14DeathCause Cause = cause;
 }
 
-/// <summary>
-/// A trooper the medics see marked once a wound is bad enough
-/// </summary>
-[RegisterComponent]
-public sealed partial class ST14MedicCallerComponent : Component;
-
-/// <summary>
-/// A badly wounded trooper as a medic sees him on the screen, near or far
-/// </summary>
-[Serializable, NetSerializable]
-public readonly record struct ST14MedicCall(NetEntity Caller, string Name, int Map, Vector2 Position);
-
-/// <summary>
-/// Every second to every medic: who is badly wounded and where
-/// </summary>
-[Serializable, NetSerializable]
-public sealed class ST14MedicCallsEvent(List<ST14MedicCall> calls) : EntityEventArgs
-{
-    public readonly List<ST14MedicCall> Calls = calls;
-}

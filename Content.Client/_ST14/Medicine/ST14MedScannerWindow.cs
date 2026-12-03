@@ -44,12 +44,27 @@ public sealed class ST14MedScannerWindow : DefaultWindow
     private readonly ST14MedBar _pain;
     private readonly ST14MedBar _load;
     private readonly Label _bleeding;
+    private readonly ST14MedBar _trauma;
+    private readonly ST14MedBar _air;
     private readonly BoxContainer _warnings;
     private readonly Label _warningsTitle;
-    private readonly ScrollContainer _warningsScroll;
     private readonly BoxContainer _wounds;
     private readonly BoxContainer _drugs;
     private readonly Label _range;
+
+    // the same window laid out four ways: the whole picture, without the doll, without the cardiogram, the bare numbers
+    private enum ScanLayout : byte { Full, Medium, Small, Tiny }
+
+    private readonly PanelContainer _left;
+    private readonly BoxContainer _header;
+    private readonly Label _headName;
+    private readonly Label _headState;
+    private readonly PanelContainer _heart;
+    private readonly Label _summary;
+    private readonly BoxContainer _vitals;
+    private readonly BoxContainer _lists;
+    private ScanLayout? _layout;
+    private (string Pulse, int Blood, string Bleeding) _summaryArgs = ("--", 100, "0.00");
 
     public ST14MedScannerWindow()
     {
@@ -58,19 +73,23 @@ public sealed class ST14MedScannerWindow : DefaultWindow
         var entities = IoCManager.Resolve<IEntityManager>();
 
         Title = Loc.GetString("st14-scan-title");
-        MinSize = new Vector2(1080, 720);
+        // the window shrinks to a small box and grows to the whole screen: what does not fit scrolls
+        MinSize = new Vector2(320, 240);
+        SetSize = new Vector2(1080, 720);
 
+        var outer = new ScrollContainer { HScrollEnabled = true, VScrollEnabled = true, HorizontalExpand = true, VerticalExpand = true };
+        Contents.AddChild(outer);
         var root = new BoxContainer { Orientation = BoxContainer.LayoutOrientation.Horizontal, SeparationOverride = 10, Margin = new Thickness(8) };
-        Contents.AddChild(root);
+        outer.AddChild(root);
 
         // the patient
-        var left = new PanelContainer { PanelOverride = ST14HubStyle.Flat(Panel, ST14HubStyle.Gold.WithAlpha(0.4f), 1), MinWidth = 250 };
+        var left = _left = new PanelContainer { PanelOverride = ST14HubStyle.Flat(Panel, ST14HubStyle.Gold.WithAlpha(0.4f), 1), MinWidth = 160 };
         var leftColumn = new BoxContainer { Orientation = BoxContainer.LayoutOrientation.Vertical, SeparationOverride = 4, Margin = new Thickness(8) };
         left.AddChild(leftColumn);
         _name = ST14HubStyle.Label(_cache, string.Empty, ST14HubFont.Bold, 18, ST14HubStyle.GoldLight, true);
         _name.ClipText = true;
         _state = ST14HubStyle.Label(_cache, string.Empty, ST14HubFont.SemiBold, 14, Good, true);
-        _doll = new ST14BodyDoll(entities.System<SpriteSystem>()) { MinSize = new Vector2(230, 430), VerticalExpand = true };
+        _doll = new ST14BodyDoll(entities.System<SpriteSystem>()) { MinSize = new Vector2(140, 220), VerticalExpand = true };
         _range = ST14HubStyle.Label(_cache, string.Empty, ST14HubFont.Medium, 12, Danger, true);
         leftColumn.AddChild(_name);
         leftColumn.AddChild(_state);
@@ -81,12 +100,22 @@ public sealed class ST14MedScannerWindow : DefaultWindow
         var right = new BoxContainer { Orientation = BoxContainer.LayoutOrientation.Vertical, SeparationOverride = 8, HorizontalExpand = true };
         root.AddChild(right);
 
+        // without the doll panel the name and the state go on top
+        _header = new BoxContainer { Orientation = BoxContainer.LayoutOrientation.Vertical, SeparationOverride = 0 };
+        _headName = Row(ST14HubStyle.Label(_cache, string.Empty, ST14HubFont.Bold, 16, ST14HubStyle.GoldLight, true), 24);
+        _headName.ClipText = true;
+        _headState = Row(ST14HubStyle.Label(_cache, string.Empty, ST14HubFont.SemiBold, 13, Good, true), 22);
+        _headState.ClipText = true;
+        _header.AddChild(_headName);
+        _header.AddChild(_headState);
+        right.AddChild(_header);
+
         // the heart
-        var heart = new PanelContainer { PanelOverride = ST14HubStyle.Flat(Color.Black, Good.WithAlpha(0.35f), 1) };
+        var heart = _heart = new PanelContainer { PanelOverride = ST14HubStyle.Flat(Color.Black, Good.WithAlpha(0.35f), 1) };
         var heartRow = new BoxContainer { Orientation = BoxContainer.LayoutOrientation.Horizontal, SeparationOverride = 10, Margin = new Thickness(6) };
         heart.AddChild(heartRow);
-        _cardiogram = new ST14Cardiogram { MinHeight = 90, HorizontalExpand = true };
-        var pulseColumn = new BoxContainer { Orientation = BoxContainer.LayoutOrientation.Vertical, MinWidth = 120 };
+        _cardiogram = new ST14Cardiogram { MinSize = new Vector2(120, 70), HorizontalExpand = true };
+        var pulseColumn = new BoxContainer { Orientation = BoxContainer.LayoutOrientation.Vertical, MinWidth = 100 };
         pulseColumn.AddChild(ST14HubStyle.Label(_cache, Loc.GetString("st14-scan-pulse"), ST14HubFont.SemiBold, 12, Muted));
         _pulse = ST14HubStyle.Label(_cache, "--", ST14HubFont.Black, 36, Good, true);
         pulseColumn.AddChild(_pulse);
@@ -94,28 +123,39 @@ public sealed class ST14MedScannerWindow : DefaultWindow
         heartRow.AddChild(pulseColumn);
         right.AddChild(heart);
 
-        // the vitals
-        var vitals = new GridContainer { Columns = 2, HSeparationOverride = 10, VSeparationOverride = 4 };
-        _blood = AddBar(vitals, "st14-scan-blood");
-        _pain = AddBar(vitals, "st14-scan-pain");
-        _load = AddBar(vitals, "st14-scan-heart-load");
-        vitals.AddChild(ST14HubStyle.Label(_cache, Loc.GetString("st14-scan-bleeding"), ST14HubFont.SemiBold, 13, Muted));
-        _bleeding = ST14HubStyle.Label(_cache, string.Empty, ST14HubFont.Bold, 14, Text);
-        vitals.AddChild(_bleeding);
-        right.AddChild(vitals);
+        // the pulse, the blood and the bleeding on one line when there is no room for the cardiogram
+        _summary = Line(string.Empty, Text, 14, ST14HubFont.Bold);
+        right.AddChild(_summary);
+
+        var body = right;
+
+        // the vitals: a plain column of rows, every row as tall as its tallest part
+        _vitals = new BoxContainer { Orientation = BoxContainer.LayoutOrientation.Vertical, SeparationOverride = 4 };
+        _trauma = AddBar(_vitals, "st14-scan-trauma");
+        _air = AddBar(_vitals, "st14-scan-hypoxia");
+        _blood = AddBar(_vitals, "st14-scan-blood");
+        _pain = AddBar(_vitals, "st14-scan-pain");
+        _load = AddBar(_vitals, "st14-scan-heart-load");
+        var bleedRow = new BoxContainer { Orientation = BoxContainer.LayoutOrientation.Horizontal, SeparationOverride = 10 };
+        var bleedName = Row(ST14HubStyle.Label(_cache, Loc.GetString("st14-scan-bleeding"), ST14HubFont.SemiBold, 13, Muted));
+        bleedName.MinWidth = 190;
+        bleedRow.AddChild(bleedName);
+        _bleeding = Row(ST14HubStyle.Label(_cache, string.Empty, ST14HubFont.Bold, 14, Text));
+        bleedRow.AddChild(_bleeding);
+        _vitals.AddChild(bleedRow);
+        body.AddChild(_vitals);
 
         // what is dangerous right now
         _warningsTitle = ST14HubStyle.Label(_cache, Loc.GetString("st14-scan-warnings"), ST14HubFont.Bold, 14, Danger);
-        _warningsTitle.Margin = new Thickness(0, 10, 0, 0);
-        right.AddChild(_warningsTitle);
+        _warningsTitle.Margin = new Thickness(0, 14, 0, 2);
+        Row(_warningsTitle);
+        body.AddChild(_warningsTitle);
         _warnings = new BoxContainer { Orientation = BoxContainer.LayoutOrientation.Vertical, SeparationOverride = 2 };
-        _warningsScroll = new ScrollContainer { HScrollEnabled = false, SetHeight = 118 };
-        _warningsScroll.AddChild(_warnings);
-        right.AddChild(_warningsScroll);
+        body.AddChild(_warnings);
 
         // wounds and drugs side by side
-        var lists = new BoxContainer { Orientation = BoxContainer.LayoutOrientation.Horizontal, SeparationOverride = 12, VerticalExpand = true };
-        right.AddChild(lists);
+        var lists = _lists = new BoxContainer { Orientation = BoxContainer.LayoutOrientation.Horizontal, SeparationOverride = 12, Margin = new Thickness(0, 6, 0, 0) };
+        body.AddChild(lists);
         _wounds = AddList(lists, "st14-scan-wounds");
         _drugs = AddList(lists, "st14-scan-drugs");
 
@@ -128,30 +168,72 @@ public sealed class ST14MedScannerWindow : DefaultWindow
         entities.System<SharedAudioSystem>().PlayGlobal(new SoundPathSpecifier(path), Filter.Local(), false, AudioParams.Default.WithVolume(volume));
     }
 
-    private ST14MedBar AddBar(GridContainer grid, string key)
+    private ST14MedBar AddBar(BoxContainer column, string key)
     {
-        grid.AddChild(ST14HubStyle.Label(_cache, Loc.GetString(key), ST14HubFont.SemiBold, 13, Muted));
-        var bar = new ST14MedBar { MinSize = new Vector2(300, 16), HorizontalExpand = true };
-        grid.AddChild(bar);
+        var row = new BoxContainer { Orientation = BoxContainer.LayoutOrientation.Horizontal, SeparationOverride = 10 };
+        var name = Row(ST14HubStyle.Label(_cache, Loc.GetString(key), ST14HubFont.SemiBold, 13, Muted));
+        name.MinWidth = 190;
+        row.AddChild(name);
+        var bar = new ST14MedBar { MinSize = new Vector2(80, 16), HorizontalExpand = true, VerticalAlignment = VAlignment.Center };
+        row.AddChild(bar);
+        column.AddChild(row);
         return bar;
+    }
+
+    protected override void FrameUpdate(FrameEventArgs args)
+    {
+        base.FrameUpdate(args);
+
+        var size = Size;
+        var layout = size.X >= 860 && size.Y >= 480 ? ScanLayout.Full
+            : size.X >= 600 && size.Y >= 360 ? ScanLayout.Medium
+            : size.X >= 420 && size.Y >= 280 ? ScanLayout.Small
+            : ScanLayout.Tiny;
+
+        if (layout == _layout)
+            return;
+
+        _layout = layout;
+        _left.Visible = layout == ScanLayout.Full;
+        _header.Visible = layout != ScanLayout.Full;
+        _heart.Visible = layout is ScanLayout.Full or ScanLayout.Medium;
+        _summary.Visible = layout is ScanLayout.Small or ScanLayout.Tiny;
+        _vitals.Visible = layout != ScanLayout.Tiny;
+        _lists.Visible = layout != ScanLayout.Tiny;
+        _lists.Orientation = layout == ScanLayout.Small ? BoxContainer.LayoutOrientation.Vertical : BoxContainer.LayoutOrientation.Horizontal;
+        SetSummary();
+    }
+
+    private void SetSummary()
+    {
+        var key = _layout == ScanLayout.Tiny ? "st14-scan-summary-short" : "st14-scan-summary";
+        _summary.Text = Loc.GetString(key, ("pulse", _summaryArgs.Pulse), ("blood", _summaryArgs.Blood), ("bleeding", _summaryArgs.Bleeding));
     }
 
     private BoxContainer AddList(BoxContainer parent, string key)
     {
-        var column = new BoxContainer { Orientation = BoxContainer.LayoutOrientation.Vertical, HorizontalExpand = true, SeparationOverride = 2 };
+        var column = new BoxContainer { Orientation = BoxContainer.LayoutOrientation.Vertical, HorizontalExpand = true, SizeFlagsStretchRatio = 1, SeparationOverride = 4, MinWidth = 0 };
         column.AddChild(ST14HubStyle.Label(_cache, Loc.GetString(key), ST14HubFont.Bold, 14, ST14HubStyle.GoldLight));
-        var scroll = new ScrollContainer { VerticalExpand = true, HScrollEnabled = false, MinHeight = 140 };
         var list = new BoxContainer { Orientation = BoxContainer.LayoutOrientation.Vertical, SeparationOverride = 2 };
-        scroll.AddChild(list);
-        column.AddChild(scroll);
+        column.AddChild(list);
         parent.AddChild(column);
         return list;
     }
 
-    private Label Line(string text, Color color, int size = 13)
+    private Label Line(string text, Color color, int size = 13, ST14HubFont font = ST14HubFont.Medium)
     {
-        var label = ST14HubStyle.Label(_cache, text, ST14HubFont.Medium, size, color);
+        var label = ST14HubStyle.Label(_cache, text, font, size, color);
         label.ClipText = true;
+        return Row(label, size + 9);
+    }
+
+    /// <summary>
+    /// The game fonts draw lower than they measure: every line gets room enough that the next one does not cover it
+    /// </summary>
+    private static Label Row(Label label, int height = 24)
+    {
+        label.MinHeight = height;
+        label.VAlign = Label.VAlignMode.Center;
         return label;
     }
 
@@ -161,6 +243,7 @@ public sealed class ST14MedScannerWindow : DefaultWindow
         var arrest = state.Heart == ST14HeartState.Arrest && state.MobState != 2;
         (_state.Text, _state.FontColorOverride) = state.MobState switch
         {
+            2 when state.Cause != ST14DeathCause.None => (Loc.GetString("st14-scan-state-dead-of", ("cause", Loc.GetString($"st14-scan-cause-{state.Cause.ToString().ToLowerInvariant()}"))), Muted),
             2 => (Loc.GetString("st14-scan-state-dead"), Muted),
             _ when arrest => (Loc.GetString("st14-scan-state-arrest"), Danger),
             1 => (Loc.GetString("st14-scan-state-crit"), ST14HubStyle.Orange),
@@ -168,22 +251,33 @@ public sealed class ST14MedScannerWindow : DefaultWindow
         };
 
         _range.Text = state.InRange ? string.Empty : Loc.GetString("st14-scan-out-of-range");
+        _headName.Text = state.InRange ? state.Name : $"{state.Name} · {_range.Text}";
+        _headState.Text = _state.Text;
+        _headState.FontColorOverride = _state.FontColorOverride;
         _doll.Update(state);
         _cardiogram.Update(state.MobState == 2 ? 0 : state.Pulse, arrest || state.MobState == 2, state.Heart == ST14HeartState.Arrhythmia);
 
         _pulse.Text = arrest || state.MobState == 2 ? "0" : state.Pulse.ToString();
         _pulse.FontColorOverride = arrest ? Danger : state.Pulse >= 130 ? ST14HubStyle.Orange : Good;
 
+        var trauma = state.TotalTrauma / state.DeadTrauma;
+        _trauma.Set(Math.Clamp(trauma, 0f, 1f), state.TotalTrauma >= state.CritTrauma ? Danger : state.TotalTrauma >= state.CritTrauma * 0.5f ? ST14HubStyle.Orange : Good,
+            $"{state.TotalTrauma:0} / {state.DeadTrauma:0}");
+        _air.Set(Math.Clamp(state.Hypoxia / state.DeadHypoxia, 0f, 1f), state.Hypoxia >= state.CritHypoxia ? Danger : state.Hypoxia >= 10f ? ST14HubStyle.Orange : Good,
+            $"{state.Hypoxia:0}%");
         _blood.Set(state.Blood, state.Blood < 0.6f ? Danger : state.Blood < 0.85f ? ST14HubStyle.Orange : Good, $"{state.Blood * 100f:0}%");
         _pain.Set(state.Pain / 100f, state.Pain >= 75f ? Danger : state.Pain >= 40f ? ST14HubStyle.Orange : Good, $"{state.Pain:0}");
         _load.Set(Math.Clamp(state.HeartLoad, 0f, 1f), state.HeartLoad >= 0.9f ? Danger : state.HeartLoad >= 0.6f ? ST14HubStyle.Orange : Good, $"{state.HeartLoad * 100f:0}%");
         _bleeding.Text = Loc.GetString("st14-scan-per-second", ("value", state.Bleeding.ToString("0.00")));
         _bleeding.FontColorOverride = state.Bleeding >= 1f ? Danger : state.Bleeding > 0.05f ? ST14HubStyle.Orange : Good;
+        _summaryArgs = (_pulse.Text, (int) (state.Blood * 100f), state.Bleeding.ToString("0.00"));
+        SetSummary();
+        _summary.FontColorOverride = arrest || state.Blood < 0.6f || state.Bleeding >= 1f ? Danger : Text;
 
         // nothing threatens the patient: no red block at all
         _warnings.RemoveAllChildren();
         _warningsTitle.Visible = state.Warnings.Length > 0;
-        _warningsScroll.Visible = state.Warnings.Length > 0;
+        _warnings.Visible = state.Warnings.Length > 0;
 
         foreach (var warning in state.Warnings)
         {
@@ -229,6 +323,14 @@ public sealed class ST14MedScannerWindow : DefaultWindow
                 parts.Add(notes.Count > 0 ? $"{text} ({string.Join(", ", notes)})" : text);
             }
 
+            // the head kills on its own: how close it is matters more than the number
+            if (state.Trauma.TryGetValue(zone, out var hurt) && hurt >= 1f)
+            {
+                parts.Insert(0, zone == ST14BodyZone.Head
+                    ? Loc.GetString("st14-scan-trauma-head", ("value", (int) hurt), ("lethal", (int) state.HeadLethal))
+                    : Loc.GetString("st14-scan-trauma-part", ("value", (int) hurt)));
+            }
+
             if (state.Tourniquets.TryGetValue(zone, out var seconds))
                 parts.Add(Loc.GetString("st14-scan-tourniquet", ("minutes", (int) (seconds / 60f)), ("seconds", ((int) seconds % 60).ToString("00"))));
 
@@ -239,7 +341,18 @@ public sealed class ST14MedScannerWindow : DefaultWindow
             var bleeding = state.Wounds.Any(w => w.Zone == zone && w.Bleed > 0.05f && !w.Sutured && !state.Tourniquets.ContainsKey(zone));
             var dying = seconds >= state.IschemiaTime;
             var infected = state.Wounds.Any(w => w.Zone == zone && w.Infection >= 0.3f);
-            _wounds.AddChild(Line($"{name}: {string.Join(", ", parts)}", dying || bleeding ? Danger : infected ? Infected : Text));
+            dying |= zone == ST14BodyZone.Head && hurt >= state.HeadLethal * 0.6f;
+            var colour = dying || bleeding ? Danger : infected ? Infected : Text;
+            var head = new BoxContainer { Orientation = BoxContainer.LayoutOrientation.Vertical, SeparationOverride = 0, Margin = new Thickness(0, 0, 0, 4) };
+            head.AddChild(Line(name, colour, 13, ST14HubFont.Bold));
+            foreach (var part in parts)
+            {
+                var line = Line("• " + part, colour);
+                line.Margin = new Thickness(10, 0, 0, 0);
+                head.AddChild(line);
+            }
+
+            _wounds.AddChild(head);
         }
 
         if (!any)
@@ -254,7 +367,7 @@ public sealed class ST14MedScannerWindow : DefaultWindow
             var name = _prototypes.TryIndex<ReagentPrototype>(drug.Reagent, out var reagent) ? reagent.LocalizedName : drug.Reagent;
             var row = new BoxContainer { Orientation = BoxContainer.LayoutOrientation.Horizontal, SeparationOverride = 6 };
             var label = Line($"{name} {drug.Amount:0.#}", drug.Strength >= 0.8f ? Danger : Text);
-            label.MinWidth = 170;
+            label.MinWidth = 120;
             row.AddChild(label);
             if (drug.Overdose > 0f)
             {

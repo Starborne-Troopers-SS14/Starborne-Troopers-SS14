@@ -1,6 +1,8 @@
 using System.Numerics;
+using Content.Server._ST14.Medicine;
 using Content.Shared._ST14.Hive;
 using Content.Shared._ST14.Hive.Components;
+using Content.Shared._ST14.Medicine;
 using Content.Shared.Damage;
 using Content.Shared.Damage.Components;
 using Content.Shared.Damage.Prototypes;
@@ -24,6 +26,7 @@ public sealed partial class ST14BugAbilitySystem
 {
     [Dependency] private IPrototypeManager _prototype = default!;
     [Dependency] private MobThresholdSystem _thresholds = default!;
+    [Dependency] private ST14WoundSystem _wounds = default!;
 
     private static readonly ProtoId<DamageTypePrototype> ExecutionDamage = "Slash";
 
@@ -182,7 +185,12 @@ public sealed partial class ST14BugAbilitySystem
             return;
         }
 
-        if (_thresholds.TryGetThresholdForState(target, MobState.Dead, out var dead))
+        // a trooper is killed by its own medicine: just enough trauma to die
+        if (HasComp<ST14WoundsComponent>(target))
+        {
+            _wounds.FinishOff(target);
+        }
+        else if (_thresholds.TryGetThresholdForState(target, MobState.Dead, out var dead))
         {
             var finish = dead.Value - _damage.GetTotalDamage(target) + 1;
             if (finish > 0)
@@ -219,6 +227,9 @@ public sealed partial class ST14BugAbilitySystem
     /// </summary>
     private float? HealthLeft(EntityUid uid)
     {
+        if (TryComp<ST14WoundsComponent>(uid, out var wounds))
+            return ST14Vitals.HealthLeft(wounds);
+
         if (!_thresholds.TryGetIncapThreshold(uid, out var incap) || incap.Value <= 0)
             return null;
 

@@ -1,7 +1,9 @@
 using System.Numerics;
 using Content.IntegrationTests.Tests.Interaction;
+using Content.Server._ST14.Medicine;
 using Content.Shared._ST14.Hive;
 using Content.Shared._ST14.Hive.Components;
+using Content.Shared._ST14.Medicine;
 using Content.Shared.ActionBlocker;
 using Content.Shared.Damage;
 using Content.Shared.Damage.Prototypes;
@@ -18,7 +20,6 @@ namespace Content.IntegrationTests.Tests._ST14;
 public sealed class ST14BugAbilityTest : InteractionTest
 {
     private static readonly ProtoId<DamageTypePrototype> Slash = "Slash";
-    private static readonly ProtoId<DamageTypePrototype> Blunt = "Blunt";
 
     private async Task<EntityUid> SpawnAt(string proto, float x, float y)
     {
@@ -90,7 +91,7 @@ public sealed class ST14BugAbilityTest : InteractionTest
 
         await Server.WaitPost(() =>
         {
-            damageable.TryChangeDamage(human, Damage(Blunt, 120), ignoreResistances: true);
+            SEntMan.System<ST14WoundSystem>().SetTrauma(human, ST14BodyZone.Torso, 120);
             damageable.TryChangeDamage(tiger, Damage(Slash, 100), ignoreResistances: true);
         });
         await RunTicks(2);

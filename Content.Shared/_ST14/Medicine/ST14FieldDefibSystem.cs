@@ -1,6 +1,7 @@
 using Content.Shared.Chat;
 using Content.Shared.Damage.Systems;
 using Content.Shared.Electrocution;
+using Content.Shared.FixedPoint;
 using Content.Shared.Humanoid;
 using Content.Shared.Interaction;
 using Content.Shared.Medical;
@@ -83,7 +84,7 @@ public sealed partial class ST14FieldDefibSystem : EntitySystem
         ent.Comp.User = user;
         ent.Comp.Target = target;
         ent.Comp.ChargeStart = _timing.CurTime;
-        ent.Comp.UserDamage = _damageable.GetTotalDamage(user);
+        ent.Comp.UserDamage = Hurt(user);
         Dirty(ent);
 
         if (TryComp<DefibrillatorComponent>(ent, out var defib))
@@ -168,7 +169,7 @@ public sealed partial class ST14FieldDefibSystem : EntitySystem
                 TerminatingOrDeleted(user) ||
                 Transform(uid).ParentUid != user ||
                 !_interaction.InRangeUnobstructed(user, target, comp.OverloadRange) ||
-                _damageable.GetTotalDamage(user) > comp.UserDamage)
+                Hurt(user) > comp.UserDamage)
             {
                 StopCharge((uid, comp));
                 _popup.PopupEntity(Loc.GetString("st14-field-defib-broken"), user, user);
@@ -178,5 +179,15 @@ public sealed partial class ST14FieldDefibSystem : EntitySystem
             if (Charge(comp) >= 1f)
                 Overload((uid, comp), target, user);
         }
+    }
+
+    /// <summary>
+    /// How hurt the medic is: a hit taken while charging breaks the charge
+    /// </summary>
+    private FixedPoint2 Hurt(EntityUid uid)
+    {
+        return TryComp<ST14WoundsComponent>(uid, out var wounds)
+            ? FixedPoint2.New(ST14Vitals.Total(wounds))
+            : _damageable.GetTotalDamage(uid);
     }
 }

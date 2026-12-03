@@ -142,7 +142,9 @@ public sealed partial class SleepingSystem : EntitySystem
         _stun.TryUnstun(ent.Owner);
         _stun.TryStanding(ent.Owner);
 
-        RemComp<SpamEmitSoundComponent>(ent);
+        // ST14: the snoring goes with the server state too, taking it off here as well deletes it twice
+        if (!_gameTiming.ApplyingState)
+            RemComp<SpamEmitSoundComponent>(ent);
     }
 
     private void OnCompInit(Entity<SleepingComponent> ent, ref ComponentInit args)
