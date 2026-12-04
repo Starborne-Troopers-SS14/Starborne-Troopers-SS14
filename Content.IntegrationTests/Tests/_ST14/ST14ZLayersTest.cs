@@ -1249,9 +1249,11 @@ public sealed class ST14ZLayersTest : GameTest
         EntityUid past = default;
         EntityUid beside = default;
         var shots = SEntMan.System<Content.Server._ST14.ZLevels.Fortifications.ST14TrenchShotSystem>();
-        var damage = SEntMan.System<Content.Shared.Damage.Systems.DamageableSystem>();
 
-        float Piercing(EntityUid uid) => damage.GetAllDamage(uid).DamageDict.GetValueOrDefault("Piercing").Float();
+        // the medicine takes a bullet over as a puncture wound of a part, not as station damage
+        float Piercing(EntityUid uid) => SEntMan.TryGetComponent(uid, out Content.Shared._ST14.Medicine.ST14WoundsComponent? wounds)
+            ? wounds.Wounds.Where(w => w.Kind == Content.Shared._ST14.Medicine.ST14WoundKind.Puncture).Sum(w => w.Severity)
+            : 0f;
 
         await Server.WaitPost(() =>
         {
