@@ -26,6 +26,9 @@ public sealed class ST14HubButton : ContainerButton
         _label.Align = Label.AlignMode.Center;
         _label.VAlign = Label.VAlignMode.Center;
         _label.ClipText = true;
+        // a longer translation gets a smaller font instead of losing its ends
+        if (_label is ST14ScaledLabel scaled)
+            scaled.FitWidth = true;
         _label.Margin = new Thickness(6, 0, 14, 3);
         AddChild(_label);
 
@@ -36,10 +39,27 @@ public sealed class ST14HubButton : ContainerButton
     public string Text
     {
         get => _label.Text ?? string.Empty;
-        set => _label.Text = value.ToUpperInvariant();
+        set
+        {
+            _label.Text = value.ToUpperInvariant();
+            (_label as ST14ScaledLabel)?.Refit();
+        }
     }
 
     public Label Label => _label;
+
+    /// <summary>
+    /// Plates of one row keep text of one size, the longest text decides it
+    /// </summary>
+    public ST14LabelFitGroup? FitGroup
+    {
+        get => (_label as ST14ScaledLabel)?.FitGroup;
+        set
+        {
+            if (_label is ST14ScaledLabel scaled)
+                scaled.FitGroup = value;
+        }
+    }
 
     private ST14HubSoundController Sounds => UserInterfaceManager.GetUIController<ST14HubSoundController>();
 

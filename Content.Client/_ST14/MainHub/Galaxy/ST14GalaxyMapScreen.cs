@@ -579,6 +579,10 @@ public sealed partial class ST14GalaxyMapScreen : ST14WarScreenBase
         if (center)
             label.Align = Label.AlignMode.Center;
 
+        // the character count of Wrap suits Cyrillic, wider Latin letters get broken again by the real width
+        if (text.Contains('\n') && label is ST14ScaledLabel scaled)
+            scaled.WrapSource = text.Replace('\n', ' ');
+
         _panel.AddAt(label, Vector2.Zero, new Vector2(PanelPad, y), new Vector2(PanelSize.X - PanelPad * 2, height), Vector2.Zero);
         return label;
     }

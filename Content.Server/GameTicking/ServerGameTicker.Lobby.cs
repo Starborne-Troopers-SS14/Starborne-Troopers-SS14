@@ -37,7 +37,8 @@ public sealed partial class ServerGameTicker
 
     public void UpdateInfoText()
     {
-        RaiseNetworkEvent(GetInfoMsg(), Filter.Empty().AddPlayers(_playerManager.NetworkedSessions));
+        // ST14: every player gets the lobby info in their own language
+        _language.SendPerLanguage(_playerManager.NetworkedSessions, filter => RaiseNetworkEvent(GetInfoMsg(), filter));
     }
 
     // TODO: You can move this to shared.
@@ -138,7 +139,7 @@ public sealed partial class ServerGameTicker
 
         RaiseNetworkEvent(new TickerLobbyCountdownEvent(_roundStartTime, Paused));
 
-        _chatManager.DispatchServerAnnouncement(Loc.GetString(Paused
+        _chatManager.DispatchServerAnnouncement(() => Loc.GetString(Paused
             ? "game-ticker-pause-start"
             : "game-ticker-pause-start-resumed"));
 

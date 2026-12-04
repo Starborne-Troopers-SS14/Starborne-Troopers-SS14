@@ -49,3 +49,6 @@ st14-squad-button-tooltip = Отряды
 ui-options-function-open-squads = Открыть отряды
 st14-squad-window-title = Отряды
 st14-squad-open-hint = Отряды: { $key }
+
+# Буквы точек ресурсов сектора на карте через пробел
+st14-battle-map-point-letters = А Б В Г Д Е

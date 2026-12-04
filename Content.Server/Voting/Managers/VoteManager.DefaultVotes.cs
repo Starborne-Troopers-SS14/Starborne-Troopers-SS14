@@ -177,7 +177,7 @@ namespace Content.Server.Voting.Managers
                     else // If the cvar is disabled or there's no admins on, proceed as normal
                     {
                         _adminLogger.Add(LogType.Vote, LogImpact.Medium, $"Restart vote succeeded: {votesYes}/{votesNo}");
-                        _chatManager.DispatchServerAnnouncement(Loc.GetString("ui-vote-restart-succeeded"));
+                        _chatManager.DispatchServerAnnouncement(() => Loc.GetString("ui-vote-restart-succeeded"));
                         var roundEnd = _entityManager.EntitySysManager.GetEntitySystem<RoundEndSystem>();
                         roundEnd.EndRound();
                     }
@@ -185,7 +185,7 @@ namespace Content.Server.Voting.Managers
                 else
                 {
                     _adminLogger.Add(LogType.Vote, LogImpact.Medium, $"Restart vote failed: {votesYes}/{votesNo}");
-                    _chatManager.DispatchServerAnnouncement(
+                    _chatManager.DispatchServerAnnouncement(() =>
                         Loc.GetString("ui-vote-restart-failed", ("ratio", ratioRequired)));
                 }
             };
@@ -210,7 +210,7 @@ namespace Content.Server.Voting.Managers
         {
             // Logic to notify that there are not enough ghost players to start a vote
             _adminLogger.Add(LogType.Vote, LogImpact.Medium, $"Restart vote failed: Current Ghost player percentage:{roundedGhostPercentage.ToString()}% does not meet {ghostPercentageRequirement.ToString()}%");
-            _chatManager.DispatchServerAnnouncement(
+            _chatManager.DispatchServerAnnouncement(() =>
                 Loc.GetString("ui-vote-restart-fail-not-enough-ghost-players", ("ghostPlayerRequirement", ghostPercentageRequirement)));
         }
 
@@ -245,13 +245,13 @@ namespace Content.Server.Voting.Managers
                 if (args.Winner == null)
                 {
                     picked = (string) _random.Pick(args.Winners);
-                    _chatManager.DispatchServerAnnouncement(
+                    _chatManager.DispatchServerAnnouncement(() =>
                         Loc.GetString("ui-vote-gamemode-tie", ("picked", Loc.GetString(presets[picked]))));
                 }
                 else
                 {
                     picked = (string) args.Winner;
-                    _chatManager.DispatchServerAnnouncement(
+                    _chatManager.DispatchServerAnnouncement(() =>
                         Loc.GetString("ui-vote-gamemode-win", ("winner", Loc.GetString(presets[picked]))));
                 }
                 _adminLogger.Add(LogType.Vote, LogImpact.Medium, $"Preset vote finished: {picked}");
@@ -291,13 +291,13 @@ namespace Content.Server.Voting.Managers
                 if (args.Winner == null)
                 {
                     picked = (GameMapPrototype) _random.Pick(args.Winners);
-                    _chatManager.DispatchServerAnnouncement(
+                    _chatManager.DispatchServerAnnouncement(() =>
                         Loc.GetString("ui-vote-map-tie", ("picked", maps[picked])));
                 }
                 else
                 {
                     picked = (GameMapPrototype) args.Winner;
-                    _chatManager.DispatchServerAnnouncement(
+                    _chatManager.DispatchServerAnnouncement(() =>
                         Loc.GetString("ui-vote-map-win", ("winner", maps[picked])));
                 }
 
@@ -312,19 +312,19 @@ namespace Content.Server.Voting.Managers
                     }
                     else
                     {
-                        _chatManager.DispatchServerAnnouncement(Loc.GetString("ui-vote-map-invalid", ("winner", maps[picked])));
+                        _chatManager.DispatchServerAnnouncement(() => Loc.GetString("ui-vote-map-invalid", ("winner", maps[picked])));
                     }
                 }
                 else
                 {
                     if (ticker.RoundPreloadTime <= TimeSpan.Zero)
                     {
-                        _chatManager.DispatchServerAnnouncement(Loc.GetString("ui-vote-map-notlobby"));
+                        _chatManager.DispatchServerAnnouncement(() => Loc.GetString("ui-vote-map-notlobby"));
                     }
                     else
                     {
                         var timeString = $"{ticker.RoundPreloadTime.Minutes:0}:{ticker.RoundPreloadTime.Seconds:00}";
-                        _chatManager.DispatchServerAnnouncement(Loc.GetString("ui-vote-map-notlobby-time", ("time", timeString)));
+                        _chatManager.DispatchServerAnnouncement(() => Loc.GetString("ui-vote-map-notlobby-time", ("time", timeString)));
                     }
                 }
             };
@@ -527,7 +527,7 @@ namespace Content.Server.Voting.Managers
                     else
                     {
                         _adminLogger.Add(LogType.Vote, LogImpact.Extreme, $"Votekick for {located.Username} succeeded:  Yes: {votesYes} / No: {votesNo}. Yes: {yesVotersString} / No: {noVotersString}");
-                        _chatManager.DispatchServerAnnouncement(Loc.GetString("ui-vote-votekick-success", ("target", targetEntityName), ("reason", reason)));
+                        _chatManager.DispatchServerAnnouncement(() => Loc.GetString("ui-vote-votekick-success", ("target", targetEntityName), ("reason", reason)));
 
                         if (!Enum.TryParse(_cfg.GetCVar(CCVars.VotekickBanDefaultSeverity), out NoteSeverity severity))
                         {
@@ -559,7 +559,7 @@ namespace Content.Server.Voting.Managers
                     _voteWebhooks.UpdateWebhookIfConfigured(webhookState, eventArgs);
 
                     _adminLogger.Add(LogType.Vote, LogImpact.Extreme, $"Votekick failed: Yes: {votesYes} / No: {votesNo}. Yes: {yesVotersString} / No: {noVotersString}");
-                    _chatManager.DispatchServerAnnouncement(Loc.GetString("ui-vote-votekick-failure", ("target", targetEntityName), ("reason", reason)));
+                    _chatManager.DispatchServerAnnouncement(() => Loc.GetString("ui-vote-votekick-failure", ("target", targetEntityName), ("reason", reason)));
                 }
             };
 

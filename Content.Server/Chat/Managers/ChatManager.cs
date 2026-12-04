@@ -82,7 +82,7 @@ private ISawmill? _sawmill = default!;
         if (_oocEnabled == val) return;
 
         _oocEnabled = val;
-        DispatchServerAnnouncement(Loc.GetString(val ? "chat-manager-ooc-chat-enabled-message" : "chat-manager-ooc-chat-disabled-message"));
+        DispatchServerAnnouncement(() => Loc.GetString(val ? "chat-manager-ooc-chat-enabled-message" : "chat-manager-ooc-chat-disabled-message"));
     }
 
     private void OnAdminOocEnabledChanged(bool val)
@@ -90,7 +90,7 @@ private ISawmill? _sawmill = default!;
         if (_adminOocEnabled == val) return;
 
         _adminOocEnabled = val;
-        DispatchServerAnnouncement(Loc.GetString(val ? "chat-manager-admin-ooc-chat-enabled-message" : "chat-manager-admin-ooc-chat-disabled-message"));
+        DispatchServerAnnouncement(() => Loc.GetString(val ? "chat-manager-admin-ooc-chat-enabled-message" : "chat-manager-admin-ooc-chat-disabled-message"));
     }
 
     public void DeleteMessagesBy(NetUserId uid)
@@ -116,6 +116,24 @@ private ISawmill? _sawmill = default!;
     }
 
     #region Server Announcements
+
+    // ST14-START
+    public void DispatchServerAnnouncement(Func<string> message, Color? colorOverride = null)
+    {
+        _entityManager.System<Content.Server._ST14.Localization.ServerLanguageSystem>().SendPerLanguage(_player.Sessions, filter =>
+        {
+            var text = message();
+            var wrappedMessage = Loc.GetString("chat-manager-server-wrap-message", ("message", FormattedMessage.EscapeText(text)));
+            ChatMessageToMany(ChatChannel.Server, text, wrappedMessage, EntityUid.Invalid, false, true,
+                filter.Recipients.Select(p => p.Channel), colorOverride);
+        });
+
+        // the log keeps the server language
+        var logged = message();
+        _sawmill?.Info(logged);
+        _adminLogger.Add(LogType.Chat, LogImpact.Low, $"Server announcement from SYSTEM: {logged}");
+    }
+    // ST14-STOP
 
     public void DispatchServerAnnouncement(string message, Color? colorOverride = null, ICommonSession? sender = null)
     {
@@ -167,6 +185,35 @@ private ISawmill? _sawmill = default!;
         ChatMessageToMany(ChatChannel.Admin, message, wrappedMessage, default, false, true, clients);
         _adminLogger.Add(LogType.Chat, LogImpact.Low, $"Admin announcement: {message}");
     }
+
+    // ST14-START
+    public void SendAdminAnnouncement(Func<string> message, AdminFlags? flagBlacklist, AdminFlags? flagWhitelist)
+    {
+        var admins = _adminManager.ActiveAdmins.Where(p =>
+        {
+            var adminData = _adminManager.GetAdminData(p);
+            if (adminData == null)
+                return false;
+
+            if (flagBlacklist != null && adminData.HasFlag(flagBlacklist.Value))
+                return false;
+
+            return flagWhitelist == null || adminData.HasFlag(flagWhitelist.Value);
+        }).ToList();
+
+        _entityManager.System<Content.Server._ST14.Localization.ServerLanguageSystem>().SendPerLanguage(admins, filter =>
+        {
+            var text = message();
+            var wrappedMessage = Loc.GetString("chat-manager-send-admin-announcement-wrap-message",
+                ("adminChannelName", Loc.GetString("chat-manager-admin-channel-name")), ("message", FormattedMessage.EscapeText(text)));
+
+            ChatMessageToMany(ChatChannel.Admin, text, wrappedMessage, default, false, true, filter.Recipients.Select(p => p.Channel));
+        });
+
+        // the log keeps the server language
+        _adminLogger.Add(LogType.Chat, LogImpact.Low, $"Admin announcement: {message()}");
+    }
+    // ST14-STOP
 
     public void SendAdminAnnouncementMessage(ICommonSession player, string message, bool suppressLog = true)
     {

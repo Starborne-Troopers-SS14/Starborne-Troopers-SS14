@@ -17,7 +17,8 @@ public static partial class ST14CVars
         CVarDef.Create("st14.difficulty_multiplier", 1f, CVar.SERVER | CVar.REPLICATED | CVar.ARCHIVE);
 
     public static readonly CVarDef<string> ClientLanguage =
-        CVarDef.Create("st14.language", "", CVar.ARCHIVE);
+        // English by default so a fresh install is English whatever the server language is, empty follows the server
+        CVarDef.Create("st14.language", "en-US", CVar.ARCHIVE);
 
     public static readonly CVarDef<string> ServerLanguage =
         CVarDef.Create("st14.server_language", "", CVar.SERVER | CVar.REPLICATED | CVar.ARCHIVE);

@@ -306,7 +306,7 @@ namespace Content.Server.RoundEnd
                 time = countdownTime.Value.Minutes;
                 unitsLocString = "eta-units-minutes";
             }
-            _chatManager.DispatchServerAnnouncement(
+            _chatManager.DispatchServerAnnouncement(() =>
                 Loc.GetString(
                     "round-end-system-round-restart-eta-announcement",
                     ("time", time),

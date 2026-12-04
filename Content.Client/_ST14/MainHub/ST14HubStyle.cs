@@ -1,6 +1,7 @@
 using System.Collections.Concurrent;
 using System.Numerics;
 using System.Linq;
+using System.Text;
 using Robust.Client.Graphics;
 using Robust.Client.ResourceManagement;
 using Robust.Client.UserInterface;
@@ -246,6 +247,12 @@ public sealed class ST14ScaledLabel : Label
     private readonly ST14HubFont _font;
     private readonly int _size;
     private int _applied;
+    private float _scale = 1f;
+
+    /// <summary>
+    /// Shrinks the font until the text fits the width of the label, so a longer translation stays whole on its plate
+    /// </summary>
+    public bool FitWidth;
 
     public ST14ScaledLabel(IResourceCache cache, ST14HubFont font, int size)
     {
@@ -257,11 +264,168 @@ public sealed class ST14ScaledLabel : Label
 
     public void ApplyScale(float scale)
     {
-        var size = Math.Max(8, (int) MathF.Round(_size * scale));
+        _scale = scale;
+        UpdateFont();
+    }
+
+    /// <summary>
+    /// Picks the font again after the text changed
+    /// </summary>
+    public void Refit()
+    {
+        UpdateFont();
+    }
+
+    protected override void Resized()
+    {
+        base.Resized();
+
+        if (FitWidth)
+            UpdateFont();
+
+        Rewrap();
+    }
+
+    private string? _wrapSource;
+
+    /// <summary>
+    /// Text broken into lines by the real width of the label, so a language with wider letters still stays inside it
+    /// </summary>
+    public string? WrapSource
+    {
+        get => _wrapSource;
+        set
+        {
+            _wrapSource = value;
+            Text = value;
+            Rewrap();
+        }
+    }
+
+    private void Rewrap()
+    {
+        if (_wrapSource == null || Width <= 0 || FontOverride is not { } font)
+            return;
+
+        // the outline is drawn past the glyphs on both sides
+        var room = Width - 2f * (OutlineThicknessOverride ?? 0f);
+        var space = TextWidth(font, " ");
+        var result = new StringBuilder();
+        var line = 0f;
+        foreach (var word in _wrapSource.Split(' ', StringSplitOptions.RemoveEmptyEntries))
+        {
+            var width = TextWidth(font, word);
+            if (line > 0 && line + space + width > room)
+            {
+                result.Append('\n');
+                line = 0;
+            }
+            else if (line > 0)
+            {
+                result.Append(' ');
+                line += space;
+            }
+
+            result.Append(word);
+            line += width;
+        }
+
+        var wrapped = result.ToString();
+        if (wrapped != Text)
+            Text = wrapped;
+    }
+
+    /// <summary>
+    /// Labels of one row share the smallest fitting size, so the plates of a row keep text of one size
+    /// </summary>
+    public ST14LabelFitGroup? FitGroup
+    {
+        get => _group;
+        set
+        {
+            _group?.Labels.Remove(this);
+            _group = value;
+            _group?.Labels.Add(this);
+            UpdateFont();
+        }
+    }
+
+    private ST14LabelFitGroup? _group;
+
+    /// <summary>
+    /// Largest size at which the text fits the label on its own
+    /// </summary>
+    public int FitSize { get; private set; }
+
+    private void UpdateFont()
+    {
+        var size = Math.Max(8, (int) MathF.Round(_size * _scale));
+
+        if (FitWidth && Width > 0 && !string.IsNullOrEmpty(Text))
+        {
+            // the outline is drawn past the glyphs on both sides
+            var room = Width - 2f * (OutlineThicknessOverride ?? 0f);
+            while (size > 8 && TextWidth(ST14HubStyle.Font(_cache, _font, size), Text!) > room)
+            {
+                size--;
+            }
+        }
+
+        FitSize = size;
+
+        if (_group != null)
+            _group.Apply();
+        else
+            ApplySize(size);
+    }
+
+    internal void ApplySize(int size)
+    {
         if (size == _applied)
             return;
 
         _applied = size;
         FontOverride = ST14HubStyle.Font(_cache, _font, size);
+        Rewrap();
+    }
+
+    private float TextWidth(Font font, string text)
+    {
+        var scale = UIScale;
+        var width = 0f;
+        foreach (var rune in text.EnumerateRunes())
+        {
+            if (font.GetCharMetrics(rune, scale) is { } metrics)
+                width += metrics.Advance;
+        }
+
+        return width / scale;
+    }
+}
+
+/// <summary>
+/// Row of labels that all take the size of the one with the least room, see <see cref="ST14ScaledLabel.FitGroup"/>
+/// </summary>
+public sealed class ST14LabelFitGroup
+{
+    public readonly List<ST14ScaledLabel> Labels = new();
+
+    public void Apply()
+    {
+        var size = int.MaxValue;
+        foreach (var label in Labels)
+        {
+            // a hidden plate, like the admin tab for a player, does not shrink the others
+            if (label.VisibleInTree)
+                size = Math.Min(size, label.FitSize);
+        }
+
+        if (size == int.MaxValue)
+            return;
+
+        foreach (var label in Labels)
+        {
+            label.ApplySize(size);
+        }
     }
 }
