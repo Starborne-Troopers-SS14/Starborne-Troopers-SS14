@@ -49,3 +49,6 @@ st14-squad-button-tooltip = Squads
 ui-options-function-open-squads = Open squads
 st14-squad-window-title = Squads
 st14-squad-open-hint = Squads: { $key }
+
+# Letters of the resource points of a sector on the map, separated by spaces
+st14-battle-map-point-letters = A B C D E F

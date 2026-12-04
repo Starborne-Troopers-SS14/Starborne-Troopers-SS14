@@ -31,7 +31,7 @@ public sealed class DefibrillatorTest : InteractionTest
     protected override string PlayerPrototype => "MobHuman";
 
     private static readonly EntProtoId DefibrillatorProtoId = "Defibrillator";
-    private static readonly EntProtoId TargetProtoId = "MobHuman";
+    private static readonly EntProtoId TargetProtoId = "MobReptilian"; // ST14: humans die and come back by the trooper medicine
     private static readonly EntProtoId BedProtoId = "Bed";
     private static readonly ProtoId<DamageTypePrototype> BluntDamageTypeId = "Blunt";
 

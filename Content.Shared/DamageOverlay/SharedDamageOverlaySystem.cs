@@ -154,4 +154,28 @@ public abstract partial class SharedDamageOverlaySystem : EntitySystem
     }
 
     protected virtual void EnsureOverlay(Entity<DamageOverlayComponent> entity) { }
+
+    // ST14: troopers have no station damage and no thresholds, their medicine sets the overlay itself
+    public void SetLevels(Entity<DamageOverlayComponent> entity, MobState state, float pain, float oxygen, float crit)
+    {
+        if (entity.Comp.CurrentState == state &&
+            MathHelper.CloseTo(entity.Comp.PainLevel, pain) &&
+            MathHelper.CloseTo(entity.Comp.OxygenLevel, oxygen) &&
+            MathHelper.CloseTo(entity.Comp.CritLevel, crit))
+        {
+            return;
+        }
+
+        entity.Comp.CurrentState = state;
+        entity.Comp.PainLevel = pain;
+        entity.Comp.OxygenLevel = oxygen;
+        entity.Comp.CritLevel = crit;
+        entity.Comp.DeadLevel = 0f;
+
+        DirtyField(entity, entity.Comp, nameof(DamageOverlayComponent.CurrentState));
+        DirtyField(entity, entity.Comp, nameof(DamageOverlayComponent.PainLevel));
+        DirtyField(entity, entity.Comp, nameof(DamageOverlayComponent.OxygenLevel));
+        DirtyField(entity, entity.Comp, nameof(DamageOverlayComponent.CritLevel));
+        DirtyField(entity, entity.Comp, nameof(DamageOverlayComponent.DeadLevel));
+    }
 }

@@ -19,6 +19,7 @@ namespace Content.Server.GameTicking
     public sealed partial class ServerGameTicker
     {
         [Dependency] private IPlayerManager _playerManager = default!;
+        [Dependency] private Content.Server._ST14.Localization.ServerLanguageSystem _language = default!; // ST14
 
         private void InitializePlayer()
         {
@@ -126,7 +127,7 @@ namespace Content.Server.GameTicking
 
                 case SessionStatus.Disconnected:
                 {
-                    _chatManager.SendAdminAnnouncement(Loc.GetString("player-leave-message", ("name", args.Session.Name)));
+                    _chatManager.SendAdminAnnouncement(() => Loc.GetString("player-leave-message", ("name", args.Session.Name)));
                     if (mindId != null)
                     {
                         _pvsOverride.RemoveSessionOverride(mindId.Value, session);
@@ -189,6 +190,9 @@ namespace Content.Server.GameTicking
 
         public override void PlayerJoinGame(ICommonSession session, bool silent = false)
         {
+            // ST14: messages for this player only come in their own language
+            using var languageScope = _language.Scope(session);
+
             if (!silent)
                 _chatManager.DispatchServerMessage(session, Loc.GetString("game-ticker-player-join-game-message"));
 
@@ -217,7 +221,8 @@ namespace Content.Server.GameTicking
             var client = session.Channel;
             RaiseNetworkEvent(new TickerJoinLobbyEvent(), client);
             RaiseNetworkEvent(GetStatusMsg(session), client);
-            RaiseNetworkEvent(GetInfoMsg(), client);
+            using (_language.Scope(session)) // ST14
+                RaiseNetworkEvent(GetInfoMsg(), client);
             RaiseLocalEvent(new PlayerJoinedLobbyEvent(session));
         }
 

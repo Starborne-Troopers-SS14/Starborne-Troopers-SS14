@@ -16,52 +16,52 @@
             "directions": 4
         },
         {
-            "name": "Adrenaline"
+            "name": "blue"
         },
         {
-            "name": "Amiodarone"
+            "name": "magenta"
         },
         {
-            "name": "Antibiotic"
+            "name": "white"
         },
         {
-            "name": "Antipyretic"
+            "name": "yellow"
         },
         {
-            "name": "Antivenom"
+            "name": "green"
         },
         {
-            "name": "Atropine"
+            "name": "purple"
         },
         {
-            "name": "CombatStim"
+            "name": "black"
         },
         {
-            "name": "Ketamine"
+            "name": "red"
         },
         {
-            "name": "Ketorolac"
+            "name": "cyan"
         },
         {
-            "name": "Modafinil"
+            "name": "teal"
         },
         {
-            "name": "Morphine"
+            "name": "brown"
         },
         {
-            "name": "Naloxone"
+            "name": "maroon"
         },
         {
-            "name": "Osteogen"
+            "name": "indigo"
         },
         {
-            "name": "Plasma"
+            "name": "olive"
         },
         {
-            "name": "Regenerol"
+            "name": "tan"
         },
         {
-            "name": "Tranexamic"
+            "name": "darkgreen"
         },
         {
             "name": "spent"

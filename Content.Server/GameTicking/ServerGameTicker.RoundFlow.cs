@@ -722,7 +722,7 @@ public sealed partial class ServerGameTicker
 
         RaiseNetworkEvent(new TickerLobbyCountdownEvent(_roundStartTime, Paused));
 
-        _chatManager.DispatchServerAnnouncement(Loc.GetString("game-ticker-delay-start", ("seconds", time.TotalSeconds)));
+        _chatManager.DispatchServerAnnouncement(() => Loc.GetString("game-ticker-delay-start", ("seconds", time.TotalSeconds)));
 
         return true;
     }

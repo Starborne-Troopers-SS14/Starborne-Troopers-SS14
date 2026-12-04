@@ -17,6 +17,11 @@ namespace Content.Server.Chat.Managers
         /// <param name="sender">Session of the administrator who initiated the announcement.</param>
         void DispatchServerAnnouncement(string message, Color? colorOverride = null, ICommonSession? sender = null);
 
+        /// <summary>
+        /// ST14: the text is built once for every language among the players, each reads it in their own
+        /// </summary>
+        void DispatchServerAnnouncement(Func<string> message, Color? colorOverride = null);
+
         void DispatchServerMessage(ICommonSession player, string message, bool suppressLog = false);
 
         void TrySendOOCMessage(ICommonSession player, string message, OOCChatType type);
@@ -24,6 +29,11 @@ namespace Content.Server.Chat.Managers
         void SendHookOOC(string sender, string message);
         void SendHookAdmin(string sender, string message);
         void SendAdminAnnouncement(string message, AdminFlags? flagBlacklist = null, AdminFlags? flagWhitelist = null);
+
+        /// <summary>
+        /// ST14: the text is built once for every language among the admins, each reads it in their own
+        /// </summary>
+        void SendAdminAnnouncement(Func<string> message, AdminFlags? flagBlacklist = null, AdminFlags? flagWhitelist = null);
         void SendAdminAnnouncementMessage(ICommonSession player, string message, bool suppressLog = true);
 
         void ChatMessageToOne(ChatChannel channel, string message, string wrappedMessage, EntityUid source, bool hideChat,

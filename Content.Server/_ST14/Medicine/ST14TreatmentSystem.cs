@@ -2,6 +2,7 @@ using System.Linq;
 using Content.Server.Chat.Systems;
 using Content.Shared._ST14.Medicine;
 using Content.Shared.DoAfter;
+using Content.Shared.Examine;
 using Content.Shared.Hands.EntitySystems;
 using Content.Shared.Interaction;
 using Content.Shared.Mobs.Systems;
@@ -33,6 +34,7 @@ public sealed partial class ST14TreatmentSystem : EntitySystem
     [Dependency] private AudioSystem _audio = default!;
     [Dependency] private ChatSystem _chat = default!;
     [Dependency] private MobStateSystem _mobState = default!;
+    [Dependency] private SharedAppearanceSystem _appearance = default!;
     [Dependency] private SharedDoAfterSystem _doAfter = default!;
     [Dependency] private SharedHandsSystem _hands = default!;
     [Dependency] private SharedPopupSystem _popup = default!;
@@ -44,6 +46,8 @@ public sealed partial class ST14TreatmentSystem : EntitySystem
     {
         base.Initialize();
 
+        SubscribeLocalEvent<ST14TreatmentComponent, MapInitEvent>(OnMapInit);
+        SubscribeLocalEvent<ST14TreatmentComponent, ExaminedEvent>(OnExamined);
         SubscribeLocalEvent<ST14TreatmentComponent, AfterInteractEvent>(OnAfterInteract);
         SubscribeLocalEvent<ST14TreatmentComponent, ST14TreatDoAfterEvent>(OnTreated);
         SubscribeLocalEvent<ST14WoundsComponent, GetVerbsEvent<Verb>>(OnGetVerbs);
@@ -56,12 +60,33 @@ public sealed partial class ST14TreatmentSystem : EntitySystem
         return $"st14-treat-{kind.ToString().ToLowerInvariant()}";
     }
 
+    private void OnMapInit(Entity<ST14TreatmentComponent> ent, ref MapInitEvent args)
+    {
+        _appearance.SetData(ent, ST14TreatmentVisuals.Uses, ent.Comp.Uses);
+    }
+
+    private void OnExamined(Entity<ST14TreatmentComponent> ent, ref ExaminedEvent args)
+    {
+        if (!ent.Comp.KeepEmpty)
+            return;
+
+        args.PushMarkup(ent.Comp.Uses > 0
+            ? Loc.GetString("st14-treat-uses-left", ("uses", ent.Comp.Uses))
+            : Loc.GetString("st14-treat-empty", ("item", ent.Owner)));
+    }
+
     private void OnAfterInteract(Entity<ST14TreatmentComponent> ent, ref AfterInteractEvent args)
     {
         if (args.Handled || !args.CanReach || args.Target is not { } target || !TryComp<ST14WoundsComponent>(target, out var wounds))
             return;
 
         args.Handled = true;
+        if (ent.Comp.Uses <= 0)
+        {
+            _popup.PopupEntity(Loc.GetString("st14-treat-empty", ("item", ent.Owner)), target, args.User);
+            return;
+        }
+
         var zones = ST14WoundSystem.ZonesFor(wounds, ent.Comp.Kind);
         if (zones.Count == 0)
         {
@@ -77,6 +102,9 @@ public sealed partial class ST14TreatmentSystem : EntitySystem
     /// </summary>
     public bool Start(Entity<ST14TreatmentComponent> item, EntityUid user, EntityUid target, ST14BodyZone zone)
     {
+        if (item.Comp.Uses <= 0)
+            return false;
+
         if (item.Comp.NeedsLying && !_standing.IsDown(target))
         {
             _popup.PopupEntity(Loc.GetString("st14-treat-lie-down"), target, user, PopupType.MediumCaution);
@@ -117,7 +145,7 @@ public sealed partial class ST14TreatmentSystem : EntitySystem
 
     private void OnTreated(Entity<ST14TreatmentComponent> ent, ref ST14TreatDoAfterEvent args)
     {
-        if (args.Cancelled || args.Handled || args.Target is not { } target || !TryComp<ST14WoundsComponent>(target, out var wounds))
+        if (args.Cancelled || args.Handled || args.Target is not { } target || !TryComp<ST14WoundsComponent>(target, out var wounds) || ent.Comp.Uses <= 0)
             return;
 
         args.Handled = true;
@@ -132,6 +160,13 @@ public sealed partial class ST14TreatmentSystem : EntitySystem
             target, PopupType.Medium);
 
         if (ent.Comp.Reusable)
+            return;
+
+        // a bag of blood goes a portion at a time, and the empty one stays in the hand
+        ent.Comp.Uses--;
+        Dirty(ent);
+        _appearance.SetData(ent, ST14TreatmentVisuals.Uses, ent.Comp.Uses);
+        if (ent.Comp.Uses > 0 || ent.Comp.KeepEmpty)
             return;
 
         if (TryComp<StackComponent>(ent, out var stack))

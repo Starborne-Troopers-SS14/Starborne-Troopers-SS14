@@ -1,5 +1,3 @@
-using Robust.Shared.Player;
-using Content.Shared.IdentityManagement;
 using System.Linq;
 using Content.Shared._ST14.Medicine;
 using Content.Shared.Actions;
@@ -10,6 +8,7 @@ using Content.Shared.Damage.Systems;
 using Content.Shared.Interaction;
 using Content.Shared.Interaction.Events;
 using Content.Shared.Mobs.Systems;
+using Content.Shared.Popups;
 using Robust.Server.Audio;
 using Robust.Server.GameObjects;
 using Robust.Shared.Prototypes;
@@ -19,7 +18,7 @@ namespace Content.Server._ST14.Medicine;
 
 /// <summary>
 /// The field scanner: aimed at a patient it keeps showing them part by part, with the heart, the blood, the drugs
-/// and what is dangerous right now. Also marks the badly wounded for the medics
+/// and what is dangerous right now
 /// </summary>
 public sealed partial class ST14MedScannerSystem : EntitySystem
 {
@@ -28,6 +27,7 @@ public sealed partial class ST14MedScannerSystem : EntitySystem
     [Dependency] private AudioSystem _audio = default!;
     [Dependency] private DamageableSystem _damageable = default!;
     [Dependency] private MobStateSystem _mobState = default!;
+    [Dependency] private SharedPopupSystem _popup = default!;
     [Dependency] private SharedSolutionContainerSystem _solutions = default!;
     [Dependency] private SharedTransformSystem _transform = default!;
     [Dependency] private UserInterfaceSystem _ui = default!;
@@ -48,6 +48,9 @@ public sealed partial class ST14MedScannerSystem : EntitySystem
             return;
 
         args.Handled = true;
+        if (!Medic(args.User))
+            return;
+
         Scan(ent, args.User, target);
     }
 
@@ -57,7 +60,22 @@ public sealed partial class ST14MedScannerSystem : EntitySystem
             return;
 
         args.Handled = true;
+        if (!Medic(args.User))
+            return;
+
         Scan(ent, args.User, args.User);
+    }
+
+    /// <summary>
+    /// Only a medic can read the scanner, anyone else sees a screen of numbers
+    /// </summary>
+    private bool Medic(EntityUid user)
+    {
+        if (HasComp<ST14MedicHudComponent>(user))
+            return true;
+
+        _popup.PopupEntity(Loc.GetString("st14-scan-not-medic"), user, user);
+        return false;
     }
 
     public void Scan(Entity<ST14MedScannerComponent> ent, EntityUid user, EntityUid patient)
@@ -72,9 +90,6 @@ public sealed partial class ST14MedScannerSystem : EntitySystem
     public override void Update(float frameTime)
     {
         base.Update(frameTime);
-
-        ClearCalls();
-        UpdateCallers();
 
         var now = _timing.CurTime;
         var query = EntityQueryEnumerator<ST14MedScannerComponent>();
@@ -136,7 +151,16 @@ public sealed partial class ST14MedScannerSystem : EntitySystem
             (byte) (_mobState.IsDead(patient) ? 2 : _mobState.IsCritical(patient) ? 1 : 0),
             wounds.IschemiaTime,
             wounds.NecrosisTime,
-            InRange(ent, patient));
+            InRange(ent, patient),
+            new Dictionary<ST14BodyZone, float>(wounds.Trauma),
+            ST14Vitals.Total(wounds),
+            wounds.CritTrauma,
+            wounds.DeadTrauma,
+            wounds.HeadLethal,
+            wounds.Hypoxia,
+            wounds.CritHypoxia,
+            wounds.DeadHypoxia,
+            wounds.Cause);
 
         _ui.SetUiState(ent.Owner, ST14MedScannerUiKey.Key, state);
     }
@@ -155,6 +179,12 @@ public sealed partial class ST14MedScannerSystem : EntitySystem
     {
         if (wounds.Heart == ST14HeartState.Arrest && !_mobState.IsDead(patient))
             yield return Loc.GetString("st14-scan-warn-arrest");
+
+        if (wounds.Trauma.GetValueOrDefault(ST14BodyZone.Head) >= wounds.HeadLethal * 0.6f && !_mobState.IsDead(patient))
+            yield return Loc.GetString("st14-scan-warn-head");
+
+        if (wounds.Hypoxia >= wounds.CritHypoxia * 0.5f && !_mobState.IsDead(patient))
+            yield return Loc.GetString("st14-scan-warn-hypoxia");
 
         if (wounds.Bleeding >= 1f)
             yield return Loc.GetString("st14-scan-warn-bleeding");
@@ -212,102 +242,4 @@ public sealed partial class ST14MedScannerSystem : EntitySystem
     }
 
     private const float Sepsis = 0.8f;
-
-    private TimeSpan _nextBroadcast;
-
-    /// <summary>
-    /// A trooper wounded badly enough gets marked for the medics: a red cross over him and his distance on their screen.
-    /// The mark holds until he is treated well enough or dead
-    /// </summary>
-    private void UpdateCallers()
-    {
-        var now = _timing.CurTime;
-        if (now < _nextBroadcast)
-            return;
-
-        _nextBroadcast = now + TimeSpan.FromSeconds(1);
-
-        var query = EntityQueryEnumerator<ST14MedicCallerComponent, ST14WoundsComponent>();
-        while (query.MoveNext(out var uid, out _, out var wounds))
-        {
-            var dead = _mobState.IsDead(uid);
-            if (!dead && Serious(uid, wounds))
-            {
-                var calling = EnsureComp<ST14CallingMedicComponent>(uid);
-                calling.Until = now + TimeSpan.FromSeconds(30);
-                Dirty(uid, calling);
-            }
-            else if (HasComp<ST14CallingMedicComponent>(uid) && (dead || !NeedsMedic(uid, wounds)))
-            {
-                RemCompDeferred<ST14CallingMedicComponent>(uid);
-            }
-        }
-
-        BroadcastCalls();
-    }
-
-    /// <summary>
-    /// Every medic gets every marked trooper with where he is, so a far one can be found by his distance
-    /// </summary>
-    private void BroadcastCalls()
-    {
-        var calls = new List<ST14MedicCall>();
-        var callQuery = EntityQueryEnumerator<ST14CallingMedicComponent>();
-        while (callQuery.MoveNext(out var uid, out _))
-        {
-            var coords = _transform.GetMapCoordinates(uid);
-            calls.Add(new ST14MedicCall(GetNetEntity(uid), Identity.Name(uid, EntityManager), (int) coords.MapId, coords.Position));
-        }
-
-        var medics = EntityQueryEnumerator<ST14MedicHudComponent, ActorComponent>();
-        while (medics.MoveNext(out _, out _, out var actor))
-        {
-            RaiseNetworkEvent(new ST14MedicCallsEvent(calls), actor.PlayerSession);
-        }
-    }
-
-    /// <summary>
-    /// A wound bad enough for the medics to see the trooper marked
-    /// </summary>
-    private bool Serious(EntityUid uid, ST14WoundsComponent wounds)
-    {
-        return wounds.Bleeding > 0.3f ||
-               wounds.Pain >= 50f ||
-               wounds.Blood < 0.85f ||
-               wounds.Heart == ST14HeartState.Arrest ||
-               wounds.Infection >= 0.5f ||
-               wounds.Toxin >= 0.3f ||
-               wounds.Wounds.Any(w => w.Kind == ST14WoundKind.Fracture && !w.Splinted || w.Kind == ST14WoundKind.Stump && !w.Sutured || w.Arterial) ||
-               _mobState.IsCritical(uid) ||
-               _damageable.GetTotalDamage(uid).Float() >= 45f;
-    }
-
-    /// <summary>
-    /// Still worth a medic: the call holds until the trooper is treated past this
-    /// </summary>
-    private bool NeedsMedic(EntityUid uid, ST14WoundsComponent wounds)
-    {
-        return wounds.Bleeding > 0.1f ||
-               wounds.Pain >= 35f ||
-               wounds.Blood < 0.8f ||
-               wounds.Heart == ST14HeartState.Arrest ||
-               wounds.Infection >= 0.3f ||
-               wounds.Toxin >= 0.15f ||
-               wounds.Wounds.Any(w => w.Kind == ST14WoundKind.Fracture && !w.Splinted || w.Kind == ST14WoundKind.Stump && !w.Sutured) ||
-               _mobState.IsCritical(uid);
-    }
-
-    /// <summary>
-    /// Ends marks nobody renewed
-    /// </summary>
-    public void ClearCalls()
-    {
-        var now = _timing.CurTime;
-        var query = EntityQueryEnumerator<ST14CallingMedicComponent>();
-        while (query.MoveNext(out var uid, out var calling))
-        {
-            if (now >= calling.Until)
-                RemCompDeferred<ST14CallingMedicComponent>(uid);
-        }
-    }
 }

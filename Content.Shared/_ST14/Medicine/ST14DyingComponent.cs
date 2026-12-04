@@ -12,7 +12,7 @@ namespace Content.Shared._ST14.Medicine;
 public sealed partial class ST14DyingComponent : Component
 {
     /// <summary>
-    /// Damage per second of a heart nobody is fighting for
+    /// How fast the brain runs out of oxygen while nobody fights for the heart, a hundred is death
     /// </summary>
     [DataField]
     public float DamagePerSecond = 0.75f;
@@ -42,7 +42,7 @@ public sealed partial class ST14DyingComponent : Component
     public float ReviveWindow = 0.35f;
 
     /// <summary>
-    /// Brute damage healed when the player catches the beat right after a defibrillator shock
+    /// Oxygen and trauma given back when the player catches the beat right after a defibrillator shock
     /// </summary>
     [DataField]
     public float ReviveHeal = 40f;

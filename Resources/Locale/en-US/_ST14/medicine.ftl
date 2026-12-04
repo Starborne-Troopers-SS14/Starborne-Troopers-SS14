@@ -63,7 +63,12 @@ st14-treat-hemostatic = Pack the wound
 st14-treat-splint = Apply a splint
 st14-treat-suture = Suture
 st14-treat-verb = { $action }: { $zone }
+st14-scan-summary = Pulse { $pulse } · blood { $blood }% · bleeding { $bleeding } u/s
+st14-scan-summary-short = Pulse { $pulse } · blood { $blood }%
+st14-scan-not-medic = Only numbers and curves on the screen. It takes a medic to read this.
 st14-treat-nothing = There is nothing here for { $item }.
+st14-treat-empty = { CAPITALIZE($item) } is empty.
+st14-treat-uses-left = Portions left: [color=#D6DDD0]{ $uses }[/color].
 st14-treat-lie-down = The patient has to lie down.
 st14-treat-start-self = { $action }: { $zone }...
 st14-treat-start-others = { CAPITALIZE($user) } treats { $target }: { $action }, { $zone }.
@@ -278,10 +283,35 @@ reagent-desc-st14-adrenaline = Keeps the heart going and helps compressions star
 reagent-name-st14-tranexamic = hemostatic
 reagent-desc-st14-tranexamic = Tranexamic acid: the blood clots faster, small wounds close by themselves.
 st14-treat-transfusion = Give blood
-st14-treat-done-transfusion = Blood given.
+st14-treat-done-transfusion = A portion of blood given.
 
 ## Medic calls
 
-st14-medic-mark = { $name } · { $distance } m
 st14-heartbeat-hit = ON BEAT!
 st14-heartbeat-miss = MISS
+
+## Death: what killed the body
+st14-death-head = A lethal wound to the head
+st14-death-trauma = The body could not take the wounds
+st14-death-blood = You bled out
+st14-death-heart = The heart never started again
+st14-death-hypoxia = The brain died without oxygen
+st14-examine-death-head = [color=#c03030]A lethal wound to the head.[/color]
+st14-examine-death-trauma = [color=#c03030]The body is torn apart by wounds.[/color]
+st14-examine-death-blood = [color=#c03030]Bled out: the skin is white as chalk.[/color]
+st14-examine-death-heart = [color=#c03030]Died of a stopped heart.[/color]
+st14-examine-death-hypoxia = [color=#c03030]Blue lips: suffocated.[/color]
+
+## Scanner: trauma, oxygen and what killed the body
+st14-scan-trauma = TRAUMA
+st14-scan-hypoxia = NO OXYGEN
+st14-scan-state-dead-of = Dead: { $cause }
+st14-scan-cause-head = head wound
+st14-scan-cause-trauma = wounds
+st14-scan-cause-blood = blood loss
+st14-scan-cause-heart = cardiac arrest
+st14-scan-cause-hypoxia = suffocation
+st14-scan-trauma-head = trauma { $value } of { $lethal }
+st14-scan-trauma-part = trauma { $value }
+st14-scan-warn-head = Severe head wound: one more hit may kill
+st14-scan-warn-hypoxia = The brain lacks oxygen: restart the heart, let them breathe

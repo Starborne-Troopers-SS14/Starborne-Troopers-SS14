@@ -108,6 +108,7 @@ namespace Content.Server.Entry
             _factory.DoAutoRegistrations();
             _factory.IgnoreMissingComponents("Visuals");
             _factory.RegisterIgnore(IgnoredComponents.List);
+            _factory.RegisterIgnore(Content.Server._ST14.ST14RetiredComponents.List); // ST14: removed components old sector saves may still carry
             _factory.GenerateNetIds();
 
             _proto.RegisterIgnore("parallax");

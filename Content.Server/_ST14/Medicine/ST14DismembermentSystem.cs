@@ -88,7 +88,7 @@ public sealed partial class ST14DismembermentSystem : EntitySystem
         if (args.Origin is { } origin && _faction.IsMember(origin, Hive))
             hit *= ent.Comp.HiveMultiplier;
 
-        if (hit < ent.Comp.HitThreshold || _damageable.GetTotalDamage(ent.Owner).Float() < ent.Comp.WoundThreshold)
+        if (hit < ent.Comp.HitThreshold || Hurt(ent.Owner) < ent.Comp.WoundThreshold)
             return;
 
         var chance = MathF.Min(ent.Comp.MaxChance, (hit - ent.Comp.HitThreshold + 1f) * ent.Comp.ChancePerPoint);
@@ -220,5 +220,15 @@ public sealed partial class ST14DismembermentSystem : EntitySystem
             var distance = (_transform.GetWorldPosition(witness) - _transform.GetWorldPosition(victim)).Length();
             _camera.KickCamera(witness, _random.NextAngle().ToVec() * (0.5f * (1f - distance / WitnessRange) + 0.1f));
         }
+    }
+
+    /// <summary>
+    /// How hurt the body is: the trauma of a trooper, the station damage of anything else
+    /// </summary>
+    private float Hurt(EntityUid uid)
+    {
+        return TryComp<ST14WoundsComponent>(uid, out var wounds)
+            ? ST14Vitals.Total(wounds)
+            : _damageable.GetTotalDamage(uid).Float();
     }
 }

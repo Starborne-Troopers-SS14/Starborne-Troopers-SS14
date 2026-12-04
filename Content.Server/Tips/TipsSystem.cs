@@ -20,6 +20,8 @@ public sealed partial class TipsSystem : SharedTipsSystem
     [Dependency] private IGameTiming _timing = default!;
     [Dependency] private IRobustRandom _random = default!;
     [Dependency] private ServerGameTicker _ticker = default!;
+    [Dependency] private ISharedPlayerManager _player = default!; // ST14
+    [Dependency] private Content.Server._ST14.Localization.ServerLanguageSystem _language = default!; // ST14
 
     private bool _tipsEnabled;
     private float _tipTimeOutOfRound;
@@ -117,24 +119,30 @@ public sealed partial class TipsSystem : SharedTipsSystem
             return;
 
         var tip = _random.Pick(tips.Values);
-        var msg = Loc.GetString("tips-system-chat-message-wrap", ("tip", Loc.GetString(tip)));
+        var tippy = _random.Prob(_tipTippyChance);
 
-        if (_random.Prob(_tipTippyChance))
+        // ST14: every player reads the tip in their own language
+        _language.SendPerLanguage(_player.Sessions, filter =>
         {
-            var speakTime = GetSpeechTime(msg);
-            SendTippy(msg, speakTime: speakTime);
-        }
-        else
-        {
-            _chat.ChatMessageToManyFiltered(
-                Filter.Broadcast(),
-                ChatChannel.OOC,
-                tip,
-                msg,
-                EntityUid.Invalid,
-                false,
-                false,
-                Color.MediumPurple);
-        }
+            var msg = Loc.GetString("tips-system-chat-message-wrap", ("tip", Loc.GetString(tip)));
+
+            if (tippy)
+            {
+                var ev = new TippyEvent(msg, null, GetSpeechTime(msg), 3f, 0.5f);
+                RaiseNetworkEvent(ev, filter);
+            }
+            else
+            {
+                _chat.ChatMessageToManyFiltered(
+                    filter,
+                    ChatChannel.OOC,
+                    Loc.GetString(tip),
+                    msg,
+                    EntityUid.Invalid,
+                    false,
+                    false,
+                    Color.MediumPurple);
+            }
+        });
     }
 }

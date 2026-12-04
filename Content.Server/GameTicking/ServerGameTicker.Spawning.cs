@@ -266,8 +266,11 @@ namespace Content.Server.GameTicking
                 var evNoJobs = new NoJobsAvailableSpawningEvent(player); // Used by gamerules to wipe their antag slot, if they got one
                 RaiseLocalEvent(evNoJobs);
 
-                _chatManager.DispatchServerMessage(player,
-                    Loc.GetString("game-ticker-player-no-jobs-available-when-joining"));
+                using (_language.Scope(player)) // ST14
+                {
+                    _chatManager.DispatchServerMessage(player,
+                        Loc.GetString("game-ticker-player-no-jobs-available-when-joining"));
+                }
                 return;
             }
 
