@@ -1,3 +1,4 @@
+using Content.IntegrationTests.Tests._ST14; // ST14
 #nullable enable
 using Content.IntegrationTests.Fixtures.Attributes;
 using Content.IntegrationTests.Tests.Interaction;
@@ -25,7 +26,6 @@ public sealed class StunBatonTests : InteractionTest
     private const int NumberOfHitsToStun = 5;
 
     [SidedDependency(Side.Server)] private readonly SharedBatterySystem _battery = default!;
-    [SidedDependency(Side.Server)] private readonly DamageableSystem _damageable = default!;
 
     [Test]
     [Description("Checks that an activated stun baton stuns the target")]
@@ -59,7 +59,7 @@ public sealed class StunBatonTests : InteractionTest
             Assert.That(HasComp<KnockedDownComponent>(), Is.False, "Target mob spawned knocked down.");
             Assert.That(HasComp<StunnedComponent>(), Is.False, "Target mob spawned stunned.");
             Assert.That(standingStateComp.Standing, Is.True, "Target mob was not standing when spawned.");
-            Assert.That(_damageable.GetPositiveDamage(mob).GetTotal(), Is.EqualTo(FixedPoint2.Zero), "Target mob spawned with damage.");
+            Assert.That(ST14TestDamage.Taken(SEntMan, mob) /* ST14: trauma, not station damage */, Is.Zero, "Target mob spawned with damage.");
             Assert.That(staminaComp.StaminaDamage, Is.Zero, "Target mob spawned with stamina damage.");
         }
 
@@ -71,7 +71,7 @@ public sealed class StunBatonTests : InteractionTest
         // Not stunned yet after the first hit.
         using (Assert.EnterMultipleScope())
         {
-            Assert.That(_damageable.GetPositiveDamage(mob).GetTotal(), Is.EqualTo(FixedPoint2.Zero), "Activated stun baton caused damage.");
+            Assert.That(ST14TestDamage.Taken(SEntMan, mob) /* ST14: trauma, not station damage */, Is.Zero, "Activated stun baton caused damage.");
             Assert.That(staminaComp.StaminaDamage, Is.EqualTo(batonStaminaDamage), "Target mob did not take the correct amount of stamina damage.");
             Assert.That(_battery.GetRemainingUses(sBaton, chargeUsePerHit), Is.EqualTo(batonMaxCharges - 1), "Stun baton did not loose a charge when used.");
         }
@@ -96,7 +96,7 @@ public sealed class StunBatonTests : InteractionTest
             Assert.That(HasComp<KnockedDownComponent>(), Is.True, "Target mob was not knocked down from the expected number of stun baton hits.");
             Assert.That(HasComp<StunnedComponent>(), Is.True, "Target mob was not stunned from the expected number of stun baton hits.");
             Assert.That(standingStateComp.Standing, Is.False, "Target mob was not downed from the expected number of stun baton hits.");
-            Assert.That(_damageable.GetPositiveDamage(mob).GetTotal(), Is.EqualTo(FixedPoint2.Zero), "Activated stun baton caused damage.");
+            Assert.That(ST14TestDamage.Taken(SEntMan, mob) /* ST14: trauma, not station damage */, Is.Zero, "Activated stun baton caused damage.");
             Assert.That(_battery.GetRemainingUses(sBaton, chargeUsePerHit), Is.EqualTo(batonMaxCharges - NumberOfHitsToStun), "Stun baton did not loose the correct charge when stunning.");
         }
     }
@@ -132,7 +132,7 @@ public sealed class StunBatonTests : InteractionTest
             Assert.That(HasComp<KnockedDownComponent>(), Is.False, "Target mob spawned knocked down.");
             Assert.That(HasComp<StunnedComponent>(), Is.False, "Target mob spawned stunned.");
             Assert.That(standingStateComp.Standing, Is.True, "Target mob was not standing when spawned.");
-            Assert.That(_damageable.GetPositiveDamage(mob).GetTotal(), Is.EqualTo(FixedPoint2.Zero), "Target mob spawned with damage.");
+            Assert.That(ST14TestDamage.Taken(SEntMan, mob) /* ST14: trauma, not station damage */, Is.Zero, "Target mob spawned with damage.");
             Assert.That(staminaComp.StaminaDamage, Is.Zero, "Target mob spawned with stamina damage.");
         }
 
@@ -150,7 +150,7 @@ public sealed class StunBatonTests : InteractionTest
             Assert.That(HasComp<KnockedDownComponent>(), Is.False, "Target mob was knocked down from harmbaton attacks.");
             Assert.That(HasComp<StunnedComponent>(), Is.False, "Target mob was stunned from harmbaton attacks.");
             Assert.That(standingStateComp.Standing, Is.True, "Target mob was downed from harmbaton attacks.");
-            Assert.That(_damageable.GetPositiveDamage(mob).GetTotal(), Is.GreaterThan(FixedPoint2.Zero), "Deactivated stun baton did not cause damage.");
+            Assert.That(ST14TestDamage.Taken(SEntMan, mob) /* ST14: trauma, not station damage */, Is.GreaterThan(0f), "Deactivated stun baton did not cause damage.");
             Assert.That(_battery.GetRemainingUses(sBaton, chargeUsePerHit), Is.EqualTo(batonMaxCharges), "Stun baton lost charge while deactivated.");
         }
     }
