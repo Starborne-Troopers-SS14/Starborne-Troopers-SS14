@@ -47,7 +47,7 @@ public sealed partial class ServerLanguageSystem : EntitySystem
     /// </summary>
     public CultureScope Scope(ICommonSession session)
     {
-        return GetCulture(session) is { } culture ? new CultureScope(culture) : default;
+        return GetCulture(session) is { } culture ? new CultureScope(_localization, culture) : default;
     }
 
     /// <summary>
@@ -57,7 +57,7 @@ public sealed partial class ServerLanguageSystem : EntitySystem
     {
         foreach (var group in sessions.GroupBy(session => GetEffectiveCulture(session).Name))
         {
-            using var scope = new CultureScope(new CultureInfo(group.Key));
+            using var scope = new CultureScope(_localization, new CultureInfo(group.Key));
             send(Filter.Empty().AddPlayers(group));
         }
     }
