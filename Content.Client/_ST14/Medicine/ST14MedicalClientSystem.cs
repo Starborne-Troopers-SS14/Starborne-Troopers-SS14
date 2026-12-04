@@ -64,7 +64,6 @@ public sealed partial class ST14MedicalClientSystem : EntitySystem
     [Dependency] private SpriteSystem _sprite = default!;
 
     private ST14MedicalVisionOverlay _vision = default!;
-    private ST14MedicHudOverlay _hud = default!;
     private float _phase;
     private int _stumps;
 
@@ -87,16 +86,13 @@ public sealed partial class ST14MedicalClientSystem : EntitySystem
         SubscribeLocalEvent<ST14WoundsComponent, ComponentShutdown>(OnWoundsShutdown);
 
         _vision = new ST14MedicalVisionOverlay();
-        _hud = new ST14MedicHudOverlay();
         _overlays.AddOverlay(_vision);
-        _overlays.AddOverlay(_hud);
     }
 
     public override void Shutdown()
     {
         base.Shutdown();
         _overlays.RemoveOverlay(_vision);
-        _overlays.RemoveOverlay(_hud);
     }
 
     private void OnShock(ST14MedicalShockEvent ev)

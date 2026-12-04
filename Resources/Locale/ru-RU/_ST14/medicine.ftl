@@ -63,7 +63,12 @@ st14-treat-hemostatic = Затампонировать
 st14-treat-splint = Наложить шину
 st14-treat-suture = Зашить
 st14-treat-verb = { $action }: { $zone }
+st14-scan-summary = Пульс { $pulse } · кровь { $blood }% · кровотечение { $bleeding } ед/с
+st14-scan-summary-short = Пульс { $pulse } · кровь { $blood }%
+st14-scan-not-medic = На экране сканера только цифры и кривые. Без медика тут не разобраться.
 st14-treat-nothing = Здесь { $item } не нужен.
+st14-treat-empty = { CAPITALIZE($item) } пуст.
+st14-treat-uses-left = Осталось порций: [color=#D6DDD0]{ $uses }[/color].
 st14-treat-lie-down = Пациента нужно уложить.
 st14-treat-start-self = { $action }: { $zone }...
 st14-treat-start-others = { CAPITALIZE($user) } занимается раной { $target }: { $action }, { $zone }.
@@ -350,12 +355,37 @@ reagent-desc-st14-adrenaline = Держит сердце и помогает м�
 reagent-name-st14-tranexamic = гемостатик
 reagent-desc-st14-tranexamic = Транексамовая кислота: кровь сворачивается быстрее, мелкие раны закрываются сами.
 ent-ST14BloodBag = пакет крови
-    .desc = Поллитра донорской крови с иглой. Возвращает четверть крови тому, кто её потерял. Повесить и ждать.
+    .desc = Поллитра донорской крови с иглой, переливается в три порции. Весь пакет возвращает четверть крови тому, кто её потерял.
 st14-treat-transfusion = Перелить кровь
-st14-treat-done-transfusion = Кровь перелита.
+st14-treat-done-transfusion = Порция крови перелита.
 
 ## Вызов медика
 
-st14-medic-mark = { $name } · { $distance } м
 st14-heartbeat-hit = В ТАКТ!
 st14-heartbeat-miss = МИМО
+
+## Death: what killed the body
+st14-death-head = Смертельное ранение головы
+st14-death-trauma = Тело не выдержало ран
+st14-death-blood = Вы истекли кровью
+st14-death-heart = Сердце так и не запустилось
+st14-death-hypoxia = Мозг умер без кислорода
+st14-examine-death-head = [color=#c03030]Смертельное ранение головы.[/color]
+st14-examine-death-trauma = [color=#c03030]Тело изорвано ранами.[/color]
+st14-examine-death-blood = [color=#c03030]Истёк кровью: кожа белая как мел.[/color]
+st14-examine-death-heart = [color=#c03030]Умер от остановки сердца.[/color]
+st14-examine-death-hypoxia = [color=#c03030]Губы синие: умер от удушья.[/color]
+
+## Scanner: trauma, oxygen and what killed the body
+st14-scan-trauma = ТРАВМА
+st14-scan-hypoxia = БЕЗ КИСЛОРОДА
+st14-scan-state-dead-of = Мёртв: { $cause }
+st14-scan-cause-head = ранение головы
+st14-scan-cause-trauma = раны
+st14-scan-cause-blood = потеря крови
+st14-scan-cause-heart = остановка сердца
+st14-scan-cause-hypoxia = удушье
+st14-scan-trauma-head = травма { $value } из { $lethal }
+st14-scan-trauma-part = травма { $value }
+st14-scan-warn-head = Тяжёлое ранение головы: ещё удар может убить
+st14-scan-warn-hypoxia = Мозг без кислорода: запустите сердце и дайте дышать

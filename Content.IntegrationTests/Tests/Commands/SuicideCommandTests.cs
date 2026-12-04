@@ -159,7 +159,8 @@ public sealed class SuicideCommandTests : GameTest
                 Assert.That(mobStateSystem.IsDead(player, mobStateComp));
                 Assert.That(entManager.TryGetComponent<GhostComponent>(mindComponent.CurrentEntity, out var ghostComp) &&
                             !ghostComp.CanReturnToBody);
-                Assert.That(damageableSystem.GetTotalDamage(player), Is.EqualTo(lethalDamageThreshold));
+                // ST14: a trooper takes the blow as trauma, its station damage stays zero
+                Assert.That(damageableSystem.GetTotalDamage(player), Is.EqualTo(FixedPoint2.Zero), $"Threshold {lethalDamageThreshold}");
             });
         });
     }
@@ -271,7 +272,8 @@ public sealed class SuicideCommandTests : GameTest
                 Assert.That(mobStateSystem.IsDead(player, mobStateComp));
                 Assert.That(entManager.TryGetComponent<GhostComponent>(mindComponent.CurrentEntity, out var ghostComp) &&
                             !ghostComp.CanReturnToBody);
-                Assert.That(damageableSystem.GetAllDamage((player, damageableComp)).DamageDict["Slash"], Is.EqualTo(lethalDamageThreshold));
+                // ST14: a trooper takes the blow as trauma, its station damage stays zero
+                Assert.That(damageableSystem.GetTotalDamage(player), Is.EqualTo(FixedPoint2.Zero), $"Threshold {lethalDamageThreshold}");
             });
         });
     }
@@ -339,7 +341,8 @@ public sealed class SuicideCommandTests : GameTest
                 Assert.That(mobStateSystem.IsDead(player, mobStateComp));
                 Assert.That(entManager.TryGetComponent<GhostComponent>(mindComponent.CurrentEntity, out var ghostComp) &&
                             !ghostComp.CanReturnToBody);
-                Assert.That(damageableSystem.GetAllDamage((player, damageableComp)).DamageDict["Slash"], Is.EqualTo(lethalDamageThreshold / 2));
+                // ST14: a trooper takes the blow as trauma, its station damage stays zero
+                Assert.That(damageableSystem.GetTotalDamage(player), Is.EqualTo(FixedPoint2.Zero), $"Threshold {lethalDamageThreshold}");
             });
         });
     }

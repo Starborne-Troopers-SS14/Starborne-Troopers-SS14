@@ -296,23 +296,119 @@ public sealed partial class ST14WoundsComponent : Component
 
     [DataField]
     public float NecrosisTime = 600f;
+
+    // what the body can take: the station damage of a trooper is always zero, the body goes down and dies by these
+
+    /// <summary>
+    /// The tissue torn, crushed and burnt on each part, in points of damage. It is what the hits did to the body:
+    /// the part of it an open wound stands for stays until the wound heals, the rest fades in some seconds
+    /// </summary>
+    [DataField, AutoNetworkedField]
+    public Dictionary<ST14BodyZone, float> Trauma = new();
+
+    /// <summary>
+    /// Poison, radiation and venom that got into the organs: it stays until a drug draws it out
+    /// </summary>
+    [DataField, AutoNetworkedField]
+    public float Toxic;
+
+    /// <summary>
+    /// How long the brain has gone without oxygen, from 0 to <see cref="DeadHypoxia"/>: a stopped heart, a body
+    /// fighting for its heart in crit, no air to breathe
+    /// </summary>
+    [DataField, AutoNetworkedField]
+    public float Hypoxia;
+
+    /// <summary>
+    /// What killed the body, for its examine and the scanner
+    /// </summary>
+    [DataField, AutoNetworkedField]
+    public ST14DeathCause Cause;
+
+    /// <summary>
+    /// All the trauma and the poison of the body that puts it down
+    /// </summary>
+    [DataField]
+    public float CritTrauma = 100f;
+
+    [DataField]
+    public float DeadTrauma = 200f;
+
+    /// <summary>
+    /// Trauma of the head that kills on its own
+    /// </summary>
+    [DataField]
+    public float HeadLethal = 100f;
+
+    /// <summary>
+    /// Most trauma an arm or a leg takes: the rest of the hit goes on into the body
+    /// </summary>
+    [DataField]
+    public float LimbMax = 80f;
+
+    /// <summary>
+    /// Part of the blood left below which the body goes down
+    /// </summary>
+    [DataField]
+    public float CritBlood = 0.55f;
+
+    [DataField]
+    public float DeadBlood = 0.3f;
+
+    [DataField]
+    public float CritHypoxia = 50f;
+
+    [DataField]
+    public float DeadHypoxia = 100f;
+}
+
+[Serializable, NetSerializable]
+public enum ST14DeathCause : byte
+{
+    None,
+    Head,
+    Trauma,
+    Blood,
+    Heart,
+    Hypoxia,
 }
 
 /// <summary>
-/// A medic that sees the wounded on the HUD: who bleeds, who has a tourniquet on, whose heart stopped
+/// How badly a body is hurt by the medicine of the troopers, for everything that used to read its station damage
+/// </summary>
+public static class ST14Vitals
+{
+    /// <summary>
+    /// All the trauma of the parts and the poison in the organs: 100 puts the body down, 200 kills it
+    /// </summary>
+    public static float Total(ST14WoundsComponent comp)
+    {
+        var total = comp.Toxic;
+        foreach (var trauma in comp.Trauma.Values)
+        {
+            total += trauma;
+        }
+
+        return total;
+    }
+
+    /// <summary>
+    /// Part of the way to going down still left, from 1 for a whole body to 0
+    /// </summary>
+    public static float HealthLeft(ST14WoundsComponent comp)
+    {
+        var trauma = 1f - Total(comp) / comp.CritTrauma;
+        var blood = (comp.Blood - comp.CritBlood) / (1f - comp.CritBlood);
+        var air = 1f - comp.Hypoxia / comp.CritHypoxia;
+        return Math.Clamp(MathF.Min(trauma, MathF.Min(blood, air)), 0f, 1f);
+    }
+}
+
+/// <summary>
+/// A medic: the only one who can read the field scanner
 /// </summary>
 [RegisterComponent, NetworkedComponent]
 public sealed partial class ST14MedicHudComponent : Component;
-
-/// <summary>
-/// A badly wounded trooper: the medics see a red cross over them for a while
-/// </summary>
-[RegisterComponent, NetworkedComponent, AutoGenerateComponentState]
-public sealed partial class ST14CallingMedicComponent : Component
-{
-    [DataField, AutoNetworkedField]
-    public TimeSpan Until;
-}
 
 /// <summary>
 /// A bug whose claws carry venom: now and then a hit puts some into the blood
