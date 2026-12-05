@@ -2,6 +2,7 @@ using System.Numerics;
 using Content.Server.Administration;
 using Content.Shared._ST14.Sectors;
 using Content.Shared.Administration;
+using Content.Shared.Parallax;
 using Robust.Shared.Console;
 using Robust.Shared.EntitySerialization.Systems;
 using Robust.Shared.Map;
@@ -13,8 +14,9 @@ namespace Content.Server._ST14.Sectors;
 
 /// <summary>
 /// Makes a blank sector map for mappers to start from: a hexagon of ground with its points up, the sandstorm along its
-/// edges, a passage in the middle of each of the six, the landing zone of the troopers on the left, the hive's spawn
-/// points and queen places on the right. Saved into the server's data folder
+/// edges all round (every stretch of an edge leads into the next sector, see ST14SectorCrossingSystem), the sandstorm
+/// sky where there is no floor, the landing zone of the troopers on the left, the hive's spawn points and queen places
+/// on the right. Saved into the server's data folder
 /// </summary>
 [AdminCommand(AdminFlags.Mapping)]
 public sealed partial class ST14SectorTemplateCommand : IConsoleCommand
@@ -27,16 +29,11 @@ public sealed partial class ST14SectorTemplateCommand : IConsoleCommand
     /// </summary>
     public const float Apothem = ST14SectorGeometry.Apothem;
 
-    private const float GapRadius = 4.5f;
-
-    private static readonly string[] Gates =
-    {
-        "ST14SectorGateEast", "ST14SectorGateNorthEast", "ST14SectorGateNorthWest",
-        "ST14SectorGateWest", "ST14SectorGateSouthWest", "ST14SectorGateSouthEast",
-    };
+    private const int Edges = 6;
 
     private const string DefaultTile = "ST14FloorDunes";
     private const string Storm = "ST14SandstormWall";
+    private const string Parallax = "ST14Sandstorm";
     private static readonly Color Daylight = Color.FromHex("#E6D6B8");
 
     [Dependency] private IEntityManager _entMan = default!;
@@ -77,6 +74,7 @@ public sealed partial class ST14SectorTemplateCommand : IConsoleCommand
         var mapSystem = _entMan.System<SharedMapSystem>();
         var map = mapSystem.CreateMap(out var mapId, runMapInit: false);
         mapSystem.SetAmbientLight(mapId, Daylight);
+        _entMan.EnsureComponent<ParallaxComponent>(map).Parallax = Parallax;
 
         var grid = mapSystem.CreateGridEntity(mapId);
         _entMan.System<MetaDataSystem>().SetEntityName(grid, "Sector");
@@ -87,14 +85,14 @@ public sealed partial class ST14SectorTemplateCommand : IConsoleCommand
         {
             for (var y = 0; y < Size; y++)
             {
-                var depth = EdgeDepth(x, y, out var edge);
+                var depth = EdgeDepth(x, y);
                 if (depth < 0)
                     continue;
 
                 tiles.Add((new Vector2i(x, y), ground));
 
-                // the storm runs along every edge, with a gap for the passage in the middle of it
-                if (depth < StormDepth && !InGap(x, y, edge))
+                // the storm runs unbroken along every edge: a mob crosses into the next sector by wading into it
+                if (depth < StormDepth)
                     storm.Add(new Vector2i(x, y));
             }
         }
@@ -104,12 +102,6 @@ public sealed partial class ST14SectorTemplateCommand : IConsoleCommand
         foreach (var tile in storm)
         {
             Place(grid, Storm, tile.X, tile.Y);
-        }
-
-        for (var edge = 0; edge < Gates.Length; edge++)
-        {
-            var mid = EdgeMiddle(edge, Apothem - StormDepth / 2f);
-            Place(grid, Gates[edge], (int) mid.X, (int) mid.Y);
         }
 
         // troopers land on the left, in a column a little way off the storm
@@ -142,36 +134,19 @@ public sealed partial class ST14SectorTemplateCommand : IConsoleCommand
         return new Vector2(MathF.Cos(angle), MathF.Sin(angle));
     }
 
-    private static Vector2 EdgeMiddle(int edge, float distance)
-    {
-        return new Vector2(Size / 2f, Size / 2f) + EdgeNormal(edge) * distance;
-    }
-
     /// <summary>
-    /// How deep a tile lies inside the hexagon, negative outside it, and the edge it is closest to
+    /// How deep a tile lies inside the hexagon, negative outside it
     /// </summary>
-    private static float EdgeDepth(int x, int y, out int edge)
+    private static float EdgeDepth(int x, int y)
     {
         var offset = new Vector2(x + 0.5f - Size / 2f, y + 0.5f - Size / 2f);
         var depth = float.MaxValue;
-        edge = 0;
-        for (var i = 0; i < Gates.Length; i++)
+        for (var i = 0; i < Edges; i++)
         {
-            var d = Apothem - Vector2.Dot(offset, EdgeNormal(i));
-            if (d >= depth)
-                continue;
-
-            depth = d;
-            edge = i;
+            depth = MathF.Min(depth, Apothem - Vector2.Dot(offset, EdgeNormal(i)));
         }
 
         return depth;
-    }
-
-    private static bool InGap(int x, int y, int edge)
-    {
-        var offset = new Vector2(x + 0.5f, y + 0.5f) - EdgeMiddle(edge, Apothem);
-        return offset.Length() <= GapRadius;
     }
 
     /// <summary>

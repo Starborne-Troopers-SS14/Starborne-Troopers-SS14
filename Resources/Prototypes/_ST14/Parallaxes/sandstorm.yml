@@ -1,0 +1,33 @@
+# The sky of a sector: where a sector has no floor (beyond the storm at its edges, in holes, on the levels above) the
+# sandstorm goes on instead of open space. The layers are the textures of the storm wall (ST14SandstormWallOverlay) at
+# its scale and with its wind, so the storm along the edges runs straight on into the void.
+# Lit like the ground (no "unshaded" shader): it darkens at night with the sector.
+# Set on every sector map and every z-level of it by ST14SectorSystem, and on the anchor map and the sector template.
+
+- type: parallax
+  id: ST14Sandstorm
+  layers:
+  # the body of the storm, held to the ground: 4 tiles per texture like the near layer of the wall
+  - texture:
+      !type:ImageParallaxTextureSource
+      path: /Textures/_ST14/Effects/Sandstorm/body.png
+    slowness: 0
+    scale: 0.5, 0.5
+    scrolling: 0.6, 0.1
+    shader: ""
+  # a slower cloud behind it, twice as big and a little off the ground so the void has depth
+  - texture:
+      !type:ImageParallaxTextureSource
+      path: /Textures/_ST14/Effects/Sandstorm/drift.png
+    slowness: 0.15
+    scale: 1, 1
+    scrolling: 0.5, -0.12
+    shader: ""
+  # gusts racing through
+  - texture:
+      !type:ImageParallaxTextureSource
+      path: /Textures/_ST14/Effects/Sandstorm/streaks.png
+    slowness: 0
+    scale: 0.5, 0.5
+    scrolling: 2.3, 0
+    shader: ""

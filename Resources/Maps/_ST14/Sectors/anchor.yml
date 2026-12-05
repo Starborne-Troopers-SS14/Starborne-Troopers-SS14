@@ -63,6 +63,8 @@ entities:
     - type: GridTree
     - type: Broadphase
     - type: OccluderTree
+    - type: Parallax
+      parallax: ST14Sandstorm
 - proto: SpawnPointAnyJob
   entities:
   - uid: 4

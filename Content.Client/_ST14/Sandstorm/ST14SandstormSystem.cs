@@ -1,5 +1,7 @@
 using System.Numerics;
 using Content.Shared._ST14.Sandstorm;
+using Content.Shared._ST14.ZLevels.Core.Components;
+using Content.Shared.Parallax;
 using DrawDepth = Content.Shared.DrawDepth.DrawDepth;
 using Robust.Client.GameObjects;
 using Robust.Client.Graphics;
@@ -100,8 +102,12 @@ public sealed partial class ST14SandstormSystem : EntitySystem
 /// <summary>
 /// The storm itself. Every storm tile on screen shows the part of one big repeating texture that lies under it,
 /// two layers of sand drift with the wind at different scales, gusts of wind streak over them, and on the sides that
-/// face open ground a ragged band of dust spills out of the tile
+/// face open ground a ragged band of dust spills out of the tile.
+/// On a map with the sandstorm sky (the sectors, see the ST14Sandstorm parallax) the storm also fills the void where no
+/// level has ground, with the same texture at the same place in the wind, so the wall runs on into it without a seam.
+/// The parallax stays under it for the views the fill does not cover
 /// </summary>
+
 public sealed class ST14SandstormWallOverlay : Overlay
 {
     // drawn among the entities, over the mobs that wade into it, so it is lit like the rest of the world and does not glow
@@ -117,6 +123,10 @@ public sealed class ST14SandstormWallOverlay : Overlay
     private const float EdgeDrift = 24f;
     private const float FringeAlpha = 0.78f;
     private const float EdgeReach = 0.75f;
+
+    // the parallax a map gets when the storm fills its void, and how many levels down the fill looks for ground
+    private const string StormSky = "ST14Sandstorm";
+    private const int MaxLevelsBelow = 8;
 
     private static readonly Vector2 NearWind = new(-38f, 6f);
     private static readonly Vector2 FarWind = new(-16f, -4f);
@@ -139,6 +149,8 @@ public sealed class ST14SandstormWallOverlay : Overlay
     private readonly HashSet<Entity<ST14SandstormWallComponent>> _walls = new();
     private readonly Dictionary<Vector2i, bool> _tiles = new();
     private List<Entity<MapGridComponent>> _grids = new();
+    private List<Entity<MapGridComponent>> _levelGrids = new();
+    private readonly HashSet<Vector2i> _ground = new();
 
     private Texture? _body;
     private Texture? _streaks;
@@ -175,6 +187,10 @@ public sealed class ST14SandstormWallOverlay : Overlay
         _edge ??= _resources.GetResource<TextureResource>(new ResPath(TexturePath + "edge.png")).Texture;
 
         var handle = args.WorldHandle;
+        var fillVoid = FillsVoid(args.MapId);
+        if (fillVoid)
+            DrawVoid(handle, args.MapId, args.WorldAABB);
+
         _grids.Clear();
         _map.FindGridsIntersecting(args.MapId, args.WorldAABB, ref _grids);
 
@@ -185,7 +201,7 @@ public sealed class ST14SandstormWallOverlay : Overlay
             var local = inverse.TransformBox(args.WorldAABB).Enlarged(1.5f);
 
             _walls.Clear();
-            _lookup.GetLocalEntitiesIntersecting(grid.Owner, local, _walls, LookupFlags.Static | LookupFlags.Approximate);
+            _lookup.GetLocalEntitiesIntersecting(grid.Owner, local, _walls, LookupFlags.Static | LookupFlags.Sensors | LookupFlags.Approximate);
             if (_walls.Count == 0)
                 continue;
 
@@ -200,31 +216,119 @@ public sealed class ST14SandstormWallOverlay : Overlay
             }
 
             handle.SetTransform(matrix);
-            DrawBody(handle);
-            DrawEdges(handle);
+            DrawBody(handle, grid, fillVoid);
+            DrawEdges(handle, grid, fillVoid);
         }
 
         handle.SetTransform(Matrix3x2.Identity);
     }
 
-    private void DrawBody(DrawingHandleWorld handle)
+    private void DrawBody(DrawingHandleWorld handle, Entity<MapGridComponent> grid, bool fillVoid)
     {
         foreach (var (tile, fringe) in _tiles)
         {
-            var box = Box2.FromDimensions(tile, Vector2.One);
-            var alpha = fringe ? FringeAlpha : 1f;
-
-            handle.DrawTextureRectRegion(_body!, box, Color.White.WithAlpha(alpha), Region(tile, PixelsPerTile, _nearShift));
-            // a second, bigger and slower layer of the same sand breaks the four-tile repeat and gives depth
-            handle.DrawTextureRectRegion(_body!, box, Color.White.WithAlpha(alpha * 0.45f), Region(tile, PixelsPerTile / 2f, _farShift));
-            handle.DrawTextureRectRegion(_streaks!, box, Color.White.WithAlpha(alpha), Region(tile, PixelsPerTile, _gustShift));
+            // the thin edge of the storm shows the ground through it; on the side of the void the storm runs on
+            var thin = fringe && (!fillVoid || TouchesGround(grid, tile));
+            DrawStormTile(handle, tile, thin ? FringeAlpha : 1f);
         }
     }
 
     /// <summary>
-    /// Ragged dust spilling out of every side that faces a tile without storm
+    /// Whether a storm tile has open ground (floor without storm) next to it, corners included
     /// </summary>
-    private void DrawEdges(DrawingHandleWorld handle)
+    private bool TouchesGround(Entity<MapGridComponent> grid, Vector2i tile)
+    {
+        for (var dx = -1; dx <= 1; dx++)
+        {
+            for (var dy = -1; dy <= 1; dy++)
+            {
+                var next = tile + new Vector2i(dx, dy);
+                if ((dx != 0 || dy != 0) && !_tiles.ContainsKey(next) &&
+                    _map.TryGetTileRef(grid.Owner, grid.Comp, next, out var tileRef) && !tileRef.Tile.IsEmpty)
+                {
+                    return true;
+                }
+            }
+        }
+
+        return false;
+    }
+
+    private void DrawStormTile(DrawingHandleWorld handle, Vector2i tile, float alpha)
+    {
+        var box = Box2.FromDimensions(tile, Vector2.One);
+        handle.DrawTextureRectRegion(_body!, box, Color.White.WithAlpha(alpha), Region(tile, PixelsPerTile, _nearShift));
+        // a second, bigger and slower layer of the same sand breaks the four-tile repeat and gives depth
+        handle.DrawTextureRectRegion(_body!, box, Color.White.WithAlpha(alpha * 0.45f), Region(tile, PixelsPerTile / 2f, _farShift));
+        handle.DrawTextureRectRegion(_streaks!, box, Color.White.WithAlpha(alpha), Region(tile, PixelsPerTile, _gustShift));
+    }
+
+    /// <summary>
+    /// Whether the storm fills the void of this map: a map with the sandstorm sky that is the ground level of its
+    /// z-levels (or has none). The levels above are drawn shifted over it and would cover it, those below lie under it
+    /// </summary>
+    private bool FillsVoid(MapId mapId)
+    {
+        var map = _map.GetMapOrInvalid(mapId);
+        if (!_entMan.TryGetComponent<ParallaxComponent>(map, out var parallax) || parallax.Parallax != StormSky)
+            return false;
+
+        return !_entMan.TryGetComponent<ST14ZMapComponent>(map, out var zMap) || zMap.Depth == 0;
+    }
+
+    /// <summary>
+    /// The storm over every tile in view that has no ground on this level nor on any level below it, so a trench or a
+    /// tunnel seen through a hole in the ground stays in sight. Drawn in world tiles: a sector's grid lies at the
+    /// origin of its map, so its storm tiles and the void share one texture
+    /// </summary>
+    private void DrawVoid(DrawingHandleWorld handle, MapId mapId, Box2 worldAABB)
+    {
+        var view = worldAABB.Enlarged(1f);
+        _ground.Clear();
+
+        EntityUid? level = _map.GetMapOrInvalid(mapId);
+        for (var i = 0; i <= MaxLevelsBelow && level is { } current; i++)
+        {
+            if (!_entMan.TryGetComponent<MapComponent>(current, out var map))
+                break;
+
+            _levelGrids.Clear();
+            _map.FindGridsIntersecting(map.MapId, view, ref _levelGrids);
+            foreach (var grid in _levelGrids)
+            {
+                var matrix = _transform.GetWorldMatrix(grid.Owner);
+                var tiles = _map.GetTilesIntersecting(grid.Owner, grid.Comp, view);
+                while (tiles.MoveNext(out var tile))
+                {
+                    var world = Vector2.Transform((Vector2) tile.GridIndices + new Vector2(0.5f), matrix);
+                    _ground.Add(new Vector2i((int) MathF.Floor(world.X), (int) MathF.Floor(world.Y)));
+                }
+            }
+
+            level = _entMan.TryGetComponent<ST14ZMapComponent>(current, out var zMap) ? zMap.MapBelow : null;
+        }
+
+        handle.SetTransform(Matrix3x2.Identity);
+        var left = (int) MathF.Floor(view.Left);
+        var bottom = (int) MathF.Floor(view.Bottom);
+        var right = (int) MathF.Ceiling(view.Right);
+        var top = (int) MathF.Ceiling(view.Top);
+        for (var x = left; x < right; x++)
+        {
+            for (var y = bottom; y < top; y++)
+            {
+                var tile = new Vector2i(x, y);
+                if (!_ground.Contains(tile))
+                    DrawStormTile(handle, tile, 1f);
+            }
+        }
+    }
+
+    /// <summary>
+    /// Ragged dust spilling out of every side that faces a tile without storm. Where the storm fills the void the side
+    /// facing it gets none: the storm runs on there, a band of dust would show as a seam
+    /// </summary>
+    private void DrawEdges(DrawingHandleWorld handle, Entity<MapGridComponent> grid, bool fillVoid)
     {
         var size = _edge!.Size;
         foreach (var (tile, _) in _tiles)
@@ -232,6 +336,9 @@ public sealed class ST14SandstormWallOverlay : Overlay
             foreach (var (offset, rotation) in Sides)
             {
                 if (_tiles.ContainsKey(tile + offset))
+                    continue;
+
+                if (fillVoid && (!_map.TryGetTileRef(grid.Owner, grid.Comp, tile + offset, out var next) || next.Tile.IsEmpty))
                     continue;
 
                 // the band lies outside the tile on that side; the texture fades along its x, which points away from the storm
