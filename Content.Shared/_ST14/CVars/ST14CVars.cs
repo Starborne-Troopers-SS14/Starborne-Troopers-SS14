@@ -12,6 +12,19 @@ public static partial class ST14CVars
     public static readonly CVarDef<bool> NoPassenger =
         CVarDef.Create("st14.no_passenger", true, CVar.SERVER | CVar.REPLICATED);
 
+    /// <summary>
+    /// The hive is led by the server: its bugs, queens and the turns of the Arachnids on the galaxy map. Off, the bugs
+    /// just stand where they are
+    /// </summary>
+    public static readonly CVarDef<bool> HiveAi =
+        CVarDef.Create("st14.hive_ai", true, CVar.SERVERONLY | CVar.ARCHIVE);
+
+    /// <summary>
+    /// The numbers the hive is led by, the id of a st14HiveMind prototype. A harder or an easier hive is another one
+    /// </summary>
+    public static readonly CVarDef<string> HiveAiMind =
+        CVarDef.Create("st14.hive_ai_mind", "Default", CVar.SERVERONLY | CVar.ARCHIVE);
+
     //game-wide st14 difficulty cvar
     public static readonly CVarDef<float> DifficultyMultiplier =
         CVarDef.Create("st14.difficulty_multiplier", 1f, CVar.SERVER | CVar.REPLICATED | CVar.ARCHIVE);

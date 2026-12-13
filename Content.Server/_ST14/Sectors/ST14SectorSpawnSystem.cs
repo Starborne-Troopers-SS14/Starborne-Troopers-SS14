@@ -142,13 +142,12 @@ public sealed partial class ST14SectorSpawnSystem : EntitySystem
 
     private void OnLandingRequest(ST14LandingRequestEvent ev, EntitySessionEventArgs args)
     {
-        var side = _war.ChosenSide(args.SenderSession.UserId) ?? _war.SideOf(args.SenderSession);
         var planet = _sectors.Planet ?? string.Empty;
         var region = -1;
         if (_war.TryGetWar(planet, out var war, out _) && _sectors.Target >= 0)
             region = war.Cells[_sectors.Target].Region;
 
-        RaiseNetworkEvent(new ST14LandingOptionsEvent(planet, region, LandingPoints(side).ToArray()), args.SenderSession);
+        RaiseNetworkEvent(new ST14LandingOptionsEvent(planet, region, LandingPoints(ST14GalaxyFaction.Federation).ToArray()), args.SenderSession);
     }
 
     private void OnLandingChoose(ST14LandingChooseEvent ev, EntitySessionEventArgs args)

@@ -1,6 +1,8 @@
 using System.Numerics;
+using Content.IntegrationTests.Fixtures.Attributes;
 using Content.IntegrationTests.Tests.Interaction;
 using Content.Server._ST14.Medicine;
+using Content.Shared._ST14.CCVar;
 using Content.Shared._ST14.Hive;
 using Content.Shared._ST14.Hive.Components;
 using Content.Shared._ST14.Medicine;
@@ -17,6 +19,7 @@ using Robust.Shared.Prototypes;
 namespace Content.IntegrationTests.Tests._ST14;
 
 [TestOf(typeof(SharedST14BugAbilitySystem))]
+[EnsureCVar(Side.Server, typeof(ST14CVars), nameof(ST14CVars.HiveAi), false)] // the test presses the buttons here, not the hive
 public sealed class ST14BugAbilityTest : InteractionTest
 {
     private static readonly ProtoId<DamageTypePrototype> Slash = "Slash";

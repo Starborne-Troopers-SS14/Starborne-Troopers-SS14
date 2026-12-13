@@ -139,7 +139,6 @@ public sealed class ST14SectorTest : GameTest
             server.CfgMan.SetCVar(CCVars.GameMap, string.Empty);
             planet = war.CurrentPlanet()!;
             Assert.That(war.Reset(planet));
-            war.SetSide(pair.Player!.UserId, ST14GalaxyFaction.Federation);
             ticker.RestartRound();
         });
 

@@ -1,0 +1,416 @@
+# The mind of the hive. Nobody plays the bugs: the server leads them by these numbers (ST14HiveMindSystem), every field is
+# explained in ST14HiveMindPrototype. A harder or an easier hive is another prototype named in the cvar st14.hive_ai_mind.
+#
+# How an action is chosen: weight x weight in the phase x every reason. A reason takes a number the hive knows (0 to 1),
+# stretches it between from and to, and gives 0 to 1; with a floor it never forbids the action, only makes it less likely.
+# from bigger than to turns the reason round: the less of it the better.
+
+- type: st14HiveMind
+  id: Default
+
+  # --- how often it thinks -------------------------------------------------------------------------------------------
+  strategyInterval: 2
+  tacticsInterval: 0.25
+  senseInterval: 0.25
+  influenceInterval: 1
+  microInterval: 0.1
+  strategyPause: 25 # no new operation sooner: the window for a counterattack
+  fieldsPerTick: 3
+  fullFortification: 8
+
+  # --- what it sees ---------------------------------------------------------------------------------------------------
+  senses:
+    cellSize: 4
+    sightRange: 13
+    vibrationRange: 7
+    vibrationSpeed: 1.5
+    contactMemory: 45
+    squadRange: 8
+    squadSize: 3
+    rumourSquad: 5
+    rumourInterval: 30
+    rumourError: 10
+    rumoursAlways: false # true: big squads are known of without a brain bug
+    firepowerRange: 12
+    trooperFirepower: 1
+    medicJobs: [ ST14Medic ]
+
+  # --- biomass -------------------------------------------------------------------------------------------------------
+  economy:
+    startBiomass: 40
+    queenIncome: 12 # a minute, from every queen
+    nestIncome: 10 # a minute, from every nest on a resource point
+    biteBiomass: 1
+    larvaCost: 2
+    feedCost: 1
+    feedInterval: 4
+    feedRange: 14
+    healPerFeed: 15
+    layPause: 12
+    pointPrice: 0.12
+    hivePointPrice: 0.5
+    basePopulation: 8
+    populationPerTrooper: 2
+    minPopulation: 10
+    maxPopulation: 120
+    startPopulation: 0.6
+    startBug: ST14MobBugWarrior
+    brainBug: ST14MobBrainBug
+    minQueens: 1
+    maxEliteShare: 0.35
+
+  # --- phases of a battle --------------------------------------------------------------------------------------------
+  phases:
+  # the hive settles in: larvae first, only the nearest points
+  - id: Settling
+    budget:
+      Basic: 0.75
+      Elite: 0.05
+      Expansion: 0.2
+    actionWeights:
+      Expand: 1.2
+      WarriorWave: 0.35
+      Siege: 0.2
+      Tunnel: 0
+    maxOperations: 1
+    guardShare: 0.35
+  # it grows strong: raids, the first tigers, tunnels are paid for
+  - id: Growth
+    minTime: 300
+    aggression: 0.45
+    minPopulation: 0.5
+    budget:
+      Basic: 0.5
+      Elite: 0.3
+      Expansion: 0.2
+    actionWeights:
+      Siege: 0.8
+    maxOperations: 2
+    guardShare: 0.25
+  # everything goes forward
+  - id: Siege
+    minTime: 1200
+    aggression: 0.8
+    minPopulation: 0.7
+    minGathered: 250
+    budget:
+      Basic: 0.35
+      Elite: 0.45
+      Expansion: 0.2
+    actionWeights:
+      WarriorWave: 1.2
+      Siege: 1.5
+      Tunnel: 1.3
+    maxOperations: 3
+    guardShare: 0.15
+
+  # --- strategic actions --------------------------------------------------------------------------------------------
+  actions:
+  - id: DefendHive
+    objective: Hive
+    weight: 3
+    threshold: 0.05
+    urgent: true
+    cooldown: 3
+    packs: [ Defenders ]
+
+  - id: Expand
+    objective: Point
+    weight: 1
+    packs: [ Vanguard, Flankers, Support ]
+    cooldown: 30
+    considerations:
+    - input: OpenPoints
+      from: 0
+      to: 0.5
+    - input: Strength
+      from: 0.1
+      to: 0.4
+    - input: HiveThreat
+      from: 0.8
+      to: 0.2
+
+  - id: WarriorWave
+    objective: Troopers
+    weight: 1
+    packs: [ Wave, Flankers, Support ]
+    cooldown: 60
+    considerations:
+    - input: Strength
+      from: 0.2
+      to: 0.7
+    # a crowd of plain warriors breaks on bunkers
+    - input: Fortification
+      from: 1
+      to: 0.3
+      floor: 0.25
+    - input: Patience
+      from: 0
+      to: 0.6
+      floor: 0.4
+    - input: HiveThreat
+      from: 0.8
+      to: 0.2
+
+  # the heavy ones go first, the swarm behind them
+  - id: Siege
+    objective: Fortification
+    weight: 1.3
+    packs: [ Breakers, Wave, Flankers, Support ]
+    cooldown: 90
+    considerations:
+    - input: Fortification
+      from: 0.1
+      to: 0.6
+    - input: Elite
+      from: 0
+      to: 0.75
+      floor: 0.35
+    - input: Strength
+      from: 0.2
+      to: 0.6
+
+  # under the guns instead of at them
+  - id: Tunnel
+    objective: Fortification
+    weight: 1.4
+    tunnel: true
+    packs: [ Diggers ]
+    cooldown: 180
+    considerations:
+    - input: Fortification
+      from: 0.2
+      to: 0.7
+    - input: Expansion
+      from: 0.99
+      to: 1
+    - input: Strength
+      from: 0.15
+      to: 0.4
+    - input: Breach
+      from: 0
+      to: 0.5
+      floor: 0.6
+
+  # --- packs ------------------------------------------------------------------------------------------------------
+  packs:
+    Vanguard:
+      stance: Vanguard
+      roles: [ Swarm, Siege ]
+      min: 3
+      max: 10
+      share: 0.7
+      caution: 0.3
+    Wave:
+      stance: Vanguard
+      roles: [ Swarm, Siege ]
+      min: 4
+      max: 30
+      share: 0.85
+      caution: 0.15
+    Breakers:
+      stance: Vanguard
+      roles: [ Siege, Hunter, Swarm ]
+      min: 2
+      max: 10
+      share: 0.5
+      caution: 0.15
+    # round the guns, from where the troopers are covered the least
+    Flankers:
+      stance: Flank
+      roles: [ Hunter ]
+      min: 1
+      max: 8
+      caution: 2
+    Support:
+      stance: Support
+      roles: [ Ranged ]
+      min: 1
+      max: 8
+      caution: 0.6
+    Diggers:
+      stance: Vanguard
+      roles: [ Burrower, Hunter, Siege, Swarm ]
+      min: 3
+      max: 14
+      share: 0.6
+      gatherTime: 60
+    Defenders:
+      stance: Vanguard
+      roles: [ Swarm, Hunter, Siege, Ranged, Burrower ]
+      min: 1
+      max: 60
+
+  # --- castes -----------------------------------------------------------------------------------------------------
+  # Roles the packs above ask for and no caste has yet: Siege (a tanker), Ranged (a plasma bug) and Burrower. Such a caste
+  # needs only its own line here, its mob and its entry in castes.yml; packs, actions and the economy are ready for it.
+  castes:
+  - caste: ST14CasteLarva
+    role: Larva
+    power: 0.1
+  - caste: ST14CasteWarrior
+    role: Swarm
+    power: 1
+  - caste: ST14CasteTiger
+    role: Hunter
+    elite: true
+    cost: 10
+    power: 2.5
+    retreatBelow: 0.25
+    againstFortification: 0.5
+    againstVehicles: 0.7
+  - caste: ST14CasteBrainBug
+    role: Brain
+    power: 1
+
+  # --- what the enemy builds, the first that fits counts ---------------------------------------------------------
+  structures:
+  - kind: Vehicle
+    component: Mech
+    firepower: 4
+    range: 12
+    fortification: 0.5
+  - kind: Turret
+    component: ST14BunkerGarrisonGun
+    firepower: 3
+    range: 12
+    fortification: 1.5
+  - kind: Turret
+    component: DeployableTurret
+    firepower: 3
+    range: 10
+    fortification: 1.5
+  - kind: Turret
+    component: TurretTargetSettings
+    firepower: 3
+    range: 10
+    fortification: 1.5
+  - kind: Turret
+    component: ST14BunkerSlit
+    firepower: 0.5
+    range: 10
+    fortification: 0.5
+    target: false # a slit is a part of the wall
+  - kind: Fence
+    component: ST14EnergyPylon
+    firepower: 1
+    range: 5
+    fortification: 0.5
+  - kind: Fence
+    component: ST14TrenchMod
+    firepower: 0.3
+    range: 2
+    fortification: 0.15
+    target: false
+  - kind: Other
+    component: ST14FieldGenerator
+    fortification: 0.5
+  - kind: Other
+    component: ST14EnergyBox
+    fortification: 0.3
+  # drills: while one stands the troopers hold the point
+  - kind: Other
+    component: ST14ResourcePointHolder
+    fortification: 0.1
+
+  # --- packs in the field -----------------------------------------------------------------------------------------
+  tactics:
+    assaultRange: 14
+    gatherRange: 7
+    assaultPatience: 12
+    flankPatience: 40
+    flankDistance: 20
+    supportDistance: 7
+    scatterRange: 60
+    scatterTime: 8
+    advanceTime: 300
+    defenceRange: 70
+    interceptRange: 24
+    defenceTime: 20
+
+  # --- one bug -----------------------------------------------------------------------------------------------------
+  micro:
+    aggroRange: 13
+    distanceWeight: 1
+    loneWeight: 4
+    loneRange: 6
+    medicWeight: 3
+    armedWeight: 1.5
+    attackerWeight: 3
+    woundedWeight: 3
+    downedWeight: -6
+    stickyWeight: 2
+    crowdSize: 4
+    crowdWeight: -2
+    structureWeight:
+      Swarm: -4
+      Hunter: -7
+      Siege: 8
+      Ranged: -2
+      Burrower: -4
+    separationRange: 1.7
+    separationWeight: 0.9
+    wallRange: 1.1
+    wallWeight: 0.45
+    stuckDistance: 0.5
+    stuckTime: 1.2
+    sidestepTime: 0.6
+    corpseRange: 40
+    maxCarriers: 2
+    abilities:
+    # the tiger: a leap that finishes the wounded
+    - action: ST14ActionBugExecute
+      maxRange: 9.5
+      targetHealthBelow: 0.3
+    # the warrior: grabs whoever it can and carries it to the brain bug
+    - action: ST14ActionBugGrab
+      minRange: 1.5
+      maxRange: 8
+      needsBrain: true
+      pause: 4
+    # under fire in the open and already hurt: a wall of bodies. Nothing else a warrior has saves it, none of the castes digs in
+    - action: ST14ActionBugBarricade
+      minRange: 4
+      maxRange: 13
+      underFire: true
+      selfHealthBelow: 0.6
+      minAllies: 2
+      clearLine: false
+      pause: 20
+    # the brain bug: a scream into a crowd, a stupor for whoever comes alone
+    - action: ST14ActionBrainScream
+      maxRange: 7
+      minCluster: 4
+      clusterRange: 7
+      clusterAroundSelf: true
+      clearLine: false
+      pause: 10
+    - action: ST14ActionBrainStupor
+      maxRange: 9.5
+      clearLine: false
+      pause: 8
+    # for castes to come: the spit of a plasma bug goes into a crowd
+    # - action: <its action>
+    #   minRange: 4
+    #   maxRange: 12
+    #   minCluster: 4
+
+  # --- tunnels ----------------------------------------------------------------------------------------------------
+  tunnel:
+    cost: 30
+    entity: ST14HiveTunnel
+    digTime: 20 # the ground shakes this long before it opens
+    lifetime: 90
+    passTime: 0.7
+    minDistance: 12
+    maxDistance: 30
+    maxFirepower: 0.6
+
+  # --- the galaxy map ------------------------------------------------------------------------------------------------
+  war:
+    base: 1.5
+    hiveNeighbour: 1
+    trooperNeighbour: -0.4
+    noStaging: -5
+    bloodshed: 1
+    whim: 0.5

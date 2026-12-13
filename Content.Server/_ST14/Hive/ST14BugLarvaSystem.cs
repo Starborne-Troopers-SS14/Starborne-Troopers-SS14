@@ -1,3 +1,4 @@
+using Content.Server._ST14.Hive.AI;
 using Content.Shared._ST14.Hive;
 using Content.Shared._ST14.Hive.Components;
 using Content.Shared.Actions;
@@ -26,6 +27,7 @@ public sealed partial class ST14BugLarvaSystem : EntitySystem
     [Dependency] private SharedPopupSystem _popup = default!;
     [Dependency] private SharedUserInterfaceSystem _ui = default!;
     [Dependency] private ST14HiveSystem _hive = default!;
+    [Dependency] private ST14HiveMindSystem _hiveMind = default!;
 
     public override void Initialize()
     {
@@ -60,6 +62,14 @@ public sealed partial class ST14BugLarvaSystem : EntitySystem
         StartBite(ent, args.Target);
     }
 
+    /// <summary>
+    /// Starts chewing on a corpse next to the bug
+    /// </summary>
+    public bool TryEat(Entity<ST14BiomassEaterComponent> ent, EntityUid corpse)
+    {
+        return CanEat(ent, corpse, false) && StartBite(ent, corpse);
+    }
+
     private bool CanEat(Entity<ST14BiomassEaterComponent> ent, EntityUid target, bool popup)
     {
         if (!HasComp<MobStateComponent>(target) || HasComp<ST14HiveMemberComponent>(target) || HasComp<ST14HiveQueenComponent>(target))
@@ -86,7 +96,7 @@ public sealed partial class ST14BugLarvaSystem : EntitySystem
         return true;
     }
 
-    private void StartBite(Entity<ST14BiomassEaterComponent> ent, EntityUid target)
+    private bool StartBite(Entity<ST14BiomassEaterComponent> ent, EntityUid target)
     {
         var args = new DoAfterArgs(EntityManager, ent, ent.Comp.BiteTime, new ST14EatCorpseDoAfterEvent(), ent, target: target)
         {
@@ -96,7 +106,7 @@ public sealed partial class ST14BugLarvaSystem : EntitySystem
             DistanceThreshold = 1.5f,
         };
 
-        _doAfter.TryStartDoAfter(args);
+        return _doAfter.TryStartDoAfter(args);
     }
 
     private void OnEatDoAfter(Entity<ST14BiomassEaterComponent> ent, ref ST14EatCorpseDoAfterEvent args)
@@ -108,6 +118,7 @@ public sealed partial class ST14BugLarvaSystem : EntitySystem
 
         var biomass = EnsureComp<ST14BiomassComponent>(target);
         biomass.Remaining--;
+        _hiveMind.OnBite();
 
         if (ent.Comp.BiteSound != null)
             _audio.PlayPvs(ent.Comp.BiteSound, ent);
@@ -126,7 +137,8 @@ public sealed partial class ST14BugLarvaSystem : EntitySystem
             if (larva.Biomass >= larva.BiomassNeeded)
             {
                 _popup.PopupEntity(Loc.GetString("st14-hive-eat-full"), ent, ent, PopupType.Medium);
-                _ui.TryOpenUi(ent.Owner, ST14HiveEvolutionUiKey.Key, ent.Owner);
+                if (CompOrNull<ST14HiveMemberComponent>(ent)?.CanEvolve == true)
+                    _ui.TryOpenUi(ent.Owner, ST14HiveEvolutionUiKey.Key, ent.Owner);
             }
         }
 

@@ -12,8 +12,8 @@ using Robust.Shared.Random;
 namespace Content.Shared._ST14.MainHub;
 
 /// <summary>
-/// A character is either a trooper or a bug. The bug is its own species in the character editor, and each side
-/// can only take its own jobs: bugs the hive jobs of the bug lobby theme, troopers everything else
+/// Every character is a trooper, the hive is led by the server. The bug species and the jobs of the hive are left only so
+/// old characters and maps load: a bug from before becomes a trooper and the jobs of the hive are dropped
 /// </summary>
 public static class ST14CharacterSide
 {
@@ -65,16 +65,16 @@ public static class ST14CharacterSide
     }
 
     /// <summary>
-    /// Old characters picked the bug side only through a hive job. A trooper whose wanted jobs are all hive jobs
-    /// becomes a bug, so it keeps them after the side check
+    /// A new random trooper with the basic job on high priority
     /// </summary>
-    public static string Migrate(IPrototypeManager protoMan, string species, IReadOnlyDictionary<ProtoId<JobPrototype>, JobPriority> jobs)
+    public static HumanoidCharacterProfile NewTrooper(IPrototypeManager protoMan)
     {
-        if (IsBug(species) || !protoMan.HasIndex(BugSpecies))
-            return species;
+        var species = HumanoidCharacterProfile.DefaultSpecies;
+        var profile = HumanoidCharacterProfile.RandomWithSpecies(species);
+        if (FallbackJob(protoMan, species) is { } job)
+            profile = profile.WithJobPriorities(new[] { new KeyValuePair<ProtoId<JobPrototype>, JobPriority>(job, JobPriority.High) });
 
-        var wanted = jobs.Where(p => p.Value != JobPriority.Never).Select(p => p.Key).ToList();
-        return wanted.Count > 0 && wanted.All(job => IsBugJob(protoMan, job)) ? BugSpecies.Id : species;
+        return profile;
     }
 
     /// <summary>

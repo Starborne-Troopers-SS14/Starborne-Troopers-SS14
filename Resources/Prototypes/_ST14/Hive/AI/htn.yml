@@ -1,0 +1,52 @@
+# What a single bug does, from the most pressing to the least: the first branch whose facts hold is taken. The facts are
+# gathered by ST14HiveMindSystem.Micro, which also carries the behaviour out for the whole swarm in turns. A caste with
+# habits of its own gets its own root task here, built of the same pieces.
+- type: htnCompound
+  id: ST14HiveBug
+  branches:
+  # a trooper in the claws: off to the brain bug
+  - preconditions:
+    - !type:ST14HiveBugFactsPrecondition
+      all: [ Victim ]
+    tasks:
+    - !type:HTNPrimitiveTask
+      operator: !type:ST14HiveBugOperator
+        behaviour: Deliver
+        while: Victim
+  # the elite pulls back before it dies
+  - preconditions:
+    - !type:ST14HiveBugFactsPrecondition
+      all: [ Hurt ]
+    tasks:
+    - !type:HTNPrimitiveTask
+      operator: !type:ST14HiveBugOperator
+        behaviour: Retreat
+        while: Hurt
+  - preconditions:
+    - !type:ST14HiveBugFactsPrecondition
+      all: [ Target ]
+    tasks:
+    - !type:HTNPrimitiveTask
+      operator: !type:ST14HiveBugOperator
+        behaviour: Fight
+        while: Target
+  - preconditions:
+    - !type:ST14HiveBugFactsPrecondition
+      all: [ Work ]
+    tasks:
+    - !type:HTNPrimitiveTask
+      operator: !type:ST14HiveBugOperator
+        behaviour: Work
+        while: Work
+  - preconditions:
+    - !type:ST14HiveBugFactsPrecondition
+      all: [ Orders ]
+    tasks:
+    - !type:HTNPrimitiveTask
+      operator: !type:ST14HiveBugOperator
+        behaviour: March
+        while: Orders
+  - tasks:
+    - !type:HTNPrimitiveTask
+      operator: !type:ST14HiveBugOperator
+        behaviour: Guard

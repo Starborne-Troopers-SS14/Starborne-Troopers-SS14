@@ -132,12 +132,6 @@ public sealed partial class ST14LobbyScreen : Control
         _support.OnBack += () => _support.Visible = false;
         AddChild(_support);
 
-        // no side in the war yet: the choice over everything, it cannot be skipped
-        if (_sideChoice != null)
-        {
-            AddChild(_sideChoice);
-        }
-
         _left.Play(new Vector2(-90, 0), 0.5f, 0.05f);
         _right.Play(new Vector2(90, 0), 0.5f, 0.12f);
 
@@ -317,8 +311,6 @@ public sealed partial class ST14LobbyScreen : Control
 
         var playtime = _lobby.PlaytimeComment;
         Move(playtime, briefing.Body);
-
-        column.AddChild(BuildSide());
 
         // votes pile up under the briefing and scroll when there are many
         var votesScroll = new ScrollContainer { VerticalExpand = true, HScrollEnabled = false };
@@ -555,9 +547,6 @@ public sealed partial class ST14LobbyScreen : Control
             [_support] = full,
         };
 
-        if (_sideChoice != null)
-            boxes[_sideChoice] = full;
-
         return boxes;
     }
 
@@ -642,18 +631,6 @@ public sealed partial class ST14LobbyScreen : Control
 
         var themes = _protoMan.EnumeratePrototypes<ST14LobbyThemePrototype>().ToList();
 
-        // a player bound to a side sees its lobby whatever their job priorities say
-        if (_entMan.System<ST14SideClientSystem>().Side is { } side)
-        {
-            return side == ST14GalaxyFaction.Arachnid && _protoMan.TryIndex(ST14GalaxyWarRules.BugTheme, out var bugs)
-                ? bugs
-                : themes.FirstOrDefault(t => t.Jobs.Count == 0);
-        }
-
-        // a bug character waits in the hive
-        if (profile != null && ST14CharacterSide.IsBug(profile.Species) && _protoMan.TryIndex(ST14GalaxyWarRules.BugTheme, out var hive))
-            return hive;
-
         var high = profile?.JobPriorities.FirstOrDefault(p => p.Value == JobPriority.High).Key;
         if (high is { } job && job != default && themes.FirstOrDefault(t => t.Jobs.Contains(job)) is { } jobTheme)
             return jobTheme;
@@ -711,41 +688,6 @@ public sealed partial class ST14LobbyScreen : Control
         }
     }
 
-    private bool _sideCharacterRequested;
-
-    /// <summary>
-    /// The war side is picked first and everything after it belongs to that side: once the player picks it, a selected
-    /// character of the other side gives way to one of this side, and a new one is made if there is none yet.
-    /// A side the server bound by a first job changes nothing here
-    /// </summary>
-    private void FollowSide()
-    {
-        var sides = _entMan.System<ST14SideClientSystem>();
-        if (!sides.ChosenHere || !_prefs.ServerDataLoaded || _prefs.Preferences is not { } prefs || sides.Side is not { } side)
-            return;
-
-        var species = side == ST14GalaxyFaction.Arachnid ? ST14CharacterSide.BugSpecies.Id : (string) HumanoidCharacterProfile.DefaultSpecies;
-        if (prefs.SelectedCharacter is HumanoidCharacterProfile selected && selected.Species == species)
-            return;
-
-        foreach (var (slot, character) in prefs.Characters)
-        {
-            if (character is not HumanoidCharacterProfile profile || profile.Species != species)
-                continue;
-
-            _prefs.SelectCharacter(slot);
-            UserInterfaceManager.GetUIController<LobbyUIController>().ReloadCharacterSetup();
-            return;
-        }
-
-        if (_sideCharacterRequested || _prefs.Settings is not { } settings || prefs.Characters.Count >= settings.MaxCharacterSlots)
-            return;
-
-        _sideCharacterRequested = true;
-        _prefs.CreateCharacter(sides.NewCharacter(_protoMan, IoCManager.Resolve<IRobustRandom>()));
-        UserInterfaceManager.GetUIController<LobbyUIController>().ReloadCharacterSetup();
-    }
-
     private string? _shownName;
     private string? _shownJob;
     private bool? _shownStarted;
@@ -755,7 +697,6 @@ public sealed partial class ST14LobbyScreen : Control
     /// </summary>
     private void UpdateInfo()
     {
-        FollowSide();
         var selected = _prefs.ServerDataLoaded ? _prefs.Preferences?.SelectedCharacter as HumanoidCharacterProfile : null;
         if (PickTheme(selected) is { } theme && theme != _theme)
             ApplyTheme(theme);

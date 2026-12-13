@@ -59,6 +59,13 @@ public sealed partial class ST14CommandRoleCommand : IConsoleCommand
         }
 
         var give = args[0] == "give";
+        // the hive gives its own orders; the role can only be taken from those who still have it
+        if (give && args[2] == "bugs")
+        {
+            shell.WriteError(Loc.GetString("st14-command-role-hive-ai"));
+            return;
+        }
+
         var side = args[2] == "bugs" ? ST14GalaxyFaction.Arachnid : ST14GalaxyFaction.Federation;
         var job = ST14GalaxyWarRules.CommandOf(side);
         var sideName = Loc.GetString($"st14-galaxy-command-{args[2]}");

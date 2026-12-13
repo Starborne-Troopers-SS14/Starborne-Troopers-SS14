@@ -1,5 +1,6 @@
 using System.Linq;
 using System.Numerics;
+using Content.Server._ST14.Hive.AI;
 using Content.Server._ST14.MainHub;
 using Content.Server._ST14.ZLevels.Fortifications;
 using Content.Shared._ST14.MainHub;
@@ -121,6 +122,11 @@ public sealed partial class ST14SectorCrossingSystem : EntitySystem
         var local = Vector2.Transform(world, _transform.GetInvWorldMatrix(here.Owner));
         var offset = local - ST14SectorGeometry.Center;
         var reach = depth < 0 ? UndergroundReach : SurfaceReach;
+        // a warrior is wider than a trooper and the storm stops it earlier; the mind of the hive does not feel its way along
+        // the edge like a player would
+        if (depth >= 0 && CompOrNull<ST14HiveBugMindComponent>(mob) is { Led: true })
+            reach += 1.4f;
+
 
         // the edge the mob is wading into, and how far out it is
         var edge = -1;

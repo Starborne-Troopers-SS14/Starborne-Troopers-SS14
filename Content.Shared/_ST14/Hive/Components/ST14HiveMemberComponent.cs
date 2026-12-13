@@ -38,7 +38,7 @@ public sealed partial class ST14HiveMemberComponent : Component
     /// Whether this bug gets the action that opens the evolution menu
     /// </summary>
     [DataField]
-    public bool CanEvolve = true;
+    public bool CanEvolve;
 
     /// <summary>
     /// Sounds of the bug emotes from the emote wheel: screech, roar, alarm and so on

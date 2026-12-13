@@ -1,26 +1,34 @@
+using Content.Shared._ST14.CCVar;
 using Content.Shared._ST14.Hive.Components;
 using Content.Shared.Mind.Components;
 using Content.Shared.Mobs.Systems;
 using Robust.Server.GameObjects;
 using Robust.Shared.Audio.Systems;
+using Robust.Shared.Configuration;
 using Robust.Shared.Timing;
 
 namespace Content.Server._ST14.Hive;
 
 /// <summary>
-/// Queens lay larvae for ghosts to take every few minutes, as long as the previous ones have found players
+/// Queens lay larvae. When depends on the mind of the hive (ST14HiveMindSystem); with the mind off a queen lays on her
+/// own every few minutes, as long as the previous larvae are gone
 /// </summary>
 public sealed partial class ST14HiveQueenSystem : EntitySystem
 {
+    [Dependency] private IConfigurationManager _cfg = default!;
     [Dependency] private IGameTiming _timing = default!;
     [Dependency] private SharedAudioSystem _audio = default!;
     [Dependency] private MobStateSystem _mobState = default!;
     [Dependency] private SharedTransformSystem _transform = default!;
     [Dependency] private AppearanceSystem _appearance = default!;
 
+    private bool _led;
+
     public override void Initialize()
     {
         base.Initialize();
+
+        Subs.CVar(_cfg, ST14CVars.HiveAi, value => _led = value, true);
 
         SubscribeLocalEvent<ST14HiveQueenComponent, MapInitEvent>(OnMapInit);
     }
@@ -45,7 +53,7 @@ public sealed partial class ST14HiveQueenSystem : EntitySystem
                 continue;
             }
 
-            if (_timing.CurTime < queen.NextLay)
+            if (_led || _timing.CurTime < queen.NextLay)
                 continue;
 
             queen.NextLay = _timing.CurTime + queen.LayInterval;
@@ -56,16 +64,27 @@ public sealed partial class ST14HiveQueenSystem : EntitySystem
             queen.Laid.RemoveAll(larva => TerminatingOrDeleted(larva) ||
                                           TryComp<MindContainerComponent>(larva, out var mind) && mind.HasMind);
 
-            if (queen.Laid.Count >= queen.MaxWaitingLarvae)
-                continue;
-
-            // The birth plays on the sprite first; the larva is spawned where it lies in its last frame
-            queen.LayingUntil = _timing.CurTime + queen.LayDuration;
-            _appearance.SetData(uid, ST14HiveQueenVisuals.Laying, true);
-
-            if (queen.LaySound != null)
-                _audio.PlayPvs(queen.LaySound, uid);
+            if (queen.Laid.Count < queen.MaxWaitingLarvae)
+                TryLay((uid, queen));
         }
+    }
+
+    /// <summary>
+    /// Makes the queen lay a larva now. False when she is dead or at it already
+    /// </summary>
+    public bool TryLay(Entity<ST14HiveQueenComponent?> queen)
+    {
+        if (!Resolve(queen, ref queen.Comp, false) || queen.Comp.LayingUntil != null || _mobState.IsDead(queen))
+            return false;
+
+        // The birth plays on the sprite first; the larva is spawned where it lies in its last frame
+        queen.Comp.LayingUntil = _timing.CurTime + queen.Comp.LayDuration;
+        _appearance.SetData(queen, ST14HiveQueenVisuals.Laying, true);
+
+        if (queen.Comp.LaySound != null)
+            _audio.PlayPvs(queen.Comp.LaySound, queen);
+
+        return true;
     }
 
     private void FinishLaying(Entity<ST14HiveQueenComponent> queen)
@@ -81,6 +100,7 @@ public sealed partial class ST14HiveQueenSystem : EntitySystem
         var larva = Spawn(queen.Comp.Larva, coords);
         // it crawls out side-on, head to the east, as drawn
         _transform.SetWorldRotation(larva, Direction.East.ToAngle());
-        queen.Comp.Laid.Add(larva);
+        if (!_led)
+            queen.Comp.Laid.Add(larva);
     }
 }

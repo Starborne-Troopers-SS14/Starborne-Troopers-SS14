@@ -1,5 +1,5 @@
-# Roles of the hive. Put ST14SpawnPointBug and ST14SpawnPointBrainBug on the map and give the station slots.
-# The brain bug is one per round and whitelisted.
+# Roles of the hive. Nobody plays them any more, the hive is led by the server: the jobs mark where the bugs come from
+# (ST14SpawnPointBug and ST14SpawnPointBrainBug on the maps) and are closed for players in ST14GalaxyWarSystem.Sides.
 - type: job
   id: ST14Bug
   name: st14-job-name-bug
@@ -7,6 +7,7 @@
   playTimeTracker: JobST14Bug
   icon: JobIconST14Bug
   supervisors: st14-job-supervisors-bug
+  setPreference: false
   jobEntity: ST14MobBugWarrior
   jobPreviewEntity: ST14BugWarriorPreview
   applyTraits: false
@@ -18,6 +19,7 @@
   playTimeTracker: JobST14BrainBug
   icon: JobIconST14BrainBug
   supervisors: st14-job-supervisors-brain-bug
+  setPreference: false
   jobEntity: ST14MobBrainBug
   jobPreviewEntity: ST14BrainBugPreview
   whitelisted: true

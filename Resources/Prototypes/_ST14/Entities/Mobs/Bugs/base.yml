@@ -1,6 +1,7 @@
 # The bugs of the hive. Everything a bug is made of lives here; the castes in castes.yml only change looks and numbers.
 
-# Body of every bug, including the queen, who cannot move at all. No AI: bugs are players, the queen just lays.
+# Body of every bug, including the queen, who cannot move at all. Nobody plays them: the mind
+# of the hive (_ST14/Hive/AI) leads every bug, the queen just lays.
 - type: entity
   abstract: true
   parent:
@@ -111,7 +112,7 @@
       Brute:
         collection: ST14BugCarapaceHit
 
-# A bug a player can be: moves, bites, drags troopers and evolves. Only the larva eats corpses.
+# A bug on its feet: moves, bites, drags troopers and evolves. Only the larva eats corpses.
 - type: entity
   abstract: true
   parent: ST14MobBugCoreBase
@@ -141,6 +142,10 @@
     channels:
     - ST14Hive
   - type: ST14BugBlood
+  - type: ST14HiveBugMind
+  - type: HTN
+    rootTask:
+      task: ST14HiveBug
   - type: ST14HiveMember
   - type: UserInterface
     interfaces:
@@ -284,7 +289,7 @@
         layer:
         - MobLayer
 
-# The larva: weak, quick, taken by ghosts. Eats five units of biomass and evolves into its first caste.
+# The larva: weak and quick. Eats five units of biomass and evolves into its first caste.
 - type: entity
   parent: ST14MobBugBase
   id: ST14MobBugLarva
@@ -355,16 +360,6 @@
       params:
         volume: -6
         pitch: 1.6
-  - type: GhostRole
-    allowMovement: true
-    allowSpeech: true
-    makeSentient: true
-    name: st14-ghost-role-larva-name
-    description: st14-ghost-role-larva-description
-    rules: st14-ghost-role-larva-rules
-    raffle:
-      settings: short
-  - type: GhostTakeoverAvailable
 
 # The brain bug: the mind of the hive. Slow and fat, it sucks the brains of troopers the others drag to it.
 - type: entity

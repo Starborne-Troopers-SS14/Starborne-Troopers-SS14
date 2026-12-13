@@ -81,13 +81,6 @@ public sealed partial class HumanoidProfileEditor
         };
         row.AddChild(random);
 
-        // the side is picked in the lobby while the editor may already be built
-        _entManager.System<ST14SideClientSystem>().Changed += () =>
-        {
-            if (!Disposed)
-                ST14UpdateSideControls();
-        };
-
         // until something moves it, the row sits right under the name field
         if (NameEdit.Parent is { } parent)
         {
@@ -167,7 +160,7 @@ public sealed partial class HumanoidProfileEditor
     /// </summary>
     private string ST14FallbackJobText()
     {
-        var species = Profile?.Species ?? ST14SideSpecies() ?? HumanoidCharacterProfile.DefaultSpecies;
+        var species = Profile?.Species ?? HumanoidCharacterProfile.DefaultSpecies;
         var job = ST14CharacterSide.FallbackJob(_prototypeManager, species) is { } id
                   && _prototypeManager.TryIndex(id, out var proto)
             ? proto.LocalizedName
@@ -176,30 +169,17 @@ public sealed partial class HumanoidProfileEditor
     }
 
     /// <summary>
-    /// The species the war side asks for, null while the side is not known
-    /// </summary>
-    private string? ST14SideSpecies()
-    {
-        var sides = _entManager.System<ST14SideClientSystem>();
-        if (sides.Side is not { } side)
-            return null;
-
-        return side == ST14GalaxyFaction.Arachnid ? ST14CharacterSide.BugSpecies.Id : (string) HumanoidCharacterProfile.DefaultSpecies;
-    }
-
-    /// <summary>
     /// Shows the rows and tabs that fit the side of the character, and turns it to the war side of the player
     /// </summary>
     private void ST14UpdateSideControls()
     {
-        // the side is chosen before the lobby: the species follows it and cannot be picked by hand
-        var sideSpecies = ST14SideSpecies();
+        // everyone is a trooper, there is no species to pick
         if (SpeciesButton.Parent is { } speciesRow)
-            speciesRow.Visible = sideSpecies == null;
+            speciesRow.Visible = false;
 
-        if (sideSpecies != null && Profile != null && Profile.Species != sideSpecies)
+        if (Profile != null && Profile.Species != HumanoidCharacterProfile.DefaultSpecies)
         {
-            SetSpecies(sideSpecies);
+            SetSpecies(HumanoidCharacterProfile.DefaultSpecies);
             return;
         }
 

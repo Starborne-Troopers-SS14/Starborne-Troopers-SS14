@@ -14,8 +14,14 @@ namespace Content.Server.EntityEffects.Effects;
 /// <inheritdoc cref="EntityEffectSystem{T,TEffect}"/>
 public sealed partial class MakeSentientEntityEffectSystem : EntityEffectSystem<MetaDataComponent, MakeSentient>
 {
+    [Dependency] private Content.Shared._ST14.Hive.SharedST14HiveSystem _st14Hive = default!; // ST14
+
     protected override void Effect(Entity<MetaDataComponent> entity, ref EntityEffectEvent<MakeSentient> args)
     {
+        // ST14: the hive has a mind of its own, no ghost gets into a bug
+        if (_st14Hive.IsHive(entity))
+            return;
+
         // Let affected entities speak normally to make this effect different from, say, the "random sentience" event
         // This also works on entities that already have a mind
         // We call this before the mind check to allow things like player-controlled mice to be able to benefit from the effect

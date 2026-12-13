@@ -183,7 +183,7 @@ public sealed partial class ST14HiveSystem : EntitySystem
 
     private void OnEvolveMessage(Entity<ST14HiveMemberComponent> ent, ref ST14HiveEvolveMessage args)
     {
-        if (!_prototype.Resolve(args.Caste, out var caste) || caste.Entity == null)
+        if (!ent.Comp.CanEvolve || !_prototype.Resolve(args.Caste, out var caste) || caste.Entity == null)
             return;
 
         if (GetStatus(ent, caste) != ST14CasteStatus.Available)
@@ -197,15 +197,7 @@ public sealed partial class ST14HiveSystem : EntitySystem
 
     private void OnOpenTabMessage(Entity<ST14HiveMemberComponent> ent, ref ST14HiveOpenTabMessage args)
     {
-        if (!HasComp<ST14BrainBugComponent>(ent) || _openTabs.Contains(args.Tab))
-            return;
-
-        // Opening a tier with nothing in it would only burn the points
-        var tab = args.Tab;
-        if (!_prototype.EnumeratePrototypes<ST14HiveCastePrototype>().Any(c => c.Tab == tab && c.Entity != null))
-            return;
-
-        if (!_prototype.Index(ST14HiveSettingsPrototype.Default).TabCosts.TryGetValue(args.Tab, out var cost))
+        if (!ent.Comp.CanEvolve || !HasComp<ST14BrainBugComponent>(ent) || _openTabs.Contains(args.Tab) || TabCost(args.Tab) is not { } cost)
             return;
 
         if (HivePoints < cost)
@@ -214,14 +206,77 @@ public sealed partial class ST14HiveSystem : EntitySystem
             return;
         }
 
+        TryOpenTab(args.Tab);
+    }
+
+    /// <summary>
+    /// Hive points a tier costs, null when there is nothing in it: opening it would only burn the points
+    /// </summary>
+    private int? TabCost(ST14HiveTab tab)
+    {
+        if (!_prototype.EnumeratePrototypes<ST14HiveCastePrototype>().Any(c => c.Tab == tab && c.Entity != null))
+            return null;
+
+        return _prototype.Index(ST14HiveSettingsPrototype.Default).TabCosts.TryGetValue(tab, out var cost) ? cost : null;
+    }
+
+    /// <summary>
+    /// Opens a tier for hive points
+    /// </summary>
+    public bool TryOpenTab(ST14HiveTab tab)
+    {
+        if (_openTabs.Contains(tab) || TabCost(tab) is not { } cost || HivePoints < cost)
+            return false;
+
         HivePoints -= cost;
-        _openTabs.Add(args.Tab);
+        _openTabs.Add(tab);
         UpdateAllUis();
+        return true;
+    }
+
+    /// <summary>
+    /// Whether the hive can raise this caste at all: its tier and, when it has a price, the species are open
+    /// </summary>
+    public bool IsOpen(ST14HiveCastePrototype caste)
+    {
+        return _openTabs.Contains(caste.Tab) && (caste.HiveCost <= 0 || _openSpecies.Contains(caste.ID));
+    }
+
+    /// <summary>
+    /// Hive points still to pay before the caste is open
+    /// </summary>
+    public int OpenCost(ST14HiveCastePrototype caste)
+    {
+        var cost = _openTabs.Contains(caste.Tab) ? 0 : TabCost(caste.Tab) ?? 0;
+        return _openSpecies.Contains(caste.ID) ? cost : cost + caste.HiveCost;
+    }
+
+    /// <summary>
+    /// Opens the tier of the caste and the species itself for hive points
+    /// </summary>
+    public bool TryOpen(ST14HiveCastePrototype caste)
+    {
+        if (HivePoints < OpenCost(caste) || !_openTabs.Contains(caste.Tab) && !TryOpenTab(caste.Tab))
+            return false;
+
+        return caste.HiveCost <= 0 || _openSpecies.Contains(caste.ID) || TryOpenSpecies(caste);
+    }
+
+    private bool TryOpenSpecies(ST14HiveCastePrototype caste)
+    {
+        if (HivePoints < caste.HiveCost || caste.HiveCost <= 0 || !_openTabs.Contains(caste.Tab))
+            return false;
+
+        HivePoints -= caste.HiveCost;
+        _openSpecies.Add(caste.ID);
+        UpdateAllUis();
+        return true;
     }
 
     private void OnOpenSpeciesMessage(Entity<ST14HiveMemberComponent> ent, ref ST14HiveOpenSpeciesMessage args)
     {
-        if (!HasComp<ST14BrainBugComponent>(ent) ||
+        if (!ent.Comp.CanEvolve ||
+            !HasComp<ST14BrainBugComponent>(ent) ||
             _openSpecies.Contains(args.Caste) ||
             !_prototype.Resolve(args.Caste, out var caste) ||
             caste.HiveCost <= 0 ||
@@ -234,9 +289,7 @@ public sealed partial class ST14HiveSystem : EntitySystem
             return;
         }
 
-        HivePoints -= caste.HiveCost;
-        _openSpecies.Add(args.Caste);
-        UpdateAllUis();
+        TryOpenSpecies(caste);
     }
 
     /// <summary>

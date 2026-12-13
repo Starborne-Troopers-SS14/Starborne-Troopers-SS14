@@ -203,28 +203,3 @@ public sealed class ST14GalaxyWarOrderEvent(string planet, int cell) : EntityEve
     public readonly string Planet = planet;
     public readonly int Cell = cell;
 }
-
-/// <summary>
-/// Asks the server for the side the player is bound to in the war over the current region
-/// </summary>
-[Serializable, NetSerializable]
-public sealed class ST14SideRequestEvent : EntityEventArgs;
-
-/// <summary>
-/// The player binds themself to a side until the region is taken. The server refuses a second choice
-/// </summary>
-[Serializable, NetSerializable]
-public sealed class ST14SideChooseEvent(ST14GalaxyFaction side) : EntityEventArgs
-{
-    public readonly ST14GalaxyFaction Side = side;
-}
-
-/// <summary>
-/// The side the player is bound to, null while not chosen. Region is the code of the region fought for, empty between regions
-/// </summary>
-[Serializable, NetSerializable]
-public sealed class ST14SideStateEvent(ST14GalaxyFaction? side, string region) : EntityEventArgs
-{
-    public readonly ST14GalaxyFaction? Side = side;
-    public readonly string Region = region;
-}

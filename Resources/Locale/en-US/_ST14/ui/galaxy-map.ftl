@@ -186,6 +186,7 @@ st14-command-role-taken = { $player } left the { $side }.
 
 st14-war-command-reset-failed = Could not reset the war on { $planet }: it is not a war planet.
 st14-command-role-failed = The command failed: { $error }
+st14-command-role-hive-ai = The hive is led by the server, nobody can command it.
 st14-galaxy-turn = Turn: { $faction }
 st14-galaxy-cell-region = Region { $code }
 st14-galaxy-cell-staging = Attackers gather here

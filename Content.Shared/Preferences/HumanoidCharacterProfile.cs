@@ -640,7 +640,7 @@ namespace Content.Shared.Preferences
             var configManager = collection.Resolve<IConfigurationManager>();
             var prototypeManager = collection.Resolve<IPrototypeManager>();
 
-            Species = ST14CharacterSide.Migrate(prototypeManager, Species, JobPriorities); // ST14: bug characters from before the bug species
+            var st14WasBug = ST14CharacterSide.IsBug(Species); // ST14: nobody plays the bugs, the species is closed below
 
             if (!prototypeManager.TryIndex(Species, out var speciesPrototype) || speciesPrototype.RoundStart == false)
             {
@@ -715,11 +715,9 @@ namespace Content.Shared.Preferences
                 name = GetName(Species, gender);
             }
 
-            // ST14: a bug is called by its caste and a number, nothing else
-            if (ST14CharacterSide.IsBug(Species))
-                name = ST14CharacterSide.TryParseBugName(Name, out var bugNumber)
-                    ? ST14CharacterSide.ProfileBugName(bugNumber)
-                    : GetName(Species, gender);
+            // ST14: a trooper made from an old bug character does not keep the number for a name
+            if (st14WasBug)
+                name = GetName(Species, gender);
 
             string flavortext;
             var maxFlavorTextLength = configManager.GetCVar(CCVars.MaxFlavorTextLength);

@@ -40,9 +40,6 @@ st14-brain-suck-done = The brain bug sucks the brain out of {THE($target)}.
 st14-brain-suck-hive = The hive feeds: +{$points} hive points
 st14-brain-suck-hive-command = The brain of a commander! +{$points} hive points
 
-st14-ghost-role-larva-name = Bug larva
-st14-ghost-role-larva-description = A fresh larva of the hive. Eat trooper corpses, and grow into a warrior of the hive.
-st14-ghost-role-larva-rules = You are a bug of the hive. Obey the brain bug, protect the queens and destroy the troopers.
 
 st14-caste-larva = Larva
 st14-caste-brain-bug = Brain bug

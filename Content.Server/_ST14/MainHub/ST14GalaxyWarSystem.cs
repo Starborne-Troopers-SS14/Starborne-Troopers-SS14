@@ -4,7 +4,6 @@ using System.Numerics;
 using Content.Server.Administration.Managers;
 using Content.Server.GameTicking;
 using Content.Server.Players.JobWhitelist;
-using Content.Server.Preferences.Managers;
 using Content.Shared._ST14.CCVar;
 using Content.Shared._ST14.MainHub;
 using Content.Shared.Administration;
@@ -15,7 +14,6 @@ using Content.Shared.Mobs;
 using Content.Shared.Mind;
 using Content.Shared.NPC.Prototypes;
 using Content.Shared.NPC.Systems;
-using Content.Shared.Preferences;
 using Content.Shared.Roles.Jobs;
 using Robust.Server.Player;
 using Robust.Shared.Configuration;
@@ -44,7 +42,6 @@ public sealed partial class ST14GalaxyWarSystem : EntitySystem
     [Dependency] private IPrototypeManager _protoMan = default!;
     [Dependency] private IResourceManager _resources = default!;
     [Dependency] private JobWhitelistManager _whitelist = default!;
-    [Dependency] private IServerPreferencesManager _prefs = default!;
     [Dependency] private GameTicker _ticker = default!;
     [Dependency] private NpcFactionSystem _faction = default!;
     [Dependency] private SharedMindSystem _mind = default!;
@@ -122,36 +119,13 @@ public sealed partial class ST14GalaxyWarSystem : EntitySystem
     }
 
     /// <summary>
-    /// Command of a side: players on the whitelist of its role, and admins for both sides so the map can be tested
+    /// Command of a side: players on the whitelist of its role, and admins for both sides so the map can be tested. The hive
+    /// has no command among the players, it decides for itself
     /// </summary>
     public bool CanCommand(ICommonSession session, ST14GalaxyFaction side)
     {
         return _admin.HasAdminFlag(session, AdminFlags.Round) ||
-               _whitelist.IsWhitelisted(session.UserId, ST14GalaxyWarRules.CommandOf(side));
-    }
-
-    /// <summary>
-    /// Side a player fights for: the bugs when the high priority job of the selected character belongs to the bug lobby,
-    /// the Federation otherwise. A member of a command always belongs to its side
-    /// </summary>
-    public ST14GalaxyFaction SideOf(ICommonSession session)
-    {
-        if (_whitelist.IsWhitelisted(session.UserId, ST14GalaxyWarRules.HiveCommand))
-            return ST14GalaxyFaction.Arachnid;
-
-        if (ChosenSide(session.UserId) is { } chosen)
-            return chosen;
-
-        // a player without characters has no selected one, the indexer would throw
-        if (!_prefs.TryGetCachedPreferences(session.UserId, out var prefs) ||
-            !prefs.Characters.TryGetValue(prefs.SelectedCharacterIndex, out var character) ||
-            !_protoMan.TryIndex(ST14GalaxyWarRules.BugTheme, out var bugs))
-        {
-            return ST14GalaxyFaction.Federation;
-        }
-
-        var high = character.JobPriorities.Where(j => j.Value == JobPriority.High).Select(j => j.Key);
-        return high.Any(job => bugs.Jobs.Contains(job)) ? ST14GalaxyFaction.Arachnid : ST14GalaxyFaction.Federation;
+               side == ST14GalaxyFaction.Federation && _whitelist.IsWhitelisted(session.UserId, ST14GalaxyWarRules.CommandOf(side));
     }
 
     /// <summary>
@@ -208,14 +182,13 @@ public sealed partial class ST14GalaxyWarSystem : EntitySystem
         if (log.Count > MaxLog)
             log.RemoveAt(0);
 
-        // the region is taken whole: the war moves on and every player picks a side again
-        if (war.ApplyResult(target, captures))
-            ClearSides();
+        war.ApplyResult(target, captures);
 
         _fights.Remove(planet);
         _picked.Remove(planet);
         _stagings.Remove(planet);
         _targets[planet] = war.Cells[target].Front ? target : war.FirstLanding ?? -1;
+        HiveTurn(planet);
 
         Changed();
         return true;
@@ -303,7 +276,7 @@ public sealed partial class ST14GalaxyWarSystem : EntitySystem
 
         var ev = new ST14WarResetEvent(planet);
         RaiseLocalEvent(ref ev);
-        ClearSides();
+        HiveTurn(planet);
 
         Changed();
         return true;
@@ -539,12 +512,11 @@ public sealed partial class ST14GalaxyWarSystem : EntitySystem
     /// </summary>
     private void SendOrders(ICommonSession session)
     {
-        var own = SideOf(session);
         foreach (var (side, plan) in _plans)
         {
             var command = CanCommand(session, side);
             // a hidden plan still goes out empty, so a player who just left a command loses its plan on the map too
-            if (side != own && !command)
+            if (side != ST14GalaxyFaction.Federation && !command)
             {
                 RaiseNetworkEvent(new ST14GalaxyOrdersEvent(side, Array.Empty<ST14WarMark>(), string.Empty, false, Array.Empty<string>()), session);
                 continue;
@@ -600,7 +572,6 @@ public sealed partial class ST14GalaxyWarSystem : EntitySystem
 
     private void Send(ICommonSession session)
     {
-        SendSide(session);
         foreach (var (planet, war) in _wars)
         {
             RaiseNetworkEvent(new ST14GalaxyWarStateEvent(planet, war.ExportState(), _targets.GetValueOrDefault(planet, -1), StagingOf(planet),
@@ -617,11 +588,6 @@ public sealed partial class ST14GalaxyWarSystem : EntitySystem
     {
         public Dictionary<string, PlanetSave> Planets { get; set; } = new();
         public Dictionary<ST14GalaxyFaction, PlanSave> Plans { get; set; } = new();
-
-        /// <summary>
-        /// The side each player chose for the war over the current region
-        /// </summary>
-        public Dictionary<Guid, ST14GalaxyFaction> Sides { get; set; } = new();
     }
 
     private sealed class PlanSave
@@ -706,15 +672,12 @@ public sealed partial class ST14GalaxyWarSystem : EntitySystem
 
             _wars[planet.ID] = war;
             _targets[planet.ID] = target;
+            // a save from the time players led the hive may wait for an order nobody will give
+            HiveTurn(planet.ID);
         }
 
         if (save == null)
             return;
-
-        foreach (var (user, side) in save.Sides)
-        {
-            _sides[new NetUserId(user)] = side;
-        }
 
         foreach (var (side, saved) in save.Plans)
         {
@@ -753,11 +716,6 @@ public sealed partial class ST14GalaxyWarSystem : EntitySystem
                     Initialized = c.Initialized,
                 }).ToList(),
             };
-        }
-
-        foreach (var (user, side) in _sides)
-        {
-            save.Sides[user.UserId] = side;
         }
 
         foreach (var (side, plan) in _plans)

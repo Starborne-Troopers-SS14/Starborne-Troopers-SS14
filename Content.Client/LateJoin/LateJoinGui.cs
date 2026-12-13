@@ -1,6 +1,5 @@
 using System.Linq;
 using System.Numerics;
-using Content.Client._ST14.MainHub; // ST14
 using Content.Client.CrewManifest;
 using Content.Client.GameTicking;
 using Content.Client.Lobby;
@@ -186,9 +185,8 @@ namespace Content.Client.LateJoin
                         if (!stationAvailable.ContainsKey(jobId))
                             continue;
 
-                        // ST14: only the jobs of the side the player fights for
-                        if (_entitySystem.GetEntitySystem<ST14SideClientSystem>().Side is { } side &&
-                            ST14CharacterSide.IsBugJob(_prototypeManager, jobId) != (side == ST14GalaxyFaction.Arachnid))
+                        // ST14: nobody plays the hive
+                        if (ST14CharacterSide.IsBugJob(_prototypeManager, jobId))
                             continue;
 
                         jobsAvailable.Add(_prototypeManager.Index<JobPrototype>(jobId));

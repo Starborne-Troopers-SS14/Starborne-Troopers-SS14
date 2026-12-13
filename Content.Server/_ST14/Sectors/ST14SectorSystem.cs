@@ -171,6 +171,11 @@ public sealed partial class ST14SectorSystem : EntitySystem
     public string? Planet => _planet;
 
     /// <summary>
+    /// The queen of the hive, null on a server without one
+    /// </summary>
+    public string? QueenPrototype => Settings.Queen;
+
+    /// <summary>
     /// The NPC faction every mob of the hive belongs to
     /// </summary>
     public string HiveFaction => Settings.HiveFaction;

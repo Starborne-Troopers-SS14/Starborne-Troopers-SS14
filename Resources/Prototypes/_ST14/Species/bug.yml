@@ -1,10 +1,9 @@
-# The bug side in the character editor: a character of this species can only take the hive jobs and comes into the
-# round as the job entity of its caste, see ST14CharacterSide. Sex, voice and age are only kept so the profile stays
-# valid, the editor hides them for bugs.
+# The species of the bug characters players had before the hive was given to the server. Kept so such a character still
+# loads and becomes a trooper, see ST14CharacterSide.
 - type: species
   id: ST14Bug
   name: st14-species-name-bug
-  roundStart: true
+  roundStart: false # nobody plays the bugs, ST14HiveMindSystem leads them
   prototype: MobHuman
   dollPrototype: ST14BugDoll
   skinColoration: Hues

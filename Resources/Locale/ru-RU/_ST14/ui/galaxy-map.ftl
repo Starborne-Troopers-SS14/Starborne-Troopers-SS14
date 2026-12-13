@@ -186,6 +186,7 @@ st14-command-role-taken = { $player }: роль «{ $side }» снята.
 
 st14-war-command-reset-failed = Не удалось сбросить войну на { $planet }: это не планета войны.
 st14-command-role-failed = Команда не выполнена: { $error }
+st14-command-role-hive-ai = Роем командует сервер, выдать эту роль никому нельзя.
 st14-galaxy-turn = Ход: { $faction }
 st14-galaxy-cell-region = Регион { $code }
 st14-galaxy-cell-staging = Плацдарм атакующих

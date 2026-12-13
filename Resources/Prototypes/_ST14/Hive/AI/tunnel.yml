@@ -1,0 +1,66 @@
+# A tunnel of the swarm (ST14HiveTunnelSystem): one end by the queen, one behind the lines of the troopers. Until it opens
+# there is only a shaking crack in the ground; shot to pieces at either end it falls in.
+- type: entity
+  id: ST14HiveTunnel
+  save: false # a tunnel is of one battle
+  name: bug tunnel
+  description: The ground has fallen in. Something is crawling up from below.
+  categories: [ HideSpawnMenu ]
+  placement:
+    mode: PlaceFree
+  components:
+  - type: Transform
+    noRot: true
+  - type: Clickable
+  - type: InteractionOutline
+  - type: Sprite
+    sprite: _ST14/Decals/holes.rsi
+    drawdepth: FloorTiles
+    noRot: true
+    layers:
+    - map: [ "base" ]
+      state: hole4
+      scale: 0.2, 0.2
+  - type: Appearance
+  - type: GenericVisualizer
+    visuals:
+      enum.ST14HiveTunnelVisuals.Open:
+        base:
+          True: { state: hole1, scale: "0.5, 0.5" }
+          False: { state: hole4, scale: "0.2, 0.2" }
+  # nobody bumps into a hole, but it can be shot and blown up
+  - type: Physics
+    bodyType: Static
+  - type: Fixtures
+    fixtures:
+      fix1:
+        shape:
+          !type:PhysShapeCircle
+          radius: 0.8
+        hard: false
+        layer:
+        - BulletImpassable
+  - type: RequireProjectileTarget
+  - type: Damageable
+  - type: Injurable
+    damageContainer: StructuralInorganic
+  - type: Destructible
+    thresholds:
+    - trigger:
+        !type:DamageTrigger
+        damage: 300
+      behaviors:
+      - !type:PlaySoundBehavior
+        sound:
+          path: /Audio/Effects/break_stone.ogg
+      - !type:DoActsBehavior
+        acts: [ "Destruction" ]
+  - type: ST14HiveTunnel
+    rumbleSound:
+      path: /Audio/Effects/break_stone.ogg
+      params:
+        pitch: 0.5
+        volume: 2
+        maxDistance: 18
+    openSound:
+      collection: ST14BugWarriorRoar

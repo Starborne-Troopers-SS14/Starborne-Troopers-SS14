@@ -40,9 +40,6 @@ st14-brain-suck-done = Мозговой жук высасывает мозг: {$
 st14-brain-suck-hive = Улей насыщается: +{$points} оч. улья
 st14-brain-suck-hive-command = Мозг командира! +{$points} оч. улья
 
-st14-ghost-role-larva-name = Личинка жука
-st14-ghost-role-larva-description = Свежая личинка улья. Поедай трупы десантников, и вырасти в воина улья.
-st14-ghost-role-larva-rules = Ты жук улья. Слушайся мозгового жука, защищай королев и уничтожай десантников.
 
 st14-caste-larva = Личинка
 st14-caste-brain-bug = Мозговой жук

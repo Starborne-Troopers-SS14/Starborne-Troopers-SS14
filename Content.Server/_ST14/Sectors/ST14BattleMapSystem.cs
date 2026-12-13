@@ -84,8 +84,8 @@ public sealed partial class ST14BattleMapSystem : EntitySystem
     }
 
     /// <summary>
-    /// The side a player fights for this round. The body decides, the preferences only count for those without one:
-    /// a player who asked for a bug and got a trooper must not read the plan of the bugs
+    /// The side a player fights for this round. The body decides, a player without one belongs to
+    /// the Federation. Only an admin can have the body of a bug
     /// </summary>
     private ST14GalaxyFaction SideOf(ICommonSession session)
     {
@@ -103,7 +103,7 @@ public sealed partial class ST14BattleMapSystem : EntitySystem
             }
         }
 
-        return _war.SideOf(session);
+        return ST14GalaxyFaction.Federation;
     }
 
     private void Send(ICommonSession session, ST14GalaxyFaction side)

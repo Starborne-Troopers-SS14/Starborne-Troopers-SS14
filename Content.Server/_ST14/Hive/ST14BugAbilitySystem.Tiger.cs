@@ -225,7 +225,7 @@ public sealed partial class ST14BugAbilitySystem
     /// <summary>
     /// Part of the health left before the mob goes down, null when it cannot go down at all
     /// </summary>
-    private float? HealthLeft(EntityUid uid)
+    public float? HealthLeft(EntityUid uid)
     {
         if (TryComp<ST14WoundsComponent>(uid, out var wounds))
             return ST14Vitals.HealthLeft(wounds);
