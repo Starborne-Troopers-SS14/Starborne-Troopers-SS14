@@ -26,6 +26,10 @@
     - SemiAuto
     soundGunshot:
       path: /Audio/_ST14/SoundCollections/Weapons/Shotgun/SFX_shotgun_primary_fire.ogg
+      params:
+        maxDistance: 35
+        referenceDistance: 3
+        rolloffFactor: 0.6
   - type: ChamberMagazineAmmoProvider
     soundRack:
       path: /Audio/_ST14/SoundCollections/Weapons/Shotgun/SFX_shotgun_reload.ogg

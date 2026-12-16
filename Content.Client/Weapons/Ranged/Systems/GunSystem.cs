@@ -36,6 +36,8 @@ using Robust.Shared.Utility;
 using SharedGunSystem = Content.Shared.Weapons.Ranged.Systems.SharedGunSystem;
 using TimedDespawnComponent = Robust.Shared.Spawners.TimedDespawnComponent;
 using Content.Client._ST14.ZLevelShooting;  //ST14
+using Content.Client._ST14.Weapons; // ST14
+using Robust.Client.Timing; // ST14
 
 namespace Content.Client.Weapons.Ranged.Systems;
 
@@ -56,6 +58,8 @@ public sealed partial class GunSystem : SharedGunSystem
     [Dependency] private SpriteSystem _sprite = default!;
     [Dependency] private SpriteTreeSystem _spriteTree = default!;
     [Dependency] private ST14ZTargetingSystem _zTargeting = default!; //ST14
+    [Dependency] private ST14ShotSystem _shots = default!; // ST14
+    [Dependency] private IClientGameTiming _clientTiming = default!; // ST14
 
     public static readonly EntProtoId HitscanProto = "HitscanEffect";
     private GunTargetEntityComparer _comparer = default!;
@@ -231,6 +235,7 @@ public sealed partial class GunSystem : SharedGunSystem
             Coordinates = GetNetCoordinates(coordinates),
             Gun = GetNetEntity(gun),
             Continuous = _cfg.GetCVar(CCVars.ControlHoldToAttackRanged),
+            SeenTick = _clientTiming.LastRealTick, // ST14
         });
     }
 
@@ -263,6 +268,7 @@ public sealed partial class GunSystem : SharedGunSystem
                 case CartridgeAmmoComponent cartridge:
                     if (!cartridge.Spent)
                     {
+                        _shots.PredictShot(gun, cartridge.Prototype, user, fromCoordinates, toCoordinates); // ST14
                         SetCartridgeSpent(ent!.Value, cartridge, true);
                         MuzzleFlash(gun, cartridge, worldAngle, user);
                         Audio.PlayPredicted(gun.Comp.SoundGunshotModified, gun, user);
@@ -279,6 +285,9 @@ public sealed partial class GunSystem : SharedGunSystem
 
                     if (IsClientSide(ent!.Value))
                         Del(ent.Value);
+                    // ST14: the fired cartridge of the chamber lay on the ground until the server deleted it
+                    else if (cartridge.DeleteOnSpawn && !Containers.IsEntityInContainer(ent.Value))
+                        TransformSystem.DetachEntity(ent.Value, Transform(ent.Value));
 
                     break;
                 case AmmoComponent newAmmo:

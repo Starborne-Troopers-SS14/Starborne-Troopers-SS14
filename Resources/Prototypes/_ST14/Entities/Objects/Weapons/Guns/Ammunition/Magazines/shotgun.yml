@@ -15,7 +15,7 @@
   parent: BaseItem
   id: ST14MagazineShotgun
   name: Shotgun magazine
-  description: 8-round box magazine for the shotgun. Loaded with caseless buckshot.
+  description: 20-round box magazine for the shotgun. Loaded with caseless buckshot.
   components:
   - type: Tag
     tags:

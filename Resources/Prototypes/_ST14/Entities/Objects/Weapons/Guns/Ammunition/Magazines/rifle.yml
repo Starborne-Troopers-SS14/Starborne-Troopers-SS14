@@ -2,7 +2,7 @@
   parent: BaseItem
   id: ST14MagazineMorita
   name: "Morita magazine"
-  description: 160-round high-capacity magazine for the Morita family of rifles. Loaded with caseless ammunition.
+  description: 60-round magazine for the Morita family of rifles. Loaded with caseless ammunition.
   components:
   - type: Tag
     tags:
@@ -49,7 +49,7 @@
   parent: BaseItem
   id: ST14MagazineEPulse44
   name: "E-Pulse 44 magazine"
-  description: A standard 60-round magazine for the E-Pulse 44. Loaded with caseless ammunition.
+  description: A standard 30-round magazine for the E-Pulse 44. Loaded with caseless ammunition.
   components:
   - type: Tag
     tags:

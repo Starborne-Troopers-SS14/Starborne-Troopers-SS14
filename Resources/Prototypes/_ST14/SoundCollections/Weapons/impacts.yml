@@ -1,0 +1,8 @@
+# What a trooper's bullet sounds like on anything that has no sound of its own for it
+- type: soundCollection
+  id: ST14BulletHit
+  files:
+  - /Audio/_ST14/Weapons/Impacts/generic.ogg
+  - /Audio/_ST14/Weapons/Impacts/generic02.ogg
+  - /Audio/_ST14/Weapons/Impacts/generic03.ogg
+  - /Audio/_ST14/Weapons/Impacts/generic04.ogg

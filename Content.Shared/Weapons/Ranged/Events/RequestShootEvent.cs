@@ -1,5 +1,6 @@
 using Robust.Shared.Map;
 using Robust.Shared.Serialization;
+using Robust.Shared.Timing; // ST14
 
 namespace Content.Shared.Weapons.Ranged.Events;
 
@@ -29,4 +30,9 @@ public sealed class RequestShootEvent : EntityEventArgs
     /// If true, the gun will continue firing until a stop event is sent from the client.
     /// </summary>
     public bool Continuous;
+
+    /// <summary>
+    /// ST14: the last state of the world the client had on the screen, the server looks for the hit in it
+    /// </summary>
+    public GameTick SeenTick;
 }

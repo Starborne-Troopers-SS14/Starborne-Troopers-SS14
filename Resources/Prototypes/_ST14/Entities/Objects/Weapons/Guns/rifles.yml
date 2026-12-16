@@ -17,14 +17,28 @@
       map: [ "enum.GunVisualLayers.Mag" ]
   - type: Item
     sprite: _ST14/Objects/Weapons/Guns/Rifles/moritacarbine/32x32.rsi
+    size: Large
+    shape:
+    - 0,0,3,1
   - type: Clothing
     sprite: _ST14/Objects/Weapons/Guns/Rifles/moritacarbine/32x32.rsi
+  - type: ST14GunDamage
+    reach: 0.8
+  # lighter than the rifle: it can be fired from one hand, but spreads more at range
+  - type: GunWieldBonus
+    minAngle: -6
+    maxAngle: -10
   - type: Gun
+    minAngle: 9
+    maxAngle: 16
     fireRate: 10
     soundGunshot:
       collection: ST14MoritaCarbineFire
       params:
         variation: 0.04
+        maxDistance: 35
+        referenceDistance: 3
+        rolloffFactor: 0.6
   - type: ChamberMagazineAmmoProvider
     soundRack:
       path: /Audio/_ST14/SoundCollections/Weapons/Rifles/MoritaMK1Carbine/A_MoritaMK1Rifle_Bolt_01.ogg
@@ -78,12 +92,26 @@
     sprite: _ST14/Objects/Weapons/Guns/Rifles/moritamarksman/32x32.rsi
   - type: Clothing
     sprite: _ST14/Objects/Weapons/Guns/Rifles/moritamarksman/32x32.rsi
+  # the same cartridge out of a long barrel: no spread, a scope that looks further
+  - type: ST14GunDamage
+    multiplier: 2.4
+    reach: 2
+  - type: CursorOffsetRequiresWield
+  - type: EyeCursorOffset
+    maxOffset: 3
+    pvsIncrease: 0.3
+  - type: GunWieldBonus
+    minAngle: -21
+    maxAngle: -32
   - type: Gun
     fireRate: 5
     soundGunshot:
       collection: ST14MoritaFire
       params:
         variation: 0.04
+        maxDistance: 35
+        referenceDistance: 3
+        rolloffFactor: 0.6
   - type: ChamberMagazineAmmoProvider
     soundRack:
       path: /Audio/_ST14/SoundCollections/Weapons/Rifles/MoritaMK2/A_MoritaMK1Rifle_Bolt_01.ogg
@@ -199,6 +227,8 @@
     sprite: _ST14/Objects/Weapons/Guns/Rifles/epulse44/32x32.rsi
   - type: Clothing
     sprite: _ST14/Objects/Weapons/Guns/Rifles/epulse44/32x32.rsi
+  - type: ST14GunDamage
+    multiplier: 1.7
   - type: Gun
     fireRate: 5
     soundGunshot:

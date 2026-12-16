@@ -29,6 +29,8 @@
     belt: ST14ClothingBeltStandard
     shoes: ST14ClothingShoesCombatBoots
     back: ST14MedicBag
+    pocket1: ST14WeaponPistolPeacemaker
+    pocket2: ST14MagazinePeacemaker
   inhand:
   - ST14FieldDefibrillator
 

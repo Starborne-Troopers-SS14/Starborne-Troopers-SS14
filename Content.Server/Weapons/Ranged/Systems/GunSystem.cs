@@ -1,3 +1,5 @@
+using Content.Server._ST14.Weapons; // ST14
+using Content.Shared._ST14.Weapons; // ST14
 using System.Numerics;
 using Content.Server.Cargo.Systems;
 using Content.Server.Weapons.Ranged.Components;
@@ -22,6 +24,7 @@ namespace Content.Server.Weapons.Ranged.Systems;
 
 public sealed partial class GunSystem : SharedGunSystem
 {
+    [Dependency] private ST14ShotSystem _shots = default!; // ST14
     [Dependency] private PricingSystem _pricing = default!;
     [Dependency] private SharedMapSystem _map = default!;
 
@@ -202,6 +205,10 @@ public sealed partial class GunSystem : SharedGunSystem
 
     private void ShootOrThrow(EntityUid uid, Vector2 mapDirection, Vector2 gunVelocity, Entity<GunComponent> gun, EntityUid? user)
     {
+        // ST14: instant bullets hit at once
+        if (_shots.TryShoot(uid, mapDirection, gun, user))
+            return;
+
         if (gun.Comp.Target is { } target && !TerminatingOrDeleted(target))
         {
             var targeted = EnsureComp<TargetedProjectileComponent>(uid);
@@ -240,15 +247,15 @@ public sealed partial class GunSystem : SharedGunSystem
         return angles;
     }
 
-    private Angle GetRecoilAngle(TimeSpan curTime, GunComponent component, Angle direction)
+    private Angle GetRecoilAngle(TimeSpan curTime, Entity<GunComponent> gun, Angle direction)
     {
-        var timeSinceLastFire = (curTime - component.LastFire).TotalSeconds;
-        var newTheta = MathHelper.Clamp(component.CurrentAngle.Theta + component.AngleIncreaseModified.Theta - component.AngleDecayModified.Theta * timeSinceLastFire, component.MinAngleModified.Theta, component.MaxAngleModified.Theta);
-        component.CurrentAngle = new Angle(newTheta);
+        var component = gun.Comp; // ST14
+        // ST14: the client works out the same spread to draw the trace at once
+        component.CurrentAngle = SharedST14ShotSystem.NextSpread(component, component.CurrentAngle, component.LastFire, curTime);
         component.LastFire = component.NextFire;
 
         // Convert it so angle can go either side.
-        var random = Random.NextFloat(-0.5f, 0.5f);
+        var random = SharedST14ShotSystem.SpreadRoll(GetNetEntity(gun), component.NextFire); // ST14
         var spread = component.CurrentAngle.Theta * random;
         var angle = new Angle(direction.Theta + component.CurrentAngle.Theta * random);
         DebugTools.Assert(spread <= component.MaxAngleModified.Theta);
