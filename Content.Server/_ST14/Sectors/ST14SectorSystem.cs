@@ -276,7 +276,9 @@ public sealed partial class ST14SectorSystem : EntitySystem
         var folder = LevelsFolder(planet, cell);
         if (_zSave.HasSave(folder))
         {
-            if (_zSave.TryLoadNetwork(folder, out var loaded, new DeserializationOptions { LogInvalidEntities = false }))
+            // a level cut from the set since the save was written (the bug tunnels on -2) is left out
+            var depths = Settings.Layers is { } wanted ? _layers.DepthsOf(wanted) : null;
+            if (_zSave.TryLoadNetwork(folder, out var loaded, new DeserializationOptions { LogInvalidEntities = false }, depths))
             {
                 map = loaded[0];
                 grids = GridsOn(loaded[0]);
@@ -330,7 +332,7 @@ public sealed partial class ST14SectorSystem : EntitySystem
             _multiTile.FixGrid(grid);
         }
 
-        // ST14: the z-levels of the sector, from its save or built fresh: -2 bug tunnels, -1 trenches, +1 roofs, +2 sky
+        // ST14: the z-levels of the sector, from its save or built fresh: -1 earth, +1 roofs, +2 sky
         // (ST14ZLayerSystem gives every level the gravity of the sector map)
         var levels = Settings.Layers is { } layerSet
             ? _layers.EnsureLayers(map.Value, layerSet, savedLevels)
@@ -347,6 +349,15 @@ public sealed partial class ST14SectorSystem : EntitySystem
 
         if (saved)
         {
+            // trenches of older saves
+            if (_layers.FillHoles(levels) > 0)
+            {
+                foreach (var grid in grids)
+                {
+                    _multiTile.FixGrid(grid);
+                }
+            }
+
             foreach (var level in levels.Values)
             {
                 ClearTrash(level);

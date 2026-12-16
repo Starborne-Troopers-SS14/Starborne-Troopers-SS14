@@ -464,7 +464,7 @@ public sealed partial class ST14SectorWeatherSystem : EntitySystem
     private List<(EntityUid Uid, bool Outside)> Mobs(EntityUid map)
     {
         // ST14: the weather is the same on every z-level of the sector; who is out in it is decided by the roofs
-        // (the ground over the tunnels and trenches, a roof built on +1 over a building), see Outside
+        // (the ground over the tunnels, a roof built on +1 over a building), see Outside
         var mapIds = LevelMapIds(map);
         var mobs = new List<(EntityUid, bool)>();
         var query = EntityQueryEnumerator<MobStateComponent, TransformComponent>();

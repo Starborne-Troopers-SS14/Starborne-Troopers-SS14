@@ -56,9 +56,8 @@ public sealed partial class ST14ZLevelFogOverlay : Overlay
         if (args.MapId == MapId.Nullspace)
             return false;
 
-        // ST14: the surface and what lies under it are never blurred: trenches are looked straight into (see
-        // ScalingViewport.DrawnHeight), and from the top of a bunker the ground is right below, not far away.
-        // A trench is a pit, not a far-away floor.
+        // ST14: the surface and what lies under it are never blurred: a pit is looked straight into (see
+        // ScalingViewport.DrawnHeight), and from the top of a wall the ground is right below, not far away.
         if (_entity.TryGetComponent<Content.Shared._ST14.ZLevels.Core.Components.ST14ZMapComponent>(args.MapUid, out var zMap) && zMap.Depth <= 0)
             return false;
 

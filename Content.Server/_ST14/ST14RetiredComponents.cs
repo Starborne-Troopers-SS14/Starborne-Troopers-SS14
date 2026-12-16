@@ -10,5 +10,32 @@ public static class ST14RetiredComponents
     public static readonly string[] List =
     {
         "ST14CallingMedic", // the medic marks over the wounded
+
+        // the bunkers
+        "ST14BunkerRoof",
+        "ST14DugoutPart",
+        "ST14RoofPlacer",
+        "ST14BunkerUpgrade",
+        "ST14BunkerTop",
+        "ST14BunkerGarrison",
+        "ST14BunkerGarrisonGun",
+        "ST14BunkerBase",
+        "ST14BunkerObservation",
+        "ST14BunkerObserver",
+        "ST14BunkerSlit",
+        "ST14BunkerPassage",
+        "ST14BunkerLadder",
+        "ST14BunkerRamp",
+        "ST14BigBug",
+
+        // trenches, rot and maintenance
+        "ST14TrenchDigger",
+        "ST14TrenchBlueprint",
+        "ST14TrenchRim",
+        "ST14TrenchMod",
+        "ST14ClimbUp",
+        "ST14TrenchRot",
+        "ST14Decay",
+        "ST14MaintenanceProvider",
     };
 }

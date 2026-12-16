@@ -144,7 +144,7 @@ public sealed partial class ST14LoadZNetworkCommand : LocalizedEntityCommands
 }
 
 /// <summary>
-/// ST14: gives a map the levels of a layer set (by default the five levels of a planet sector).
+/// ST14: gives a map the levels of a layer set (by default the levels of a planet sector).
 /// </summary>
 [AdminCommand(AdminFlags.Server | AdminFlags.Mapping)]
 public sealed partial class ST14LayersZNetworkCommand : LocalizedEntityCommands

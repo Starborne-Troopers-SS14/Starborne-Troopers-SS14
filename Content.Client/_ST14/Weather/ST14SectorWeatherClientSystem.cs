@@ -29,9 +29,6 @@ public sealed partial class ST14SectorWeatherClientSystem : EntitySystem
     [Dependency] private IConfigurationManager _cfg = default!;
     [Dependency] private Content.Shared.Light.EntitySystems.SharedRoofSystem _roof = default!; // ST14
     [Dependency] private SharedMapSystem _map = default!; // ST14
-    [Dependency] private SharedTransformSystem _transform = default!; // ST14
-    [Dependency] private Content.Client._ST14.ZLevels.Core.ST14ClientZLevelsSystem _zLevels = default!; // ST14
-    [Dependency] private Content.Client._ST14.ZLevels.Roof.ST14ClientZLevelsRoofSystem _zRoofs = default!; // ST14
 
     /// <summary>
     /// ST14: 1 under the open sky, 0 under a roof (the ground over a tunnel, a roof built on the level above),
@@ -118,8 +115,7 @@ public sealed partial class ST14SectorWeatherClientSystem : EntitySystem
         }
 
         // ST14: the same weather is on every z-level of a sector, but only what is under the open sky sees it
-        // under any roof (a tunnel, a bunker, a dug-out) none of it; down in an open trench a little less of it
-        var exposed = _player.LocalEntity is not { } local ? 1f : Exposure(local);
+        var exposed = _player.LocalEntity is { } local && UnderRoof(local) ? 0f : 1f;
         _exposure += (exposed - _exposure) * MathF.Min(1f, frameTime * 3f);
         strength *= _exposure;
 
@@ -232,39 +228,6 @@ public sealed partial class ST14SectorWeatherClientSystem : EntitySystem
     }
 
     /// <summary>
-    /// ST14: how much of the weather reaches down into an open trench
-    /// </summary>
-    private const float TrenchExposure = 0.6f;
-
-    /// <summary>
-    /// ST14: how much of it is seen from inside a dug-out or a bunker: a light rain outside, to show it is coming down
-    /// </summary>
-    private const float DugoutExposure = 0.25f;
-
-    /// <summary>
-    /// ST14: how much of the weather the entity sees where it stands: all of it under the open sky, less down in an open
-    /// trench, a little in a dug-out or a bunker, none under solid ground (a tunnel)
-    /// </summary>
-    private float Exposure(EntityUid uid)
-    {
-        var xform = Transform(uid);
-
-        // a dug-out or a bunker roof over the tile (it roofs the tile the vanilla way too, so it is checked first)
-        var world = _transform.GetWorldPosition(xform);
-        var tile = new Vector2i((int) MathF.Floor(world.X), (int) MathF.Floor(world.Y));
-        if (xform.MapUid is { } map && _zLevels.TryMapUp(map, out var above) &&
-            _zRoofs.TryGetRoofEntity(above.Owner, tile, out _))
-        {
-            return DugoutExposure;
-        }
-
-        if (UnderRoof(uid))
-            return 0f;
-
-        return InTrench(uid) ? TrenchExposure : 1f;
-    }
-
-    /// <summary>
     /// ST14: whether the tile the entity stands on is rooved, i.e. something opaque lies over it on a z-level above
     /// </summary>
     private bool UnderRoof(EntityUid uid)
@@ -278,14 +241,5 @@ public sealed partial class ST14SectorWeatherClientSystem : EntitySystem
 
         var index = _map.TileIndicesFor(gridUid, grid, xform.Coordinates);
         return _roof.IsRooved((gridUid, grid, roof), index);
-    }
-
-    /// <summary>
-    /// ST14: the entity is below the ground, in a trench open to the sky
-    /// </summary>
-    private bool InTrench(EntityUid uid)
-    {
-        return Transform(uid).MapUid is { } map &&
-               TryComp<Content.Shared._ST14.ZLevels.Core.Components.ST14ZMapComponent>(map, out var zMap) && zMap.Depth < 0;
     }
 }

@@ -277,7 +277,7 @@ public sealed class ST14SandstormWallOverlay : Overlay
     }
 
     /// <summary>
-    /// The storm over every tile in view that has no ground on this level nor on any level below it, so a trench or a
+    /// The storm over every tile in view that has no ground on this level nor on any level below it, so a
     /// tunnel seen through a hole in the ground stays in sight. Drawn in world tiles: a sector's grid lies at the
     /// origin of its map, so its storm tiles and the void share one texture
     /// </summary>

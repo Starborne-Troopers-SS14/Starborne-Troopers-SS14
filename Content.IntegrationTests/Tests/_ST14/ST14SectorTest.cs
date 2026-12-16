@@ -188,7 +188,7 @@ public sealed class ST14SectorTest : GameTest
             Assert.That(state.Cells[first].Initialized, "The sector was not marked as saved.");
             // ST14: a sector is saved with all its z-levels, one folder per sector
             Assert.That(resources.UserData.Exists(new ResPath($"/st14_sectors/{planet}_{first}/network.txt")), "The sector has no save.");
-            for (var depth = -2; depth <= 2; depth++)
+            for (var depth = -1; depth <= 2; depth++)
                 Assert.That(resources.UserData.Exists(new ResPath($"/st14_sectors/{planet}_{first}/z{depth}.yml")), $"Level {depth} of the sector was not saved.");
             ticker.RestartRound();
         });
@@ -207,9 +207,9 @@ public sealed class ST14SectorTest : GameTest
             var map = sectors.LoadedMaps[first];
             var mapId = entMan.GetComponent<TransformComponent>(map).MapID;
 
-            // ST14: the sector came back with all five z-levels
+            // ST14: the sector came back with all four z-levels
             var levels = server.System<Content.Server._ST14.ZLevels.Layers.ST14ZLayerSystem>().GetLevels(map);
-            Assert.That(levels.Keys.OrderBy(d => d), Is.EqualTo(new[] { -2, -1, 0, 1, 2 }), "The sector did not come back with its z-levels.");
+            Assert.That(levels.Keys.OrderBy(d => d), Is.EqualTo(new[] { -1, 0, 1, 2 }), "The sector did not come back with its z-levels.");
             var walls = entMan.AllEntityQueryEnumerator<Robust.Shared.Physics.Components.PhysicsComponent, MetaDataComponent, TransformComponent>();
             var wall = false;
             while (walls.MoveNext(out _, out var meta, out var xform))

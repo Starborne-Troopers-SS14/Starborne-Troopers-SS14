@@ -112,9 +112,7 @@ public sealed partial class ScalingViewport
         }
         else
         {
-            // ST14: like in a trench line, the level above is drawn over the player's own: from a trench the surface
-            // around it, from the surface the bunker roofs on the level above. Bunker roofs over the player are
-            // hidden by ST14BunkerRoofVisualsSystem.
+            // ST14: the level above is drawn over the player's own: from a pit the surface around it.
             var (min, max) = ViewBounds();
             var playerPos = _xformQuery.Value.GetComponent(_player.LocalEntity.Value).WorldPosition;
             if (_zLevels.ShouldDrawLevelAbove(playerXform.MapUid.Value, playerPos, min, max))
@@ -191,8 +189,8 @@ public sealed partial class ScalingViewport
 
     /// <summary>
     /// ST14: how many levels up <paramref name="level"/> is drawn from the player's own. Levels below the ground
-    /// (depth under 0: trenches, tunnels) are drawn flat under the ground, with no shift: a pit is looked straight into
-    /// and a soldier in a trench one tile wide is seen whole, not half under its edge. Only levels above the ground
+    /// (depth under 0: earth, tunnels) are drawn flat under the ground, with no shift: a pit is looked straight into
+    /// and a soldier in a hole one tile wide is seen whole, not half under its edge. Only levels above the ground
     /// (roofs, sky) stand out by <see cref="ST14ClientZLevelsSystem.ZLevelOffset"/> each.
     /// </summary>
     private int DrawnHeight(EntityUid playerMap, EntityUid level, int relativeDepth)

@@ -13,9 +13,6 @@ public sealed partial class ST14EngineerBuildablePrototype : IPrototype
     [DataField(required: true)]
     public EntProtoId Result { get; private set; }
 
-    [DataField]
-    public EntProtoId Blueprint { get; private set; } = "ST14Blueprint";
-
     [DataField(required: true)]
     public FixedPoint2 Cost { get; private set; }
 

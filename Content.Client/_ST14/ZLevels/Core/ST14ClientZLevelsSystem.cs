@@ -114,17 +114,14 @@ public sealed partial class ST14ClientZLevelsSystem : ST14SharedZLevelsSystem
     private readonly Dictionary<EntityUid, (TileScanKey Key, bool Result)> _filledScanCache = new();
 
     /// <summary>
-    /// ST14: whether the level above the player is drawn over their own, the way a soldier in a trench still sees the
+    /// ST14: whether the level above the player is drawn over their own, the way a soldier down in a pit still sees the
     /// surface around it. Not under an opaque tile (deep in a tunnel the ground above shuts everything out), and only
-    /// when the level above has something to draw in view: ground, or a bunker roof standing on it.
+    /// when the level above has ground in view.
     /// </summary>
     public bool ShouldDrawLevelAbove(EntityUid map, Vector2 playerPos, Vector2 worldMin, Vector2 worldMax)
     {
         if (!TryMapUp(map, out var above) || HasOpaqueAbove(playerPos, map))
             return false;
-
-        if (EntityManager.System<Content.Client._ST14.ZLevels.Roof.ST14ClientZLevelsRoofSystem>().RoofEntitiesOn(above.Owner) is { Count: > 0 })
-            return true;
 
         if (!TryGetLayerGrid(above.Owner, out var grid))
             return false;

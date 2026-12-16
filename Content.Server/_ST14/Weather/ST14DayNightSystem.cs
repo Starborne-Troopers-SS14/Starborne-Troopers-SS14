@@ -136,7 +136,7 @@ public sealed partial class ST14DayNightSystem : EntitySystem
 
             var color = ST14PlanetDay.SkyLight(ST14PlanetDay.StarHeight(point, star));
 
-            // ST14: one sky over every z-level of the sector; what is covered (tunnels, trenches under the ground,
+            // ST14: one sky over every z-level of the sector; what is covered (tunnels, earth under the ground,
             // rooms under a roof on +1) is kept dark by the roofs, not by the light of the level
             foreach (var level in _sectors.LevelsOf(map))
             {
