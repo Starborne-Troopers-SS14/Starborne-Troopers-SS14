@@ -60,8 +60,8 @@ public sealed partial class ST14WoundSystem : EntitySystem
     /// <summary>
     /// Blood one bag puts back, a quarter of all the blood of a human
     /// </summary>
-    // one portion of a bag of three
-    private const float TransfusionBlood = 50f;
+    // one portion of a bag of four
+    private const float TransfusionBlood = 37.5f;
 
     [Dependency] private IGameTiming _timing = default!;
     [Dependency] private IPrototypeManager _prototypes = default!;

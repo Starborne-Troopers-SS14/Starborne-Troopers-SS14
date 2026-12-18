@@ -1,4 +1,5 @@
 #nullable enable
+using System.Linq;
 using Content.IntegrationTests.Tests.Interaction;
 using Content.Server._ST14.Medicine;
 using Content.Shared._ST14.Medicine;
@@ -215,6 +216,45 @@ public sealed class ST14MedicineTest : InteractionTest
     }
 
     /// <summary>
+    /// A dressing, gauze, splint or tube of antiseptic is one item for one use: no stack of them, and the used one is gone
+    /// </summary>
+    [Test]
+    public async Task SingleUseToolTest()
+    {
+        await Server.WaitPost(() =>
+        {
+            foreach (var id in new[] { "ST14Bandage", "ST14HemostaticGauze", "ST14Splint", "ST14Antiseptic" })
+            {
+                var proto = SProtoMan.Index<EntityPrototype>(id);
+                Assert.Multiple(() =>
+                {
+                    Assert.That(proto.Components.ContainsKey("Stack"), Is.False, $"{id} still comes in a stack.");
+                    Assert.That(proto.TryGetComponent<ST14TreatmentComponent>(out var tool, SEntMan.ComponentFactory), $"{id} treats nothing.");
+                    Assert.That(tool!.Uses, Is.EqualTo(1), $"{id} is not single-use.");
+                    Assert.That(tool.KeepEmpty || tool.Reusable, Is.False, $"{id} stays after its use.");
+                });
+            }
+        });
+
+        await AddAtmosphere();
+        await SpawnTarget("MobHuman");
+        var uid = STarget!.Value;
+        await Server.WaitPost(() =>
+            SEntMan.System<ST14WoundSystem>().AddWound((uid, SEntMan.GetComponent<ST14WoundsComponent>(uid)), ST14WoundKind.Cut, ST14BodyZone.ArmLeft, 0.3f, 0.3f, false));
+        await RunTicks(3);
+
+        var bandage = await PlaceInHands("ST14Bandage");
+        await Interact();
+        await RunSeconds(4);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(Comp<ST14WoundsComponent>().Wounds.Any(w => w.Zone == ST14BodyZone.ArmLeft && w.Bandaged), "The dressing did not go on the wound.");
+            Assert.That(SEntMan.EntityExists(SEntMan.GetEntity(bandage)), Is.False, "The used dressing stayed in the hand.");
+        });
+    }
+
+    /// <summary>
     /// A bag of blood goes a portion at a time, and the empty bag stays in the hand
     /// </summary>
     [Test]
@@ -233,7 +273,7 @@ public sealed class ST14MedicineTest : InteractionTest
 
         var bag = await PlaceInHands("ST14BloodBag");
         var comp = Comp<ST14TreatmentComponent>(bag);
-        Assert.That(comp.Uses, Is.EqualTo(3));
+        Assert.That(comp.Uses, Is.EqualTo(4));
 
         var before = 0f;
         await Server.WaitPost(() => before = SEntMan.System<BloodstreamSystem>().GetBloodLevel(uid));
@@ -244,11 +284,11 @@ public sealed class ST14MedicineTest : InteractionTest
         await Server.WaitPost(() => after = SEntMan.System<BloodstreamSystem>().GetBloodLevel(uid));
         Assert.Multiple(() =>
         {
-            Assert.That(comp.Uses, Is.EqualTo(2), "One transfusion did not take one portion.");
+            Assert.That(comp.Uses, Is.EqualTo(3), "One transfusion did not take one portion.");
             Assert.That(after, Is.GreaterThan(before), "A portion of blood gave no blood.");
         });
 
-        for (var i = 0; i < 2; i++)
+        for (var i = 0; i < 3; i++)
         {
             await Interact();
             await RunSeconds(5);
@@ -257,7 +297,7 @@ public sealed class ST14MedicineTest : InteractionTest
         Assert.Multiple(() =>
         {
             Assert.That(SEntMan.EntityExists(SEntMan.GetEntity(bag)), "The empty bag was thrown away.");
-            Assert.That(comp.Uses, Is.EqualTo(0), "The bag was not emptied by three transfusions.");
+            Assert.That(comp.Uses, Is.EqualTo(0), "The bag was not emptied by four transfusions.");
         });
     }
 

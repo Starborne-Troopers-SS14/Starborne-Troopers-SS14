@@ -5,6 +5,17 @@
   description: Charge it on the patient, fire it in the green. Shout before you do.
   suffix: ""
   components:
+  - type: Sprite
+    sprite: _ST14/Objects/Specific/Medical/portabledefib.rsi
+    layers:
+    - state: icon
+    - state: screen
+      map: [ "enum.ToggleableVisuals.Layer" ]
+      visible: false
+      shader: unshaded
+  - type: Item
+    sprite: _ST14/Objects/Specific/Medical/portabledefib.rsi
+    size: Large
   - type: ItemToggle
     activated: true
     soundActivate:

@@ -177,9 +177,6 @@ st14-job-description-medic = Полевой медик Мобильной пех
 st14-job-supervisors-medic = командиру
 st14-department-medical = Медицинская служба
 st14-department-medical-description = Медики Мобильной пехоты.
-st14-stack-bandage = перевязочный пакет
-st14-stack-hemostatic = гемостатическая марля
-st14-stack-splint = шина
 
 ## Предметы
 ent-ST14Tourniquet = жгут
@@ -319,7 +316,6 @@ st14-scan-wound-dirty = грязная
 st14-scan-wound-healing = срастается { $percent }%
 st14-treat-disinfect = Обработать антисептиком
 st14-treat-done-disinfect = Раны обработаны: { $zone }.
-st14-stack-antiseptic = антисептик
 
 ## Новые предметы
 ent-ST14AtropinePen = автоинъектор атропина
@@ -355,7 +351,7 @@ reagent-desc-st14-adrenaline = Держит сердце и помогает м�
 reagent-name-st14-tranexamic = гемостатик
 reagent-desc-st14-tranexamic = Транексамовая кислота: кровь сворачивается быстрее, мелкие раны закрываются сами.
 ent-ST14BloodBag = пакет крови
-    .desc = Поллитра донорской крови с иглой, переливается в три порции. Весь пакет возвращает четверть крови тому, кто её потерял.
+    .desc = Поллитра донорской крови с иглой, переливается в четыре порции. Весь пакет возвращает четверть крови тому, кто её потерял.
 st14-treat-transfusion = Перелить кровь
 st14-treat-done-transfusion = Порция крови перелита.
 

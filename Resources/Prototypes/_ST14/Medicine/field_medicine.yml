@@ -35,7 +35,6 @@
   id: ST14Bandage
   name: field dressing
   description: A pressure dressing. Stops a small wound, slows a big one. A cut artery soaks through it.
-  suffix: Full
   components:
   - type: Sprite
     sprite: _ST14/Objects/Specific/Medical/bandage.rsi
@@ -43,9 +42,6 @@
   - type: Item
     sprite: _ST14/Objects/Specific/Medical/bandage.rsi
     size: Small
-  - type: Stack
-    stackType: ST14Bandage
-    count: 5
   - type: ST14Treatment
     kind: Bandage
     delay: 3
@@ -61,7 +57,6 @@
   id: ST14HemostaticGauze
   name: hemostatic gauze
   description: Gauze soaked in a clotting agent, stuffed deep into the wound. Holds what a tourniquet cannot reach, a chest, a neck, a cut artery. It hurts.
-  suffix: Full
   components:
   - type: Sprite
     sprite: _ST14/Objects/Specific/Medical/gauze.rsi
@@ -69,9 +64,6 @@
   - type: Item
     sprite: _ST14/Objects/Specific/Medical/gauze.rsi
     size: Small
-  - type: Stack
-    stackType: ST14HemostaticGauze
-    count: 3
   - type: ST14Treatment
     kind: Hemostatic
     delay: 4
@@ -87,7 +79,6 @@
   id: ST14Splint
   name: field splint
   description: Two slats and straps. A broken leg stops buckling, a broken arm stops shaking the aim.
-  suffix: Full
   components:
   - type: Sprite
     sprite: _ST14/Objects/Specific/Medical/splint.rsi
@@ -95,9 +86,6 @@
   - type: Item
     sprite: _ST14/Objects/Specific/Medical/splint.rsi
     size: Small
-  - type: Stack
-    stackType: ST14Splint
-    count: 3
   - type: ST14Treatment
     kind: Splint
     delay: 4
@@ -511,7 +499,6 @@
   id: ST14Antiseptic
   name: antiseptic
   description: A tube of antiseptic gel. Washes the wounds of a part so they stop going bad and kills a fresh infection. Do it before you sew a wound shut. It stings.
-  suffix: Full
   components:
   - type: Sprite
     sprite: _ST14/Objects/Specific/Medical/antiseptic.rsi
@@ -519,9 +506,6 @@
   - type: Item
     sprite: _ST14/Objects/Specific/Medical/antiseptic.rsi
     size: Small
-  - type: Stack
-    stackType: ST14Antiseptic
-    count: 5
   - type: ST14Treatment
     kind: Disinfect
     delay: 2
@@ -582,7 +566,7 @@
     - id: ST14PlasmaPen
       amount: 2
 
-# A bag of blood for the vein, poured in three portions: each gives back a twelfth of the blood, the empty bag stays
+# A bag of blood for the vein, poured in four portions: each gives back a sixteenth of the blood, the empty bag stays
 - type: entity
   parent: BaseItem
   id: ST14BloodBag
@@ -592,13 +576,14 @@
   - type: Sprite
     sprite: _ST14/Objects/Specific/Medical/bloodbag.rsi
     layers:
-    - state: filled-3
+    - state: filled-4
       map: ["enum.ST14TreatmentVisuals.Uses"]
   - type: Appearance
   - type: GenericVisualizer
     visuals:
       enum.ST14TreatmentVisuals.Uses:
         enum.ST14TreatmentVisuals.Uses:
+          4: { state: filled-4 }
           3: { state: filled-3 }
           2: { state: filled-2 }
           1: { state: filled-1 }
@@ -610,7 +595,7 @@
     kind: Transfusion
     delay: 4
     selfDelay: 6
-    uses: 3
+    uses: 4
     keepEmpty: true
     startSound:
       path: /Audio/Items/Medical/brutepack_begin.ogg
