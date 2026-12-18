@@ -52,10 +52,6 @@ public sealed partial class ST14ZLevelsRoofSystem
                     opaque.Add(worldTile);
             }
 
-            // ST14: bunker roofs stand on open tiles of this level and cover what is below them
-            if (RoofEntitiesOn(map) is { } roofs)
-                opaque.AddRange(roofs.Keys);
-
             _roofMap.UnionWith(opaque);
         }
 

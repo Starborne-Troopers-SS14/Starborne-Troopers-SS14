@@ -22,8 +22,8 @@ namespace Content.Server._ST14.ZLevels.Layers;
 /// the depth of each file. Loading reads the list, loads every map and links them into a new network at the same
 /// depths. The z-components are not saved (they belong to the network), the list rebuilds them.
 /// <code>
-/// /folder/network.txt   lines of "depth file", e.g. "-2 z-2.yml"
-/// /folder/z-2.yml ... /folder/z2.yml
+/// /folder/network.txt   lines of "depth file", e.g. "-1 z-1.yml"
+/// /folder/z-1.yml ... /folder/z2.yml
 /// </code>
 /// </summary>
 public sealed partial class ST14ZNetworkSaveSystem : EntitySystem
@@ -94,10 +94,12 @@ public sealed partial class ST14ZNetworkSaveSystem : EntitySystem
     /// Loads a network saved by <see cref="TrySaveNetwork"/> and links its levels at their depths. On failure every
     /// map loaded so far is deleted again
     /// </summary>
+    /// <param name="depths">The levels wanted, null for all: a save may hold levels that are gone from its set</param>
     public bool TryLoadNetwork(
         ResPath folder,
         [NotNullWhen(true)] out Dictionary<int, Entity<MapComponent>>? levels,
-        DeserializationOptions? options = null)
+        DeserializationOptions? options = null,
+        IReadOnlySet<int>? depths = null)
     {
         levels = null;
         if (!_resources.UserData.TryReadAllText(folder / ManifestName, out var text))
@@ -116,6 +118,9 @@ public sealed partial class ST14ZNetworkSaveSystem : EntitySystem
                 Log.Error($"Bad line in {folder / ManifestName}: {line}");
                 continue;
             }
+
+            if (depths != null && !depths.Contains(depth))
+                continue;
 
             if (!_mapLoader.TryLoadMap(folder / parts[1], out var map, out _, options))
             {

@@ -239,16 +239,14 @@
         collection: ST14BugTigerRunGore
 
 # Collision sizes for bugs bigger than one tile, simple shapes round the body (not the tips of the legs).
-# A bug wider than a trench does not drop into it (ST14SharedZLevelsSystem.FitsThrough): only the larva falls into a
-# trench one tile wide, the others into a dug-out.
+# A bug wider than a hole does not drop into it (ST14SharedZLevelsSystem.FitsThrough): only the larva falls into one a
+# tile wide, the others into a wider pit.
 # Medium: the 64 px warrior and tiger, a square 1.2 x 1.2 tiles round the body and the inner legs. A square, so it is
-# wider than a trench whichever way the bug faces (the body turns with it).
+# wider than a tile whichever way the bug faces (the body turns with it).
 - type: entity
   abstract: true
   id: ST14MobBugSizeMedium
   components:
-  # worth the heavy gun of a bunker garrison
-  - type: ST14BigBug
   - type: Fixtures
     fixtures:
       fix1:
@@ -265,7 +263,6 @@
   abstract: true
   id: ST14MobBugSizeLarge
   components:
-  - type: ST14BigBug
   # Large: the 96 px brain bug and queen, a dome 1.7 x 1.45 tiles: wide at the base, narrowing to the top
   - type: Fixtures
     fixtures:

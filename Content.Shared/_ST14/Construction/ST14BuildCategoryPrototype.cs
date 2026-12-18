@@ -3,7 +3,7 @@ using Robust.Shared.Prototypes;
 namespace Content.Shared._ST14.Construction;
 
 /// <summary>
-/// A tab of the engineer's build menu: walls, bunkers, trenches, power and so on. Buildables name theirs with
+/// A tab of the engineer's build menu: walls, power and so on. Buildables name theirs with
 /// <see cref="ST14EngineerBuildablePrototype.Category"/>; the tabs go in <see cref="Order"/>.
 /// </summary>
 [Prototype("st14BuildCategory")]

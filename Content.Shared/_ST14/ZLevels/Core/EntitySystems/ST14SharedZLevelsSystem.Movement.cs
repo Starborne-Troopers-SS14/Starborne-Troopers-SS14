@@ -196,18 +196,6 @@ public abstract partial class ST14SharedZLevelsSystem
         _groundCacheEpoch++;
     }
 
-    /// <summary>
-    /// ST14: world tiles of a level that are walkable ground although the level has no tile there (bunker roofs:
-    /// whoever climbs onto one walks on it and does not fall through). Set by the roof system.
-    /// </summary>
-    private readonly HashSet<(EntityUid Map, Vector2i Tile)> _solidSpots = new();
-
-    public void SetSolidSpot(EntityUid map, Vector2i worldTile, bool solid)
-    {
-        if (solid ? _solidSpots.Add((map, worldTile)) : _solidSpots.Remove((map, worldTile)))
-            _groundCacheEpoch++;
-    }
-
     [Dependency] private EntityQuery<Robust.Shared.Physics.FixturesComponent> _fixturesQuery = default!;
 
     /// <summary>
@@ -217,7 +205,7 @@ public abstract partial class ST14SharedZLevelsSystem
 
     /// <summary>
     /// ST14: whether the body fits through the opening it stands over on <paramref name="level"/>: every tile its solid
-    /// outline covers there is open (no floor, no roof). A body wider than a trench does not drop into it, nor can it be
+    /// outline covers there is open (no floor). A body wider than the hole does not drop into it, nor can it be
     /// let down there: it stays on the edge.
     /// </summary>
     public bool FitsThrough(EntityUid uid, EntityUid level, Vector2 worldPos)
@@ -250,9 +238,6 @@ public abstract partial class ST14SharedZLevelsSystem
         {
             for (var y = (int) MathF.Floor(body.Bottom); y <= (int) MathF.Floor(body.Top); y++)
             {
-                if (_solidSpots.Contains((level, new Vector2i(x, y))))
-                    return false;
-
                 var point = new Vector2(x + 0.5f, y + 0.5f);
                 if (_map.TryFindGridAt(level, point, out var gridUid, out var grid) &&
                     _map.TryGetTileRef(gridUid, grid, _map.WorldToTile(gridUid, grid, point), out var tileRef) &&
@@ -372,7 +357,7 @@ public abstract partial class ST14SharedZLevelsSystem
         {
             if (floor != 0) //Select map below
             {
-                // ST14: only what fits through the opening falls into it: a body wider than a trench stays on its edge
+                // ST14: only what fits through the opening falls into it: a body wider than the hole stays on its edge
                 if (!FitsThrough(target.Owner, checkingMap.Owner, worldPos))
                 {
                     dynamic = true;
@@ -383,15 +368,6 @@ public abstract partial class ST14SharedZLevelsSystem
                     return -(floor - 1) - 0.1f; //So we still chasming down, but visually walking on same level
 
                 checkingMap = tempCheckingMap;
-            }
-
-            // ST14: a roof is ground to walk on. On this level it is the floor (a bunker roof up on +1); on the level
-            // below it sticks up out of the ground (a dug-out roof), so whoever climbed onto it stands a level higher,
-            // as on a wall top
-            if (_solidSpots.Count > 0 &&
-                _solidSpots.Contains((checkingMap.Owner, new Vector2i((int) MathF.Floor(worldPos.X), (int) MathF.Floor(worldPos.Y)))))
-            {
-                return floor == 0 ? 0 : -floor + 1;
             }
 
             //Find whichever grid (structure or planet) provides the floor here.

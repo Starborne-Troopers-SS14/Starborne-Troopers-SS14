@@ -4,6 +4,7 @@ using Content.Shared._ST14.Construction.EntitySystems;
 using Content.Shared.FixedPoint;
 using Robust.Shared.Audio.Systems;
 using Robust.Shared.Containers;
+using Robust.Shared.Prototypes;
 
 namespace Content.Server._ST14.Construction;
 
@@ -11,6 +12,8 @@ public sealed partial class ST14MultitoolSystem : SharedST14MultitoolSystem
 {
     [Dependency] private SharedAudioSystem _audio = default!;
     [Dependency] private SharedContainerSystem _container = default!;
+
+    private static readonly EntProtoId BlueprintId = "ST14Blueprint";
 
     private const float SettleInterval = 0.2f;
 
@@ -36,7 +39,7 @@ public sealed partial class ST14MultitoolSystem : SharedST14MultitoolSystem
         }
 
         var rotation = buildable.CanRotate ? ev.Direction.ToAngle() : Angle.Zero;
-        var uid = SpawnAttachedTo(buildable.Blueprint, spot, rotation: rotation);
+        var uid = SpawnAttachedTo(BlueprintId, spot, rotation: rotation);
         var blueprint = Comp<ST14BlueprintComponent>(uid);
         blueprint.Buildable = buildable.ID;
         blueprint.LastUpdate = Timing.CurTime;
@@ -186,7 +189,7 @@ public sealed partial class ST14MultitoolSystem : SharedST14MultitoolSystem
             _container.EmptyContainer(container, true, xform.Coordinates);
         }
 
-        var uid = SpawnAttachedTo(buildable.Blueprint, xform.Coordinates, rotation: xform.LocalRotation);
+        var uid = SpawnAttachedTo(BlueprintId, xform.Coordinates, rotation: xform.LocalRotation);
         var comp = Comp<ST14BlueprintComponent>(uid);
         comp.Buildable = id;
         comp.Progress = 1f;

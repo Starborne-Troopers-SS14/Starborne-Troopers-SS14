@@ -62,8 +62,7 @@ public abstract partial class ST14SharedZLevelsRoofSystem : EntitySystem
         {
             var roovedAbove = currentRoof != null && Roof.IsRooved((ent, grid, currentRoof), change.GridIndices);
             var worldTile = ZLevel.GridTileToWorldTile(ent, grid, change.GridIndices);
-            // ST14: a bunker roof standing on the tile covers it whatever the tile is
-            _changed[worldTile] = roovedAbove || IsOpaque(change.NewTile) || TryGetRoofEntity(mapUid, worldTile, out _);
+            _changed[worldTile] = roovedAbove || IsOpaque(change.NewTile);
         }
 
         foreach (var mapBelow in ZLevel.GetAllMapsBelow((mapUid, zMap)))

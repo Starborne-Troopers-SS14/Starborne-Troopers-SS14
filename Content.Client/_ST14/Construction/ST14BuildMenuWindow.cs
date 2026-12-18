@@ -9,7 +9,7 @@ using Robust.Shared.Prototypes;
 namespace Content.Client._ST14.Construction;
 
 /// <summary>
-/// The engineer's build menu: a row of tabs (ST14: <see cref="ST14BuildCategoryPrototype"/>, walls, bunkers, trenches
+/// The engineer's build menu: a row of tabs (ST14: <see cref="ST14BuildCategoryPrototype"/>, walls, power
 /// and so on) over the buildables of the tab picked. The tab stays picked while the window is reopened.
 /// </summary>
 public sealed class ST14BuildMenuWindow : DefaultWindow

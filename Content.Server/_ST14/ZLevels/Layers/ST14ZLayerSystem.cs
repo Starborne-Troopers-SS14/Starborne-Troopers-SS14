@@ -73,6 +73,128 @@ public sealed partial class ST14ZLayerSystem : EntitySystem
         return levels;
     }
 
+    /// <summary>
+    /// The depths a sector with this set has, the main map included
+    /// </summary>
+    public HashSet<int> DepthsOf(ProtoId<ST14ZLayerSetPrototype> setId)
+    {
+        var depths = new HashSet<int> { 0 };
+        if (_prototype.TryIndex(setId, out var set))
+        {
+            foreach (var layer in set.Layers)
+            {
+                depths.Add(layer.Depth);
+            }
+        }
+
+        return depths;
+    }
+
+    /// <summary>
+    /// Closes every hole in the ground of the main map that has earth right under it: the trenches older saves hold,
+    /// which nobody could get out of any more. The ground comes back as the ground round it, and whatever lay down
+    /// there comes up onto it. Returns how many tiles were closed
+    /// </summary>
+    public int FillHoles(IReadOnlyDictionary<int, EntityUid> levels)
+    {
+        if (!levels.TryGetValue(0, out var main) || !levels.TryGetValue(-1, out var below) ||
+            !_zLevels.TryGetLayerGrid(main, out var ground) || !_zLevels.TryGetLayerGrid(below, out var earth))
+        {
+            return 0;
+        }
+
+        var holes = new HashSet<Vector2i>();
+        var tiles = _map.GetAllTilesEnumerator(earth.Value, earth.Value.Comp);
+        while (tiles.MoveNext(out var tile))
+        {
+            var world = _zLevels.GridTileToWorldTile(earth.Value, earth.Value.Comp, tile.Value.GridIndices);
+            if (GroundAt(ground.Value, world).IsEmpty)
+                holes.Add(world);
+        }
+
+        if (holes.Count == 0)
+            return 0;
+
+        // from the edges in: the middle of a wide pit has no ground next to it at first
+        var closed = new Dictionary<Vector2i, Tile>();
+        var closing = new List<(Vector2i World, Tile Tile)>();
+        while (closed.Count < holes.Count)
+        {
+            closing.Clear();
+            foreach (var world in holes)
+            {
+                if (!closed.ContainsKey(world) && GroundAround(ground.Value, world, closed) is { } tile)
+                    closing.Add((world, tile));
+            }
+
+            if (closing.Count == 0)
+                break;
+
+            foreach (var (world, tile) in closing)
+            {
+                closed[world] = tile;
+            }
+        }
+
+        // all at once: a tile set alone, touching the ground only by its corner, would split off as a grid of its own
+        var list = new List<(Vector2i, Tile)>(closed.Count);
+        foreach (var (world, tile) in closed)
+        {
+            list.Add((TileOf(ground.Value, world), tile));
+        }
+
+        _map.SetTiles(ground.Value, ground.Value.Comp, list);
+
+        var buried = new List<(EntityUid Uid, Vector2 Position)>();
+        var query = AllEntityQuery<TransformComponent>(); // paused maps too
+        while (query.MoveNext(out var uid, out var xform))
+        {
+            if (xform.ParentUid != earth.Value.Owner || xform.Anchored)
+                continue;
+
+            var position = _transform.GetWorldPosition(xform);
+            var world = new Vector2i((int) MathF.Floor(position.X), (int) MathF.Floor(position.Y));
+            if (closed.ContainsKey(world))
+                buried.Add((uid, position));
+        }
+
+        var mapId = Transform(main).MapID;
+        foreach (var (uid, position) in buried)
+        {
+            _transform.SetMapCoordinates(uid, new MapCoordinates(position, mapId));
+        }
+
+        return closed.Count;
+    }
+
+    private Vector2i TileOf(Entity<MapGridComponent> grid, Vector2i world)
+    {
+        return _map.WorldToTile(grid, grid.Comp, world + new Vector2(0.5f));
+    }
+
+    private Tile GroundAt(Entity<MapGridComponent> grid, Vector2i world)
+    {
+        return _map.TryGetTileRef(grid, grid.Comp, TileOf(grid, world), out var tile) ? tile.Tile : Tile.Empty;
+    }
+
+    private Tile? GroundAround(Entity<MapGridComponent> grid, Vector2i world, Dictionary<Vector2i, Tile> closed)
+    {
+        for (var x = -1; x <= 1; x++)
+        {
+            for (var y = -1; y <= 1; y++)
+            {
+                var side = world + new Vector2i(x, y);
+                if (!closed.TryGetValue(side, out var tile))
+                    tile = GroundAt(grid, side);
+
+                if (!tile.IsEmpty)
+                    return tile;
+            }
+        }
+
+        return null;
+    }
+
     private sealed class Footprint
     {
         /// <summary>World tiles of open ground on the main map</summary>

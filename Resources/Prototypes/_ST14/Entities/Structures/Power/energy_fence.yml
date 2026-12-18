@@ -392,7 +392,7 @@
   parent: BaseItem
   id: ST14EntrenchingTool
   name: entrenching tool
-  description: A folding field spade. Lays out and digs a trench or a dug-out (a dug-out is roofed as soon as it is dug), cuts steps into a trench and digs a small trench in the sand for a cable. Switch what it does in hand. Buried cables can only be seen with a T-ray scanner.
+  description: A folding field spade. Digs a small trench in the sand for a cable and fills it back in. Buried cables can only be seen with a T-ray scanner.
   components:
   - type: Sprite
     sprite: Objects/Tools/shovel.rsi
@@ -412,9 +412,6 @@
       ST14FloorDunes: ST14FloorDunesTrench
     digSound:
       collection: ST14TrenchDig
-  # ST14: trench segments, dug-outs and steps on the z-levels, switched with the cable trenches by using it in hand
-  - type: ST14TrenchDigger
-    digTime: 3
 
 # What the engineer builds with the multitool
 - type: ST14EngineerBuildable

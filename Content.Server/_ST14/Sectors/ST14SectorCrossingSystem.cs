@@ -1,12 +1,8 @@
-using System.Linq;
 using System.Numerics;
 using Content.Server._ST14.MainHub;
-using Content.Server._ST14.ZLevels.Fortifications;
 using Content.Shared._ST14.MainHub;
 using Content.Shared._ST14.Sectors;
 using Content.Shared._ST14.ZLevels.Core.EntitySystems;
-using Content.Shared._ST14.ZLevels.Fortifications;
-using Content.Shared.Hands.EntitySystems;
 using Content.Shared.Mobs.Components;
 using Content.Shared.Mobs.Systems;
 using Content.Shared.Movement.Pulling.Components;
@@ -28,8 +24,7 @@ namespace Content.Server._ST14.Sectors;
 /// neighbouring sector, on the same level, a step clear of the storm there. The neighbour has to be loaded this round,
 /// and the hive only goes as far as the front: the target, the sector the attacker gathers in, and the sectors of the
 /// Federation from which a sector of the hive can be attacked.
-/// Under the ground the other side must be dug out too: a trooper with an entrenching tool in hand starts digging it,
-/// otherwise the way is closed
+/// Under the ground the other side must be open too, otherwise the way is closed
 /// </summary>
 public sealed partial class ST14SectorCrossingSystem : EntitySystem
 {
@@ -40,7 +35,7 @@ public sealed partial class ST14SectorCrossingSystem : EntitySystem
     private const float SurfaceReach = ST14SectorTemplateCommand.StormDepth - 0.4f;
 
     /// <summary>
-    /// Below the ground there is no storm: a trench or a tunnel dug up to the line where it starts on the surface crosses
+    /// Below the ground there is no storm: a mob crosses at the line where it starts on the surface
     /// </summary>
     private const float UndergroundReach = ST14SectorTemplateCommand.StormDepth + 0.9f;
 
@@ -59,14 +54,12 @@ public sealed partial class ST14SectorCrossingSystem : EntitySystem
     [Dependency] private IGameTiming _timing = default!;
     [Dependency] private MobStateSystem _mobState = default!;
     [Dependency] private NpcFactionSystem _faction = default!;
-    [Dependency] private SharedHandsSystem _hands = default!;
     [Dependency] private SharedMapSystem _map = default!;
     [Dependency] private SharedPopupSystem _popup = default!;
     [Dependency] private SharedTransformSystem _transform = default!;
     [Dependency] private ST14GalaxyWarSystem _war = default!;
     [Dependency] private ST14SectorSystem _sectors = default!;
     [Dependency] private ST14SharedZLevelsSystem _zLevels = default!;
-    [Dependency] private ST14TrenchSystem _trenches = default!;
 
     private readonly Dictionary<EntityUid, TimeSpan> _crossed = new();
     private readonly Dictionary<EntityUid, TimeSpan> _lastPopup = new();
@@ -167,14 +160,6 @@ public sealed partial class ST14SectorCrossingSystem : EntitySystem
 
         if (FreeSpot(nextLevel, depth, arriveWorld, ST14SectorGeometry.EdgeNormal(back)) is not { } spot)
         {
-            // under the ground the other side has to be dug out first
-            if (depth == -1 && TryDigThrough(mob, nextLevel, arriveWorld))
-            {
-                _crossed[mob] = _timing.CurTime;
-                Tell(mob, "st14-sector-gate-digging");
-                return;
-            }
-
             Tell(mob, depth < 0 ? "st14-sector-gate-solid" : "st14-sector-gate-closed");
             return;
         }
@@ -312,25 +297,6 @@ public sealed partial class ST14SectorCrossingSystem : EntitySystem
         }
 
         return true;
-    }
-
-    /// <summary>
-    /// A trooper in a trench with an entrenching tool in hand digs on into the trench layer of the next sector
-    /// </summary>
-    private bool TryDigThrough(EntityUid mob, EntityUid level, Vector2 world)
-    {
-        if (_hands.GetActiveItem(mob) is not { } held || !TryComp<ST14TrenchDiggerComponent>(held, out var digger) ||
-            !_zLevels.TryMapUp(level, out var ground))
-        {
-            return false;
-        }
-
-        // already digging: the swing goes on by itself
-        if (TryComp<Content.Shared.DoAfter.DoAfterComponent>(mob, out var doAfters) && doAfters.DoAfters.Values.Any(d => !d.Completed && !d.Cancelled))
-            return true;
-
-        var tile = new Vector2i((int) MathF.Floor(world.X), (int) MathF.Floor(world.Y));
-        return _trenches.TryDigAcross((held, digger), mob, ground.Owner, tile);
     }
 
     private void Tell(EntityUid mob, string message)

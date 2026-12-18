@@ -9,9 +9,9 @@ layer ST14 builds) or a map with its ground as a separate grid on it (a sector's
 Client rendering stacks eyes/sprites with a fixed per-level screen offset to fake height.
 
 ## Planet sector layers (see README.md and docs/ST14-ZLevels-Layers.md)
-Every sector of the galaxy war gets five levels from `st14ZLayerSet` `ST14PlanetSector`
+Every sector of the galaxy war gets four levels from `st14ZLayerSet` `ST14PlanetSector`
 (`Resources/Prototypes/_ST14/ZLevels/Layers/layers.yml`, referenced by `st14SectorSettings.layers`):
--2 bug tunnels (FloorCave), -1 trenches (FloorDirt), 0 the sector map, +1 roofs (open air), +2 sky (open air).
+-1 earth (FloorDirt), 0 the sector map, +1 roofs (open air), +2 sky (open air).
 Filled levels are tiles only plus an `ST14ZLayerEdge` rock on the inner ring of the sandstorm.
 - Server `ST14ZLayerSystem.EnsureLayers(mainMap, set, existing)` builds the missing levels and links the network.
 - Server `ST14ZNetworkSaveSystem` saves/loads a whole network: one folder, `z{depth}.yml` per level + `network.txt`.

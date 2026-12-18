@@ -1163,3 +1163,41 @@ CEZLevelsLadderRoofGreenCornerInner: ST14ZLevelsLadderRoofGreenCornerInner
 CEZLevelsLadderRoofRed: ST14ZLevelsLadderRoofRed
 CEZLevelsLadderRoofRedCorner: ST14ZLevelsLadderRoofRedCorner
 CEZLevelsLadderRoofRedCornerInner: ST14ZLevelsLadderRoofRedCornerInner
+
+# 2026-12-15 ST14: bunkers removed, old sector saves may hold them
+ST14BunkerWall: null
+ST14BunkerSlit: null
+ST14BunkerRoofFrame: null
+ST14BunkerRoof: null
+ST14DugoutRoof: null
+ST14DugoutSeam: null
+ST14BunkerBase: null
+ST14BunkerBaseCrate: null
+ST14BunkerRifleGarrison: null
+ST14BunkerMachineGunGarrison: null
+ST14BunkerAntiLargeGarrison: null
+ST14BunkerObservation: null
+ST14BunkerRamp: null
+ST14BunkerRampOutside: null
+ST14BunkerRampInside: null
+ST14BunkerLadder: null
+ST14BunkerLadderTop: null
+ST14BunkerRifleGarrisonGun: null
+ST14BunkerMachineGunGarrisonGun: null
+ST14BunkerAntiLargeGarrisonGun: null
+ST14BunkerFiringSlit: null
+ST14SoldierSupplies: null
+ST14SoldierSupplies1: null
+
+# 2026-12-15 ST14: trenches, rot and maintenance removed, the pits are closed on load (ST14ZLayerSystem.FillHoles)
+ST14TrenchWall: null
+ST14TrenchSteps: null
+ST14TrenchBlueprint: null
+ST14TrenchBlueprintMarker: null
+ST14TrenchRim: null
+ST14TrenchBarbedWire: null
+ST14TrenchBarricade: null
+ST14BlueprintLoose: null
+ST14MaintenanceTunnel: null
+ST14MaintenanceSupplies: null
+ST14MaintenanceSupplies1: null
