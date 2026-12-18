@@ -1,0 +1,125 @@
+# Clothes of the pilot and of the psionic. Sprites by PatoGrone (see the meta.json of each RSI).
+
+# --- pilot ------------------------------------------------------------------------------------------------------------
+
+- type: entity
+  parent: ClothingUniformBase
+  id: ST14JumpsuitPilotUniform
+  name: Fleet flight suit
+  description: A dark one-piece flight suit of the Federation fleet pilot.
+  components:
+  - type: Sprite
+    sprite: _ST14/Clothing/Uniforms/Jumpsuit/pilotuniform.rsi
+  - type: Clothing
+    sprite: _ST14/Clothing/Uniforms/Jumpsuit/pilotuniform.rsi
+
+- type: entity
+  parent: ClothingHeadHelmetBase
+  id: ST14ClothingHeadHelmetPilot
+  name: flight helmet
+  description: A closed flight helmet of the fleet pilot with a gold-tinted visor that cuts the glare of a planet's sun.
+  components:
+  - type: Sprite
+    sprite: _ST14/Clothing/Head/Helmets/pilothelmet.rsi
+  - type: Clothing
+    sprite: _ST14/Clothing/Head/Helmets/pilothelmet.rsi
+  - type: Armor
+    modifiers:
+      coefficients:
+        Blunt: 0.9
+        Slash: 0.9
+        Piercing: 0.95
+  - type: HideLayerClothing
+    layers:
+      Hair: HEAD
+
+- type: entity
+  parent: ST14ClothingHeadHelmetPilot
+  id: ST14ClothingHeadHelmetPilotDark
+  name: flight helmet with a dark visor
+  description: A closed flight helmet of the fleet pilot with a dark visor for night flights.
+  components:
+  - type: Sprite
+    sprite: _ST14/Clothing/Head/Helmets/pilothelmet2.rsi
+  - type: Clothing
+    sprite: _ST14/Clothing/Head/Helmets/pilothelmet2.rsi
+
+- type: entity
+  parent: ClothingMaskBase
+  id: ST14ClothingMaskPilot
+  name: flight mask
+  description: An oxygen mask of the fleet pilot, worn under the flight helmet.
+  components:
+  - type: Sprite
+    sprite: _ST14/Clothing/Mask/pilotmask.rsi
+  - type: Clothing
+    sprite: _ST14/Clothing/Mask/pilotmask.rsi
+
+- type: entity
+  parent: ClothingOuterArmorBase
+  id: ST14ClothingOuterArmorAircrewVest
+  name: aircrew vest
+  description: A light vest of the fleet aircrew with pouches for a survival kit. Stops shrapnel from a cracked canopy, not a bug's claw.
+  components:
+  - type: Sprite
+    sprite: _ST14/Clothing/OuterClothing/Armor/aircrewvest.rsi
+  - type: Clothing
+    sprite: _ST14/Clothing/OuterClothing/Armor/aircrewvest.rsi
+  - type: Armor
+    modifiers:
+      coefficients:
+        Blunt: 0.8
+        Slash: 0.8
+        Piercing: 0.85
+        Heat: 0.85
+  - type: ExplosionResistance
+    damageCoefficient: 0.90
+
+# --- psionic ----------------------------------------------------------------------------------------------------------
+
+- type: entity
+  parent: ClothingUniformBase
+  id: ST14JumpsuitPsionicUniform
+  name: formal uniform
+  description: A dark formal uniform of an officer who rarely sees the front line.
+  components:
+  - type: Sprite
+    sprite: _ST14/Clothing/Uniforms/Jumpsuit/formaluniform.rsi
+  - type: Clothing
+    sprite: _ST14/Clothing/Uniforms/Jumpsuit/formaluniform.rsi
+
+- type: entity
+  parent: ClothingHeadHelmetBase
+  id: ST14ClothingHeadCapPsionic
+  name: officer's peaked cap
+  description: A dark peaked cap with a high crown and a short lacquered visor.
+  components:
+  - type: Sprite
+    sprite: _ST14/Clothing/Head/Helmets/psicap.rsi
+  - type: Clothing
+    sprite: _ST14/Clothing/Head/Helmets/psicap.rsi
+  - type: HideLayerClothing
+    layers:
+      Hair: HEAD
+
+- type: entity
+  parent: ClothingOuterStorageBase
+  id: ST14ClothingOuterCoatDuster
+  name: leather duster
+  description: A long black leather coat down to the boots. Keeps the dust and the rain off and does nothing against a bug.
+  components:
+  - type: Sprite
+    sprite: _ST14/Clothing/OuterClothing/Coats/duster.rsi
+  - type: Clothing
+    sprite: _ST14/Clothing/OuterClothing/Coats/duster.rsi
+
+- type: entity
+  parent: ClothingOuterStorageBase
+  id: ST14ClothingOuterCoatFormalJacket
+  name: formal jacket
+  description: A dark officer's jacket of the formal uniform with shoulder boards.
+  components:
+  - type: Sprite
+    sprite: _ST14/Clothing/OuterClothing/Coats/formaljacket.rsi
+  - type: Clothing
+    sprite: _ST14/Clothing/OuterClothing/Coats/formaljacket.rsi
