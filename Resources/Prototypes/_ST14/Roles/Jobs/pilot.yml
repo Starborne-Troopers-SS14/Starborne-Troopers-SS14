@@ -1,0 +1,57 @@
+# The pilot of the fleet. For now a crew member of the Federation side without flying: dropships are not in the game.
+# Spare dark-visor helmet in the backpack.
+
+- type: job
+  id: ST14Pilot
+  name: st14-job-name-pilot
+  description: st14-job-description-pilot
+  playTimeTracker: JobST14Pilot
+  startingGear: ST14PilotGear
+  icon: JobIconST14Pilot
+  supervisors: st14-job-supervisors-pilot
+  special:
+  - !type:AddComponentSpecial
+    components:
+    - type: ST14SquadRadio
+    - type: IntrinsicRadioReceiver
+    - type: ActiveRadio
+      channels:
+      - ST14Squad
+      - ST14Rodger
+
+- type: startingGear
+  id: ST14PilotGear
+  equipment:
+    jumpsuit: ST14JumpsuitPilotUniform
+    head: ST14ClothingHeadHelmetPilot
+    mask: ST14ClothingMaskPilot
+    outerClothing: ST14ClothingOuterArmorAircrewVest
+    gloves: ST14ClothingHandsGlovesFingerlessCombat
+    belt: ST14ClothingBeltStandard
+    shoes: ST14ClothingShoesCombatBoots
+    back: ST14ClothingBackpack
+    pocket1: ST14WeaponPistolPeacemaker
+    pocket2: ST14MagazinePeacemaker
+  storage:
+    back:
+    - ST14ClothingHeadHelmetPilotDark
+    - ST14MagazinePeacemaker
+
+- type: playTimeTracker
+  id: JobST14Pilot
+
+- type: jobIcon
+  parent: JobIcon
+  id: JobIconST14Pilot
+  icon:
+    sprite: /Textures/Interface/Misc/job_icons.rsi
+    state: TramDriver
+  jobName: st14-job-name-pilot
+
+- type: department
+  id: ST14Fleet
+  name: st14-department-fleet
+  description: st14-department-fleet-description
+  color: "#5B7FA3"
+  roles:
+  - ST14Pilot

@@ -1,0 +1,132 @@
+# The powers of the psionic (ST14PsionicSystem): a phantom trooper the bugs take for a real one, and the premonition
+# that glows at the edge of the screen when a bug rushes at the psionic from where it does not look.
+
+- type: entity
+  parent: BaseAction
+  id: ST14ActionPsiPhantom
+  name: Phantom trooper
+  description: Call up your double at a place you see, up to 12 tiles away. To the bugs it is a trooper like any other, your own see it shimmer. Three blows break it, otherwise it lasts 20 seconds. Bullets go through it.
+  components:
+  - type: Action
+    itemIconStyle: BigAction
+    useDelay: 40
+  - type: Sprite
+    layers:
+    - texture: Interface/Actions/manifest.png
+  - type: TargetAction
+    range: 0
+    checkCanAccess: false
+  - type: WorldTargetAction
+    event: !type:ST14PsiPhantomActionEvent
+
+- type: entity
+  id: ST14PsiPhantom
+  name: phantom trooper
+  description: A trooper that shimmers and shows the wall through itself. The bugs see no difference.
+  categories: [ HideSpawnMenu ]
+  save: false
+  components:
+  - type: Transform
+  - type: Sprite
+    drawdepth: Mobs
+    noRot: true
+    # the plain look, until the psionic it copies is in view
+    layers:
+    - sprite: Mobs/Species/Human/parts.rsi
+      state: torso_m
+      color: "#E0AC8C"
+    - sprite: Mobs/Species/Human/parts.rsi
+      state: head_m
+      color: "#E0AC8C"
+    - sprite: Mobs/Species/Human/parts.rsi
+      state: l_arm
+      color: "#E0AC8C"
+    - sprite: Mobs/Species/Human/parts.rsi
+      state: r_arm
+      color: "#E0AC8C"
+    - sprite: Mobs/Species/Human/parts.rsi
+      state: l_leg
+      color: "#E0AC8C"
+    - sprite: Mobs/Species/Human/parts.rsi
+      state: r_leg
+      color: "#E0AC8C"
+    - sprite: _ST14/Clothing/Uniforms/Jumpsuit/formaluniform.rsi
+      state: equipped-INNERCLOTHING
+    - sprite: _ST14/Clothing/Shoes/Boots/combatboots.rsi
+      state: equipped-FEET
+    - sprite: _ST14/Clothing/OuterClothing/Coats/duster.rsi
+      state: equipped-OUTERCLOTHING
+    - sprite: _ST14/Clothing/Head/Helmets/psicap.rsi
+      state: equipped-HELMET
+  - type: Clickable
+  - type: InteractionOutline
+  # claws find it, bullets and bodies pass through
+  - type: Physics
+    bodyType: Static
+    canCollide: true
+  - type: Fixtures
+    fixtures:
+      fix1:
+        shape:
+          !type:PhysShapeCircle
+          radius: 0.35
+        hard: false
+        layer: [ MobLayer ]
+  - type: Damageable
+  - type: Injurable
+    damageContainer: Biological
+  - type: ST14PsiPhantom
+    breakEffect: ST14EffectPsiFade
+    breakSound:
+      path: /Audio/Effects/teleport_departure.ogg
+      params:
+        volume: -6
+
+- type: entity
+  id: ST14EffectPsiFade
+  categories: [ HideSpawnMenu ]
+  save: false
+  components:
+  - type: PointLight
+    radius: 3
+    energy: 2
+    color: "#9C7BFF"
+  - type: TimedDespawn
+    lifetime: 0.6
+
+# a bug that is not there, seen only by an overloaded psionic (made on its own client)
+- type: entity
+  id: ST14PsiVisionBug
+  categories: [ HideSpawnMenu ]
+  save: false
+  components:
+  - type: Sprite
+    sprite: _ST14/Mobs/Bugs/warrior.rsi
+    drawdepth: Mobs
+    noRot: true
+    layers:
+    - state: alive
+
+# the shadow: the psionic's own double gone dark, seen only by it (made on its own client, it wears the psionic's look)
+- type: entity
+  id: ST14PsiShadow
+  categories: [ HideSpawnMenu ]
+  save: false
+  components:
+  - type: Sprite
+    drawdepth: Mobs
+    noRot: true
+    color: "#100C18"
+    layers:
+    - sprite: Mobs/Species/Human/parts.rsi
+      state: torso_m
+    - sprite: Mobs/Species/Human/parts.rsi
+      state: head_m
+    - sprite: Mobs/Species/Human/parts.rsi
+      state: l_arm
+    - sprite: Mobs/Species/Human/parts.rsi
+      state: r_arm
+    - sprite: Mobs/Species/Human/parts.rsi
+      state: l_leg
+    - sprite: Mobs/Species/Human/parts.rsi
+      state: r_leg

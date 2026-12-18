@@ -1,0 +1,77 @@
+# The psionic of the Federation side: calls up a phantom trooper for the hive and feels the bugs coming (_ST14/Psionic).
+# Spare formal jacket in the backpack.
+
+- type: job
+  id: ST14Psionic
+  name: st14-job-name-psionic
+  description: st14-job-description-psionic
+  playTimeTracker: JobST14Psionic
+  startingGear: ST14PsionicGear
+  icon: JobIconST14Psionic
+  supervisors: st14-job-supervisors-psionic
+  special:
+  - !type:AddComponentSpecial
+    components:
+    - type: ST14SquadRadio
+    - type: IntrinsicRadioReceiver
+    - type: ActiveRadio
+      channels:
+      - ST14Squad
+      - ST14Rodger
+  - !type:AddComponentSpecial
+    components:
+    - type: ST14Psionic
+      phantomSound:
+        path: /Audio/Effects/stealthoff.ogg
+        params:
+          volume: -4
+      premonitionSound:
+        path: /Audio/Effects/guardian_warn.ogg
+        params:
+          volume: -6
+      whisperSound:
+        path: /Audio/Effects/inneranomaly.ogg
+        params:
+          volume: -8
+      shadowNearSound:
+        path: /Audio/_ST14/Medicine/heartbeat.wav
+        params:
+          volume: 2
+      shadowCatchSound:
+        path: /Audio/_ST14/Mobs/Bugs/brain_suck_start.wav
+
+- type: startingGear
+  id: ST14PsionicGear
+  equipment:
+    jumpsuit: ST14JumpsuitPsionicUniform
+    head: ST14ClothingHeadCapPsionic
+    outerClothing: ST14ClothingOuterCoatDuster
+    gloves: ST14ClothingHandsGlovesCombat
+    belt: ST14ClothingBeltStandard
+    shoes: ST14ClothingShoesCombatBoots
+    back: ST14ClothingBackpack
+    pocket1: ST14WeaponPistolPeacemaker
+    pocket2: ST14MagazinePeacemaker
+  storage:
+    back:
+    - ST14ClothingOuterCoatFormalJacket
+    - ST14MagazinePeacemaker
+
+- type: playTimeTracker
+  id: JobST14Psionic
+
+- type: jobIcon
+  parent: JobIcon
+  id: JobIconST14Psionic
+  icon:
+    sprite: /Textures/Interface/Misc/job_icons.rsi
+    state: Psychologist
+  jobName: st14-job-name-psionic
+
+- type: department
+  id: ST14PsiCorps
+  name: st14-department-psi-corps
+  description: st14-department-psi-corps-description
+  color: "#7A5BA3"
+  roles:
+  - ST14Psionic
