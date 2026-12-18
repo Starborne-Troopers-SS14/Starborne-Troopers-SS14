@@ -7,7 +7,6 @@ using Content.Shared.Hands.EntitySystems;
 using Content.Shared.Interaction;
 using Content.Shared.Mobs.Systems;
 using Content.Shared.Popups;
-using Content.Shared.Stacks;
 using Content.Shared.Standing;
 using Content.Shared.Verbs;
 using Robust.Server.Audio;
@@ -38,7 +37,6 @@ public sealed partial class ST14TreatmentSystem : EntitySystem
     [Dependency] private SharedDoAfterSystem _doAfter = default!;
     [Dependency] private SharedHandsSystem _hands = default!;
     [Dependency] private SharedPopupSystem _popup = default!;
-    [Dependency] private SharedStackSystem _stack = default!;
     [Dependency] private StandingStateSystem _standing = default!;
     [Dependency] private ST14WoundSystem _wounds = default!;
 
@@ -169,10 +167,8 @@ public sealed partial class ST14TreatmentSystem : EntitySystem
         if (ent.Comp.Uses > 0 || ent.Comp.KeepEmpty)
             return;
 
-        if (TryComp<StackComponent>(ent, out var stack))
-            _stack.ReduceCount((ent.Owner, stack), 1);
-        else
-            QueueDel(ent);
+        // a dressing, gauze, splint or tube is spent whole, even one an old save still keeps in a stack
+        QueueDel(ent);
     }
 
     private void OnGetVerbs(Entity<ST14WoundsComponent> ent, ref GetVerbsEvent<Verb> args)

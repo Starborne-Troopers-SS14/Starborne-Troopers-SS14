@@ -177,9 +177,6 @@ st14-job-description-medic = The field medic of the Mobile Infantry: tourniquets
 st14-job-supervisors-medic = the commander
 st14-department-medical = Medical Corps
 st14-department-medical-description = The medics of the Mobile Infantry.
-st14-stack-bandage = field dressing
-st14-stack-hemostatic = hemostatic gauze
-st14-stack-splint = splint
 
 ## New drugs
 reagent-name-st14-atropine = atropine
@@ -274,7 +271,6 @@ st14-scan-wound-dirty = dirty
 st14-scan-wound-healing = healing { $percent }%
 st14-treat-disinfect = Apply antiseptic
 st14-treat-done-disinfect = Cleaned: { $zone }.
-st14-stack-antiseptic = antiseptic
 
 ## Own adrenaline and hemostatic instead of the station drugs, the blood bag
 
