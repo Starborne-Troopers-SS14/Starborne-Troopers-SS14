@@ -28,10 +28,13 @@
     belt: ST14ClothingBeltEngineer
     shoes: ST14ClothingShoesCombatBoots
     back: ST14ClothingBackpackEngineer
+    pocket1: ST14WeaponEngineerPistol
+    pocket2: ST14MagazinePeacemaker
   inhand:
   - ST14EngineerMultitool
   storage:
     back:
+    - ST14MagazinePeacemaker
     - ST14EnergyBlock
     - ST14FieldKit
     - ST14EntrenchingTool

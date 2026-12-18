@@ -9,6 +9,12 @@ public sealed partial class ST14ZProjectileComponent : Component
     [DataField, AutoNetworkedField]
     public EntityUid? Target;
 
+    /// <summary>
+    /// The wall on the level of the target that stops the bullet before it gets there
+    /// </summary>
+    [DataField, AutoNetworkedField]
+    public EntityUid? Wall;
+
     [DataField, AutoNetworkedField]
     public Vector2 Origin;
 

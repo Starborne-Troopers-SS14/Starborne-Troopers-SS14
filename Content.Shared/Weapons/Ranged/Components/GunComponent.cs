@@ -1,6 +1,7 @@
 using System.Numerics;
 using Content.Shared.Weapons.Ranged.Events;
 using Content.Shared.Weapons.Ranged.Systems;
+using Robust.Shared.Timing; // ST14
 using Robust.Shared.Audio;
 using Robust.Shared.GameStates;
 using Robust.Shared.Map;
@@ -143,6 +144,11 @@ public sealed partial class GunComponent : Component
     /// </summary>
     [ViewVariables]
     public EntityUid? Target = null;
+
+    /// <summary>
+    /// ST14: the state of the world the player who fires saw, null for those who shoot without a client
+    /// </summary>
+    public GameTick? SeenTick;
 
     /// <summary>
     ///     The base value for how many shots to fire per burst.

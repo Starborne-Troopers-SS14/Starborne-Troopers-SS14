@@ -14,7 +14,7 @@ public sealed partial class ST14ZProjectileCollisionSystem : EntitySystem
 
     private void OnPreventCollide(Entity<ST14ZProjectileComponent> ent, ref PreventCollideEvent args)
     {
-        if (ent.Comp.Target is { } target && args.OtherEntity != target)
+        if (ent.Comp.Target is { } target && args.OtherEntity != target && args.OtherEntity != ent.Comp.Wall)
             args.Cancelled = true;
     }
 

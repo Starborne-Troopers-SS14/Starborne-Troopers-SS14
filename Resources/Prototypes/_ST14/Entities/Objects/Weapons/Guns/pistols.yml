@@ -17,6 +17,34 @@
     fireRate: 5
     availableModes:
     - SemiAuto
+    soundGunshot:
+      collection: ST14PeacemakerFire
+      params:
+        variation: 0.04
+        maxDistance: 25
+        referenceDistance: 3
+        rolloffFactor: 0.6
+  - type: ChamberMagazineAmmoProvider
+    soundRack:
+      path: /Audio/_ST14/SoundCollections/Weapons/Pistols/Peacemaker/A_Peacemaker_slide_01.ogg
+  - type: ItemSlots
+    slots:
+      gun_magazine:
+        name: Magazine
+        startingItem: ST14MagazinePeacemaker
+        insertSound: /Audio/_ST14/SoundCollections/Weapons/Pistols/Peacemaker/A_Peacemaker_magin_01.ogg
+        ejectSound: /Audio/_ST14/SoundCollections/Weapons/Pistols/Peacemaker/A_Peacemaker_magout_01.ogg
+        priority: 2
+        whitelist:
+          tags:
+          - ST14MagazinePeacemaker
+        whitelistFailPopup: gun-magazine-whitelist-fail
+      gun_chamber:
+        name: Chamber
+        priority: 1
+        whitelist:
+          tags:
+          - CartridgePistol
   - type: StealTarget
     stealGroup: OfficerHandgun
 
@@ -49,6 +77,9 @@
       collection: ST14PeacemakerFire
       params:
         variation: 0.04
+        maxDistance: 25
+        referenceDistance: 3
+        rolloffFactor: 0.6
   - type: ChamberMagazineAmmoProvider
     soundRack:
       path: /Audio/_ST14/SoundCollections/Weapons/Pistols/Peacemaker/A_Peacemaker_slide_01.ogg
@@ -109,6 +140,9 @@
       collection: ST14EmancipatorFire
       params:
         variation: 0.04
+        maxDistance: 25
+        referenceDistance: 3
+        rolloffFactor: 0.6
   - type: ItemSlots
     slots:
       gun_magazine:
