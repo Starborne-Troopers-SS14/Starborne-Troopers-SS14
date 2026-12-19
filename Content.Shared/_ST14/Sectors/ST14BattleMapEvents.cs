@@ -10,12 +10,23 @@ namespace Content.Shared._ST14.Sectors;
 /// </summary>
 public static class ST14SectorGeometry
 {
-    public const int Size = 200;
+    /// <summary>
+    /// The side of the square of tiles of every sector map. The one setting of the sector size: the hexagon, the storm of
+    /// the template, the crossings, the battle map and the z-levels all follow it. Sector maps are drawn for one size,
+    /// so the maps in Resources/Maps/_ST14/Sectors must be remade when it changes (see docs/st14-mapping-guide.html)
+    /// </summary>
+    public const int Size = 350;
 
     /// <summary>
-    /// From the centre to the middle of an edge
+    /// Tiles left between a point of the hexagon and the edge of the square
     /// </summary>
-    public const float Apothem = 83f;
+    public const int CornerMargin = 4;
+
+    /// <summary>
+    /// From the centre to the middle of an edge, whole tiles: the largest hexagon with its points up that fits in the
+    /// square with the margin. 83 at 200, 148 at 350
+    /// </summary>
+    public const float Apothem = (int) ((Size / 2 - CornerMargin) * 0.8660254f);
 
     /// <summary>
     /// From the centre to a corner

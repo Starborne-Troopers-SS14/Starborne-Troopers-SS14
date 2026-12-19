@@ -114,6 +114,43 @@ public sealed class ST14SectorTest : GameTest
     }
 
     /// <summary>
+    /// Every sector map is drawn for the size of ST14SectorGeometry: its ground lies inside the square of the sector and
+    /// reaches out to the hexagon, so a map drawn for another size (an old 200x200 one) is caught here
+    /// </summary>
+    [Test]
+    public async Task SectorMapsFitTheSizeTest()
+    {
+        var server = Pair.Server;
+        var entMan = server.EntMan;
+
+        await server.WaitAssertion(() =>
+        {
+            var paths = server.ProtoMan.EnumeratePrototypes<ST14SectorTerrainPrototype>().SelectMany(t => t.Maps).Distinct().ToList();
+            Assert.That(paths, Is.Not.Empty, "No sector maps.");
+
+            foreach (var path in paths)
+            {
+                Assert.That(server.System<MapLoaderSystem>().TryLoadMap(path, out var map, out _), $"{path} does not load.");
+
+                var bounds = entMan.GetComponent<MapGridComponent>(SectorGrid(entMan, map!.Value)).LocalAABB;
+                const float size = ST14SectorGeometry.Size;
+                var across = 2 * ST14SectorGeometry.Apothem;
+                Assert.Multiple(() =>
+                {
+                    Assert.That(bounds.Left, Is.GreaterThanOrEqualTo(0f), $"{path} reaches past the left of the {size} tile square.");
+                    Assert.That(bounds.Bottom, Is.GreaterThanOrEqualTo(0f), $"{path} reaches past the bottom of the {size} tile square.");
+                    Assert.That(bounds.Right, Is.LessThanOrEqualTo(size), $"{path} reaches past the right of the {size} tile square.");
+                    Assert.That(bounds.Top, Is.LessThanOrEqualTo(size), $"{path} reaches past the top of the {size} tile square.");
+                    Assert.That(bounds.Width, Is.GreaterThanOrEqualTo(across - 2), $"{path} is narrower than the hexagon of a {size} tile sector: drawn for another size?");
+                    Assert.That(bounds.Height, Is.GreaterThanOrEqualTo(across), $"{path} is lower than the hexagon of a {size} tile sector: drawn for another size?");
+                });
+
+                entMan.DeleteEntity(map.Value);
+            }
+        });
+    }
+
+    /// <summary>
     /// A war over two rounds: the round loads the target, what stands on its map is saved when the round ends and comes
     /// back next round, the corpse does not, the next sector loads beside it, a passage leads there, and resetting the war wipes the saves
     /// </summary>
@@ -131,8 +168,8 @@ public sealed class ST14SectorTest : GameTest
 
         var planet = string.Empty;
         var first = -1;
-        var builtAt = new Vector2(100.5f, 100.5f);
-        var standsAt = new Vector2(90.5f, 95.5f);
+        var builtAt = ST14SectorGeometry.Center + new Vector2(0.5f, 0.5f);
+        var standsAt = ST14SectorGeometry.Center + new Vector2(-9.5f, -4.5f);
         await server.WaitAssertion(() =>
         {
             server.CfgMan.SetCVar(ST14CVars.SectorRounds, true);

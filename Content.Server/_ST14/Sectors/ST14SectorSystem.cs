@@ -365,6 +365,7 @@ public sealed partial class ST14SectorSystem : EntitySystem
         }
         else
         {
+            TurnSides(grids!);
             PlaceQueens(grids!);
         }
 
@@ -417,6 +418,49 @@ public sealed partial class ST14SectorSystem : EntitySystem
     {
         var kind = _prototype.EnumeratePrototypes<ST14SectorTerrainPrototype>().FirstOrDefault(t => t.Index == terrain && t.Maps.Count > 0);
         return kind == null ? null : _random.Pick(kind.Maps);
+    }
+
+    /// <summary>
+    /// A sector fresh from its map gets the landing zone and the hive on a random pair of opposite edges: the spawn
+    /// points and the queen places all turn round the middle by the same sixth of a turn, so where the enemy comes from
+    /// is not known before the round. What the mapper set between them (cover, resource points) stays where it is
+    /// </summary>
+    private void TurnSides(HashSet<Entity<MapGridComponent>> grids)
+    {
+        if (grids.Count == 0)
+            return;
+
+        var turns = _random.Next(6);
+        if (turns == 0)
+            return;
+
+        var grid = grids.MaxBy(g => g.Comp.LocalAABB.Size.LengthSquared());
+        var angle = MathF.PI / 3 * turns;
+        var (sin, cos) = MathF.SinCos(angle);
+        var markers = new List<EntityUid>();
+        var spawns = EntityQueryEnumerator<Content.Shared.Spawners.Components.SpawnPointComponent, TransformComponent>();
+        while (spawns.MoveNext(out var uid, out _, out var xform))
+        {
+            if (xform.ParentUid == grid.Owner)
+                markers.Add(uid);
+        }
+
+        var slots = EntityQueryEnumerator<ST14SectorQueenSlotComponent, TransformComponent>();
+        while (slots.MoveNext(out var uid, out _, out var xform))
+        {
+            if (xform.ParentUid == grid.Owner)
+                markers.Add(uid);
+        }
+
+        foreach (var uid in markers)
+        {
+            var offset = Transform(uid).LocalPosition - ST14SectorGeometry.Center;
+            var turned = ST14SectorGeometry.Center + new System.Numerics.Vector2(offset.X * cos - offset.Y * sin, offset.X * sin + offset.Y * cos);
+
+            // rock or a wall may stand where the point comes to: the nearest free tile then
+            if (_subsectors.FreeTile(grid, turned) is { } tile)
+                _transform.SetCoordinates(uid, new EntityCoordinates(grid, (System.Numerics.Vector2) tile + new System.Numerics.Vector2(0.5f)));
+        }
     }
 
     private void PlaceQueens(HashSet<Entity<MapGridComponent>> grids)
