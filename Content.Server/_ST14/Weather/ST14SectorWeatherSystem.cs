@@ -2,7 +2,7 @@ using System.Linq;
 using System.Numerics;
 using Content.Server._ST14.Sectors;
 using Content.Shared.Atmos.Components;
-using Content.Server.Atmos.EntitySystems;
+using Content.Shared.Atmos.EntitySystems;
 using Content.Server.Chat.Managers;
 using Content.Server.GameTicking;
 using Content.Shared._ST14.CCVar;
@@ -442,7 +442,7 @@ public sealed partial class ST14SectorWeatherSystem : EntitySystem
         foreach (var (uid, outside) in Mobs(map))
         {
             if (outside && TryComp<FlammableComponent>(uid, out var flammable) && flammable.OnFire)
-                _flammable.Extinguish(uid, flammable);
+                _flammable.TryExtinguish((uid, flammable));
         }
     }
 

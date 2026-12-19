@@ -25,7 +25,7 @@ public sealed partial class ST14MultitoolSystem : SharedST14MultitoolSystem
 {
     [Dependency] private IEyeManager _eye = default!;
     [Dependency] private IInputManager _inputManager = default!;
-    [Dependency] private IPlacementManager _placement = default!;
+    [Dependency] private PlacementSystem _placement = default!;
     [Dependency] private IPlayerManager _player = default!;
     [Dependency] private IStateManager _state = default!;
     [Dependency] private InputSystem _input = default!;
@@ -51,7 +51,7 @@ public sealed partial class ST14MultitoolSystem : SharedST14MultitoolSystem
             .BindBefore(ContentKeyFunctions.RotateObjectCounterclockwise, new PointerInputCmdHandler(OnRotateCounterclockwise, outsidePrediction: true),
                 typeof(RotatableSystem))
             .BindBefore(EngineKeyFunctions.EditorPlaceObject, new PointerInputCmdHandler(OnPlaceObject, outsidePrediction: true),
-                typeof(PlacementManager))
+                typeof(PlacementSystem))
             .Register<ST14MultitoolSystem>();
     }
 

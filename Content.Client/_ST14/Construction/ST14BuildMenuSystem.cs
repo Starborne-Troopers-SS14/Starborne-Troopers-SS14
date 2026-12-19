@@ -11,7 +11,7 @@ namespace Content.Client._ST14.Construction;
 public sealed partial class ST14BuildMenuSystem : EntitySystem
 {
     [Dependency] private IGameTiming _timing = default!;
-    [Dependency] private IPlacementManager _placement = default!;
+    [Dependency] private PlacementSystem _placement = default!;
     [Dependency] private ST14MultitoolSystem _multitool = default!;
 
     private static readonly TimeSpan RefreshDelay = TimeSpan.FromSeconds(0.25);

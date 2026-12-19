@@ -44,7 +44,8 @@ public sealed partial class ST14SupporterSystem : EntitySystem
         base.Initialize();
         _player.PlayerStatusChanged += OnPlayerStatusChanged;
         SubscribeNetworkEvent<ST14PerkChoicesEvent>(OnChoices);
-        SubscribeLocalEvent<GhostComponent, PlayerAttachedEvent>(OnGhostAttached);
+        // Broadcast: upstream NewPlayerSystem already holds the GhostComponent + PlayerAttachedEvent pair
+        SubscribeLocalEvent<PlayerAttachedEvent>(OnGhostAttached);
         SubscribeLocalEvent<PlayerSpawnCompleteEvent>(OnSpawnComplete);
         SubscribeLocalEvent<GunComponent, GotEquippedHandEvent>(OnGunPickedUp);
         SubscribeLocalEvent<GunComponent, GotEquippedEvent>(OnGunEquipped);
@@ -124,7 +125,7 @@ public sealed partial class ST14SupporterSystem : EntitySystem
 
     #region Ghost colour
 
-    private void OnGhostAttached(EntityUid uid, GhostComponent ghost, PlayerAttachedEvent args)
+    private void OnGhostAttached(PlayerAttachedEvent args)
     {
         ApplyGhostColor(args.Player);
     }

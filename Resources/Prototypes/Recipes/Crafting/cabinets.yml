@@ -1,0 +1,24 @@
+- type: construction
+  parent: BaseShelf
+  id: DefibrillatorCabinet
+  hide: true # ST14: vanilla medicine is not ours, field medicine lives in _ST14/Medicine
+  graph: DefibrillatorCabinetGraph
+  targetNode: done
+
+- type: construction
+  parent: BaseShelf
+  id: ExtinguisherCabinet
+  graph: ExtinguisherCabinetGraph
+  targetNode: done
+
+- type: construction
+  parent: BaseShelf
+  id: FireAxeCabinet
+  graph: FireAxeCabinetGraph
+  targetNode: done
+
+- type: construction
+  parent: BaseShelf
+  id: ShotGunCabinet
+  graph: ShotGunCabinetGraph
+  targetNode: done

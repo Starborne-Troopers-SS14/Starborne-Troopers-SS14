@@ -66,7 +66,6 @@ public sealed partial class DecalPlacementOverlay : Overlay
         var aabb = new Box2(localPos - half, localPos + half);
         var box = new Box2Rotated(aabb, rotation, localPos);
 
-        handle.DrawTextureRect(texture, box, color);
-        handle.SetTransform(Matrix3x2.Identity);
+        handle.DrawTextureRect(_sprite.Frame0(decal.Sprite), box, color);
     }
 }

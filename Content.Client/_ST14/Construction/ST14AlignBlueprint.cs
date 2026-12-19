@@ -21,7 +21,7 @@ public sealed partial class ST14AlignBlueprint : SnapgridCenter
     private TimeSpan _nextCheck;
     private bool _lastValid;
 
-    public ST14AlignBlueprint(PlacementManager pMan) : base(pMan)
+    public ST14AlignBlueprint(PlacementSystem pMan) : base(pMan)
     {
         IoCManager.InjectDependencies(this);
         _multitool = _entMan.System<ST14MultitoolSystem>();

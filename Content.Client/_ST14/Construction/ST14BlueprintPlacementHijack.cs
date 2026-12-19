@@ -28,7 +28,7 @@ public sealed partial class ST14BlueprintPlacementHijack : PlacementHijack
         return true;
     }
 
-    public override void StartHijack(PlacementManager manager)
+    public override void StartHijack(PlacementSystem manager)
     {
         base.StartHijack(manager);
 

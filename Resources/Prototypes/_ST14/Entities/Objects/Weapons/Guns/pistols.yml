@@ -46,7 +46,8 @@
           tags:
           - CartridgePistol
   - type: StealTarget
-    stealGroup: OfficerHandgun
+    stealGroup:
+    - OfficerHandgun
 
 - type: entity
   name: Peacemaker

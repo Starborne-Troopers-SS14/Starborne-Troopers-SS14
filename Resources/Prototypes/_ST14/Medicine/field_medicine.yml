@@ -286,13 +286,15 @@
     maxItemSize: Small
     grid:
     - 0,0,4,1
-  - type: StorageFill
-    contents:
-    - id: ST14Tourniquet
-      amount: 2
-    - id: ST14Bandage
-    - id: ST14MorphinePen
-    - id: ST14TranexamicPen
+  - type: EntityTableContainerFill
+    containers:
+      storagebase: !type:AllSelector
+        children:
+        - id: ST14Tourniquet
+          amount: 2
+        - id: ST14Bandage
+        - id: ST14MorphinePen
+        - id: ST14TranexamicPen
 
 - type: entity
   parent: ST14ClothingBackpack
@@ -303,35 +305,37 @@
   - type: Storage
     grid:
     - 0,0,11,4
-  - type: StorageFill
-    contents:
-    - id: ST14MedScanner
-    - id: ST14SurgeryKit
-    - id: ST14Tourniquet
-      amount: 4
-    - id: ST14Bandage
-      amount: 2
-    - id: ST14HemostaticGauze
-      amount: 2
-    - id: ST14Splint
-    - id: ST14MorphinePen
-      amount: 3
-    - id: ST14AdrenalinePen
-      amount: 2
-    - id: ST14CombatStimPen
-      amount: 2
-    - id: ST14TranexamicPen
-      amount: 2
-    - id: ST14NaloxonePen
-      amount: 2
-    - id: ST14KetaminePen
-      amount: 2
-    - id: ST14BloodBag
-      amount: 2
-    - id: ST14SteelProsthesisArm
-    - id: ST14SteelProsthesisLeg
-    - id: ST14Antiseptic
-    - id: ST14MedicDrugCase
+  - type: EntityTableContainerFill
+    containers:
+      storagebase: !type:AllSelector
+        children:
+        - id: ST14MedScanner
+        - id: ST14SurgeryKit
+        - id: ST14Tourniquet
+          amount: 4
+        - id: ST14Bandage
+          amount: 2
+        - id: ST14HemostaticGauze
+          amount: 2
+        - id: ST14Splint
+        - id: ST14MorphinePen
+          amount: 3
+        - id: ST14AdrenalinePen
+          amount: 2
+        - id: ST14CombatStimPen
+          amount: 2
+        - id: ST14TranexamicPen
+          amount: 2
+        - id: ST14NaloxonePen
+          amount: 2
+        - id: ST14KetaminePen
+          amount: 2
+        - id: ST14BloodBag
+          amount: 2
+        - id: ST14SteelProsthesisArm
+        - id: ST14SteelProsthesisLeg
+        - id: ST14Antiseptic
+        - id: ST14MedicDrugCase
 
 - type: entity
   parent: ST14BaseAutoinjector
@@ -543,28 +547,30 @@
     maxItemSize: Tiny
     grid:
     - 0,0,6,2
-  - type: StorageFill
-    contents:
-    - id: ST14AtropinePen
-      amount: 2
-    - id: ST14AmiodaronePen
-      amount: 2
-    - id: ST14KetorolacPen
-      amount: 2
-    - id: ST14AntibioticPen
-      amount: 3
-    - id: ST14AntipyreticPen
-      amount: 2
-    - id: ST14OsteogenPen
-      amount: 2
-    - id: ST14RegenerolPen
-      amount: 2
-    - id: ST14AntivenomPen
-      amount: 2
-    - id: ST14ModafinilPen
-      amount: 2
-    - id: ST14PlasmaPen
-      amount: 2
+  - type: EntityTableContainerFill
+    containers:
+      storagebase: !type:AllSelector
+        children:
+        - id: ST14AtropinePen
+          amount: 2
+        - id: ST14AmiodaronePen
+          amount: 2
+        - id: ST14KetorolacPen
+          amount: 2
+        - id: ST14AntibioticPen
+          amount: 3
+        - id: ST14AntipyreticPen
+          amount: 2
+        - id: ST14OsteogenPen
+          amount: 2
+        - id: ST14RegenerolPen
+          amount: 2
+        - id: ST14AntivenomPen
+          amount: 2
+        - id: ST14ModafinilPen
+          amount: 2
+        - id: ST14PlasmaPen
+          amount: 2
 
 # A bag of blood for the vein, poured in four portions: each gives back a sixteenth of the blood, the empty bag stays
 - type: entity
