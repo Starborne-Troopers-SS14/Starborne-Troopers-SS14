@@ -33,7 +33,7 @@ public sealed partial class ST14ShotSystem : SharedST14ShotSystem
     /// <summary>
     /// Tiles a second. The hit is long decided, this is only what the eye catches
     /// </summary>
-    private const float BulletSpeed = 250f;
+    private const float BulletSpeed = 60f;
 
     private readonly FlyBySoundComponent _flyBy = new();
 
@@ -79,13 +79,13 @@ public sealed partial class ST14ShotSystem : SharedST14ShotSystem
         {
             var path = GetPath(gun, shooter, map, start, angle.ToVec(), aim, gun.Comp.Target, instant.Range);
             var length = Vector2.Distance(path.Start, path.End);
+            var impact = path.Hit != null ? projectile?.ImpactEffect : null;
             if (length > 0.01f)
             {
                 var muzzle = (path.End - path.Start) / length * MathF.Min(GetMuzzleDistance(gun), length);
-                DrawBullet(instant.Tracer, path with { Start = path.Start + muzzle });
+                DrawBullet(instant.Tracer, path with { Start = path.Start + muzzle }, impact);
             }
-
-            if (path.Hit != null && projectile?.ImpactEffect is { } impact)
+            else if (impact != null)
                 Spawn(impact, new EntityCoordinates(path.EndMap, path.End));
         }
     }
@@ -134,22 +134,25 @@ public sealed partial class ST14ShotSystem : SharedST14ShotSystem
     /// <summary>
     /// Between two levels each one shows its own half of the way, so the bullet is seen from both
     /// </summary>
-    private void DrawBullet(string bullet, ST14ShotPath path)
+    /// <param name="impact">Shown where the bullet lands, once it gets there</param>
+    private void DrawBullet(string bullet, ST14ShotPath path, string? impact = null)
     {
         if (path.StartMap == path.EndMap || !_zLevels.TryGetZLevelOffset(path.StartMap, path.EndMap, out var offset))
         {
-            Launch(bullet, path.StartMap, path.Start, path.End, path.StartHeight, path.EndHeight);
+            if (Launch(bullet, path.StartMap, path.Start, path.End, path.StartHeight, path.EndHeight, impact: impact) == 0f && impact != null)
+                Spawn(impact, new EntityCoordinates(path.EndMap, path.End));
             return;
         }
 
         var middle = (path.Start + path.End) / 2f;
         var height = (path.StartHeight + path.EndHeight + offset) / 2f;
         var flown = Launch(bullet, path.StartMap, path.Start, middle, path.StartHeight, height);
-        Launch(bullet, path.EndMap, middle, path.End, height - offset, path.EndHeight, flown);
+        if (Launch(bullet, path.EndMap, middle, path.End, height - offset, path.EndHeight, flown, impact) == 0f && impact != null)
+            Spawn(impact, new EntityCoordinates(path.EndMap, path.End));
     }
 
     /// <param name="delay">Tiles the bullet flies before it comes into sight here</param>
-    private float Launch(string bullet, EntityUid map, Vector2 start, Vector2 end, float startHeight, float endHeight, float delay = 0f)
+    private float Launch(string bullet, EntityUid map, Vector2 start, Vector2 end, float startHeight, float endHeight, float delay = 0f, string? impact = null)
     {
         // who stands higher is drawn higher up the screen
         var up = (-_eye.CurrentEye.Rotation).RotateVec(Vector2.UnitY) * ST14SharedZLevelsSystem.ZLevelOffset;
@@ -170,6 +173,8 @@ public sealed partial class ST14ShotSystem : SharedST14ShotSystem
         tracer.Start = Transform(uid).LocalPosition;
         tracer.Way = line;
         tracer.Flown = -delay;
+        tracer.Impact = impact;
+        tracer.ImpactAt = new EntityCoordinates(map, end - up * endHeight);
         return length;
     }
 
@@ -183,6 +188,9 @@ public sealed partial class ST14ShotSystem : SharedST14ShotSystem
             var length = tracer.Way.Length();
             if (tracer.Flown >= length)
             {
+                if (tracer.Impact != null)
+                    Spawn(tracer.Impact, tracer.ImpactAt);
+
                 QueueDel(uid);
                 continue;
             }
@@ -205,6 +213,8 @@ public sealed partial class ST14TracerComponent : Component
     public Vector2 Start;
     public Vector2 Way;
     public float Flown;
+    public string? Impact;
+    public EntityCoordinates ImpactAt;
 }
 
 /// <summary>
