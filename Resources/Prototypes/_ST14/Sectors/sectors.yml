@@ -1,5 +1,5 @@
-# Sector rounds of the galactic war: every hex sector of a war planet is a 200x200 map cut as a hexagon, with the sandstorm
-# along its edges, a passage on each of the six edges, the troopers landing on the left and the hive on the right.
+# Sector rounds of the galactic war: every hex sector of a war planet is a 350x350 map (ST14SectorGeometry.Size) cut as a hexagon, with the sandstorm
+# along its edges, a passage on each of the six edges, the troopers landing along the south-west edge and the hive along the north-east one.
 # st14_sector_template makes a blank one. See docs/st14-sector-war.md.
 
 - type: st14SectorSettings

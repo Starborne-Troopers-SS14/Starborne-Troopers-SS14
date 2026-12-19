@@ -15,8 +15,8 @@ namespace Content.Server._ST14.Sectors;
 /// <summary>
 /// Makes a blank sector map for mappers to start from: a hexagon of ground with its points up, the sandstorm along its
 /// edges all round (every stretch of an edge leads into the next sector, see ST14SectorCrossingSystem), the sandstorm
-/// sky where there is no floor, the landing zone of the troopers on the left, the hive's spawn points and queen places
-/// on the right. Saved into the server's data folder
+/// sky where there is no floor, the landing zone of the troopers along the south-west edge, the hive's spawn points and queen
+/// places along the north-east edge. Saved into the server's data folder
 /// </summary>
 [AdminCommand(AdminFlags.Mapping)]
 public sealed partial class ST14SectorTemplateCommand : IConsoleCommand
@@ -25,7 +25,7 @@ public sealed partial class ST14SectorTemplateCommand : IConsoleCommand
     public const int StormDepth = 4;
 
     /// <summary>
-    /// From the centre to the middle of an edge: a hexagon with its points up, 192 tiles from point to point
+    /// From the centre to the middle of an edge: a hexagon with its points up (see ST14SectorGeometry)
     /// </summary>
     public const float Apothem = ST14SectorGeometry.Apothem;
 
@@ -104,28 +104,47 @@ public sealed partial class ST14SectorTemplateCommand : IConsoleCommand
             Place(grid, Storm, tile.X, tile.Y);
         }
 
-        // troopers land on the left, in a column a little way off the storm
-        const int middle = Size / 2;
-        var left = (int) (middle - Apothem) + StormDepth;
+        // troopers land along the south-west edge, in a strip a little way off the storm
         for (var i = -5; i <= 5; i++)
         {
-            Place(grid, "ST14SpawnPointEngineer", left + 14, middle + i * 6);
-            Place(grid, "SpawnPointLatejoin", left + 11, middle + i * 6);
+            Place(grid, "ST14SpawnPointEngineer", AlongEdge(TrooperEdge, 14, i * SpawnSpacing));
+            Place(grid, "SpawnPointLatejoin", AlongEdge(TrooperEdge, 11, i * SpawnSpacing));
         }
 
-        // the hive comes from the right; the brain bug sits further back, the queens in the depth of the hive's half
-        var right = (int) (middle + Apothem) - StormDepth;
+        // the hive comes from the north-east edge, across the map from them; the brain bug sits further in, the queens
+        // in the depth of the hive's side
         for (var i = -5; i <= 5; i++)
         {
-            Place(grid, "ST14SpawnPointBug", right - 14, middle + i * 6);
+            Place(grid, "ST14SpawnPointBug", AlongEdge(HiveEdge, 14, i * SpawnSpacing));
         }
 
-        Place(grid, "ST14SpawnPointBrainBug", right - 18, middle);
-        Place(grid, "ST14SectorQueenSlot", right - 24, middle + 30);
-        Place(grid, "ST14SectorQueenSlot", right - 24, middle - 30);
-        Place(grid, "ST14SectorQueenSlot", right - 38, middle);
+        Place(grid, "ST14SpawnPointBrainBug", AlongEdge(HiveEdge, 18, 0));
+        Place(grid, "ST14SectorQueenSlot", AlongEdge(HiveEdge, 24, 30));
+        Place(grid, "ST14SectorQueenSlot", AlongEdge(HiveEdge, 24, -30));
+        Place(grid, "ST14SectorQueenSlot", AlongEdge(HiveEdge, 38, 0));
 
         return map;
+    }
+
+    /// <summary>
+    /// The edges of the two sides, counted counter-clockwise from the east: the troopers on the south-west, the hive
+    /// on the north-east
+    /// </summary>
+    public const int TrooperEdge = 4;
+    public const int HiveEdge = 1;
+
+    private const int SpawnSpacing = 12;
+
+    /// <summary>
+    /// The tile <paramref name="inset"/> tiles in from the storm of an edge, <paramref name="along"/> tiles from the
+    /// middle of that edge along it
+    /// </summary>
+    private static Vector2i AlongEdge(int edge, float inset, float along)
+    {
+        var normal = EdgeNormal(edge);
+        var tangent = new Vector2(-normal.Y, normal.X);
+        var at = new Vector2(Size / 2f) + normal * (Apothem - StormDepth - inset) + tangent * along;
+        return new Vector2i((int) MathF.Floor(at.X), (int) MathF.Floor(at.Y));
     }
 
     private static Vector2 EdgeNormal(int edge)
@@ -153,6 +172,11 @@ public sealed partial class ST14SectorTemplateCommand : IConsoleCommand
     /// Puts one thing on the template. The hive's spawn points only exist on a server that has the hive, without it
     /// they are left out
     /// </summary>
+    private void Place(EntityUid grid, string prototype, Vector2i tile)
+    {
+        Place(grid, prototype, tile.X, tile.Y);
+    }
+
     private void Place(EntityUid grid, string prototype, int x, int y)
     {
         if (!_prototype.HasIndex<EntityPrototype>(prototype))

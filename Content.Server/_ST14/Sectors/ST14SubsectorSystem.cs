@@ -27,9 +27,9 @@ public sealed partial class ST14SubsectorSystem : EntitySystem
     private const float HoldRange = 1.25f;
 
     /// <summary>
-    /// Tiles from the middle of the sector to the points put on a map made without any
+    /// Tiles from the middle of the sector to the points put on a map made without any: half way to the edge
     /// </summary>
-    private const float FallbackDistance = 42f;
+    private const float FallbackDistance = ST14SectorGeometry.Apothem / 2f;
 
     private const int FreeTileSearch = 12;
 
@@ -167,7 +167,7 @@ public sealed partial class ST14SubsectorSystem : EntitySystem
     /// <summary>
     /// The nearest tile to the point that has floor and nothing solid on it
     /// </summary>
-    private Vector2i? FreeTile(Entity<MapGridComponent> grid, Vector2 local)
+    public Vector2i? FreeTile(Entity<MapGridComponent> grid, Vector2 local)
     {
         var start = new Vector2i((int) MathF.Floor(local.X), (int) MathF.Floor(local.Y));
         for (var radius = 0; radius <= FreeTileSearch; radius++)
