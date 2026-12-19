@@ -212,7 +212,7 @@
     netsync: false
     castShadows: false
   - type: TimedDespawn
-    lifetime: 1
+    lifetime: 2
 
 - type: entity
   parent: ST14TracerBullet

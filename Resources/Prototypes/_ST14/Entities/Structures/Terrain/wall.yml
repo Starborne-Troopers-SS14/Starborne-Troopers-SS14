@@ -17,6 +17,7 @@
     sprite: _ST14/Structures/Terrain/wall.rsi
   - type: Physics
     bodyType: Static
+  - type: ST14AimThroughWall
   - type: Tag
     tags:
     - Structure

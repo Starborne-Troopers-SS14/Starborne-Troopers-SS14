@@ -24,6 +24,7 @@ public abstract partial class SharedST14ShotSystem : EntitySystem
     [Dependency] private ST14SharedZLevelsSystem _zLevels = default!;
     [Dependency] private SharedPhysicsSystem _physics = default!;
     [Dependency] protected SharedTransformSystem Xform = default!;
+    [Dependency] private EntityQuery<ST14AimThroughWallComponent> _aimThroughQuery = default!;
     [Dependency] private EntityQuery<MapComponent> _mapQuery = default!;
     [Dependency] private EntityQuery<MobStateComponent> _mobQuery = default!;
     [Dependency] private EntityQuery<PhysicsComponent> _physicsQuery = default!;
@@ -177,16 +178,25 @@ public abstract partial class SharedST14ShotSystem : EntitySystem
         if (!_mapQuery.TryComp(map, out var mapComp))
             return (null, 0f);
 
-        var ray = new CollisionRay(start, direction, BulletMask);
+        // a rock face lets the bullet by only on the way to the one aimed at, never past him
+        var aimedThrough = -1f;
+        if (target is { } aimed && _mobQuery.HasComp(aimed) && Transform(aimed) is { } aimedXform && aimedXform.MapUid == map)
+            aimedThrough = Vector2.Dot(GetSeenPosition(aimed, aimedXform, gun).Position - start, direction);
+
+        var ray = new CollisionRay(start, direction, BulletMask | (int) CollisionGroup.HighImpassable);
         foreach (var result in _physics.IntersectRayWithPredicate(mapComp.MapId,
                      ray,
                      range,
-                     uid => uid == shooter || uid == gun || _mobQuery.HasComp(uid) || IsCover(uid, target),
+                     uid => uid == shooter || uid == gun || _mobQuery.HasComp(uid) || IsCover(uid, target) ||
+                            !_aimThroughQuery.HasComp(uid) &&
+                            (!_physicsQuery.TryComp(uid, out var body) || (body.CollisionLayer & BulletMask) == 0),
                      false))
         {
+            if (result.Distance >= length || _aimThroughQuery.HasComp(result.HitEntity) && result.Distance < aimedThrough)
+                continue;
+
             hit = result.HitEntity;
             length = result.Distance;
-            break;
         }
 
         var mobs = EntityQueryEnumerator<MobStateComponent, PhysicsComponent, FixturesComponent, TransformComponent>();

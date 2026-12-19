@@ -18,6 +18,7 @@ using Robust.Shared.Log;
 using Robust.Shared.Map;
 using Robust.Shared.Map.Components;
 using Robust.Shared.Maths;
+using Robust.Shared.Physics.Systems;
 using Robust.Shared.Timing;
 
 namespace Content.IntegrationTests.Tests._ST14;
@@ -132,12 +133,13 @@ public sealed class ST14ShootingTest : GameTest
         return SEntMan.SpawnEntity(proto, new EntityCoordinates(map, new Vector2(x, 0.5f)));
     }
 
-    private void Fire(EntityUid gun, EntityUid shooter, EntityUid target, string ammo, GameTick? seen = null)
+    /// <param name="aimed">The cursor is on the target, not only on the floor where it stands</param>
+    private void Fire(EntityUid gun, EntityUid shooter, EntityUid target, string ammo, GameTick? seen = null, bool aimed = true)
     {
         var comp = SEntMan.GetComponent<GunComponent>(gun);
         var to = new EntityCoordinates(SEntMan.GetComponent<TransformComponent>(shooter).MapUid!.Value, new Vector2(SEntMan.GetComponent<TransformComponent>(target).LocalPosition.X, 0.5f));
 #pragma warning disable RA0002
-        comp.Target = target;
+        comp.Target = aimed ? target : null;
         comp.SeenTick = seen;
         comp.ShootCoordinates = to;
 #pragma warning restore RA0002
@@ -198,6 +200,39 @@ public sealed class ST14ShootingTest : GameTest
 
         await Server.WaitRunTicks(2);
         await Server.WaitAssertion(() => Assert.That(Damage(target) > 0f, Is.EqualTo(hits)));
+    }
+
+    /// <summary>
+    /// A rock face stops the bullet, unless the cursor was on the one behind it. Past him it stops the bullet again
+    /// </summary>
+    [TestCase(true, 4.5f, false, true)]
+    [TestCase(false, 4.5f, false, false)]
+    [TestCase(true, 10.5f, true, false)]
+    public async Task RockWallTest(bool aimed, float rock, bool missed, bool hits)
+    {
+        EntityUid target = default;
+        EntityUid behind = default;
+        await Server.WaitPost(() =>
+        {
+            MakeLevels();
+            var shooter = Spawn("ST14ShootingDummy", _lower, 0.5f);
+            target = Spawn("ST14ShootingDummy", _lower, 8.5f);
+            behind = Spawn("ST14ShootingDummy", _lower, 12.5f);
+            // the bullet went by him
+            if (missed)
+                SEntMan.System<SharedPhysicsSystem>().SetCanCollide(target, false);
+
+            Spawn("ST14WallRockTopVerticalLongL", _lower, rock);
+
+            Fire(Spawn("ST14ShootingTestGun", _lower, 0.5f), shooter, target, "ST14CartridgeMoritaCaseless", aimed: aimed);
+        });
+
+        await Server.WaitRunTicks(2);
+        await Server.WaitAssertion(() =>
+        {
+            Assert.That(Damage(target) > 0f, Is.EqualTo(hits));
+            Assert.That(Damage(behind), Is.Zero);
+        });
     }
 
     /// <summary>
