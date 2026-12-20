@@ -45,6 +45,11 @@ public sealed partial class ST14SectorCrossingSystem : EntitySystem
     private const float ArrivalMargin = 0.6f;
 
     private const float MinOutwardSpeed = 0.05f;
+
+    /// <summary>
+    /// How near to the inner line of the storm a mountain closes the crossing, in tiles
+    /// </summary>
+    public const float MountainReach = 4f;
     private const int FreeSearch = 3;
 
     private static readonly TimeSpan CheckEvery = TimeSpan.FromSeconds(0.2);
@@ -52,6 +57,7 @@ public sealed partial class ST14SectorCrossingSystem : EntitySystem
     private static readonly TimeSpan PopupDelay = TimeSpan.FromSeconds(3);
 
     [Dependency] private IGameTiming _timing = default!;
+    [Dependency] private EntityLookupSystem _lookup = default!;
     [Dependency] private MobStateSystem _mobState = default!;
     [Dependency] private NpcFactionSystem _faction = default!;
     [Dependency] private SharedMapSystem _map = default!;
@@ -153,6 +159,12 @@ public sealed partial class ST14SectorCrossingSystem : EntitySystem
             back = (edge + 3) % 6;
 
         var along = Vector2.Dot(offset, Tangent(edge));
+        if (MountainAt(here, edge, along) || MountainAt(there, back, -along))
+        {
+            Tell(mob, "st14-sector-gate-mountains");
+            return;
+        }
+
         var arrive = ST14SectorGeometry.Center
                      + ST14SectorGeometry.EdgeNormal(back) * (ST14SectorGeometry.Apothem - reach - ArrivalMargin)
                      - Tangent(back) * along;
@@ -197,6 +209,25 @@ public sealed partial class ST14SectorCrossingSystem : EntitySystem
 
         refusal = null;
         return next;
+    }
+
+    /// <summary>
+    /// Whether a mountain stands by an edge of a sector at a place along it, on the ground of the sector. A mountain closes
+    /// the crossing there on every level, so it cannot be dug under either
+    /// </summary>
+    public bool MountainAt(Entity<MapGridComponent> grid, int edge, float along)
+    {
+        var line = ST14SectorGeometry.Center
+                   + ST14SectorGeometry.EdgeNormal(edge) * (ST14SectorGeometry.Apothem - ST14SectorTemplateCommand.StormDepth)
+                   + Tangent(edge) * along;
+        var world = Vector2.Transform(line, _transform.GetWorldMatrix(grid.Owner));
+        var coords = new MapCoordinates(world, Transform(grid.Owner).MapID);
+        foreach (var _ in _lookup.GetEntitiesInRange<ST14MountainComponent>(coords, MountainReach, LookupFlags.Static))
+        {
+            return true;
+        }
+
+        return false;
     }
 
     /// <summary>

@@ -188,7 +188,46 @@ public sealed partial class ST14BattleMapSystem : EntitySystem
             }
         }
 
+        PaintMountains(map, blocks);
         return blocks;
+    }
+
+    /// <summary>
+    /// Marks the ground under every mountain on a map, by the hitboxes of its pieces: a piece stands on one tile and
+    /// covers several
+    /// </summary>
+    private void PaintMountains(EntityUid map, byte[] blocks)
+    {
+        const int size = ST14BattleMapTerrainEvent.Blocks;
+        const int block = ST14BattleMapTerrainEvent.BlockTiles;
+
+        var mountains = EntityQueryEnumerator<ST14MountainComponent, FixturesComponent, TransformComponent>();
+        while (mountains.MoveNext(out _, out _, out var fixtures, out var xform))
+        {
+            if (xform.MapUid != map || xform.GridUid is not { } grid || xform.ParentUid != grid)
+                continue;
+
+            var at = new Robust.Shared.Physics.Transform(xform.LocalPosition, xform.LocalRotation);
+            foreach (var fixture in fixtures.Fixtures.Values)
+            {
+                if (!fixture.Hard)
+                    continue;
+
+                var box = fixture.Shape.ComputeAABB(at, 0);
+                var fromX = Math.Max(0, (int) MathF.Floor(box.Left) / block);
+                var fromY = Math.Max(0, (int) MathF.Floor(box.Bottom) / block);
+                var toX = Math.Min(size - 1, (int) MathF.Floor(box.Right - 0.01f) / block);
+                var toY = Math.Min(size - 1, (int) MathF.Floor(box.Top - 0.01f) / block);
+                for (var y = fromY; y <= toY; y++)
+                {
+                    for (var x = fromX; x <= toX; x++)
+                    {
+                        if (blocks[y * size + x] != ST14BattleMapTerrainEvent.Empty)
+                            blocks[y * size + x] = ST14BattleMapTerrainEvent.Mountain;
+                    }
+                }
+            }
+        }
     }
 
     private void OnMarkAdd(ST14BattleMarkAddEvent ev, EntitySessionEventArgs args)

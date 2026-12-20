@@ -22,11 +22,18 @@ public sealed partial class ST14BattleMapClientSystem
     /// </summary>
     private const int ShadeReach = 5;
 
+    /// <summary>
+    /// Blocks from its foot over which a mountain rises to its full height
+    /// </summary>
+    private const int MountainRise = 8;
+
     private static readonly Vector3 SandDark = new(124, 98, 66);
     private static readonly Vector3 SandLight = new(162, 132, 92);
     private static readonly Vector3 RockDark = new(38, 31, 27);
     private static readonly Vector3 RockLight = new(66, 54, 44);
     private static readonly Vector3 Rim = new(214, 184, 128);
+    private static readonly Vector3 MountainFoot = new(104, 86, 66);
+    private static readonly Vector3 MountainPeak = new(206, 194, 172);
 
     private Texture? _hatch;
     private Texture? _vignette;
@@ -183,6 +190,43 @@ public sealed partial class ST14BattleMapClientSystem
             }
         }
 
+        // how far each block of a mountain is from its foot, its height on the map
+        var rise = new int[blocks * blocks];
+        for (var i = 0; i < rise.Length; i++)
+        {
+            rise[i] = data[i] == ST14BattleMapTerrainEvent.Mountain ? MountainRise : 0;
+        }
+
+        for (var by = 0; by < blocks; by++)
+        {
+            for (var bx = 0; bx < blocks; bx++)
+            {
+                if (rise[by * blocks + bx] == 0)
+                    queue.Enqueue((bx, by));
+            }
+        }
+
+        while (queue.TryDequeue(out var at))
+        {
+            var next = rise[at.Y * blocks + at.X] + 1;
+            foreach (var (dx, dy) in new[] { (1, 0), (-1, 0), (0, 1), (0, -1) })
+            {
+                var (nx, ny) = (at.X + dx, at.Y + dy);
+                if (nx < 0 || ny < 0 || nx >= blocks || ny >= blocks || rise[ny * blocks + nx] <= next)
+                    continue;
+
+                rise[ny * blocks + nx] = next;
+                queue.Enqueue((nx, ny));
+            }
+        }
+
+        float Height(Vector2 tile)
+        {
+            var bx = Math.Clamp((int) (tile.X / ST14BattleMapTerrainEvent.BlockTiles), 0, blocks - 1);
+            var by = Math.Clamp((int) (tile.Y / ST14BattleMapTerrainEvent.BlockTiles), 0, blocks - 1);
+            return rise[by * blocks + bx] / (float) MountainRise;
+        }
+
         var image = new Image<Rgba32>(size, size);
         for (var py = 0; py < size; py++)
         {
@@ -205,7 +249,25 @@ public sealed partial class ST14BattleMapClientSystem
                 var light = 1f + slope * 1.6f + (Hash(px, py, cell) - 0.5f) * 0.05f;
 
                 Vector3 color;
-                if (block == ST14BattleMapTerrainEvent.Obstacle)
+                if (block == ST14BattleMapTerrainEvent.Mountain)
+                {
+                    // a mountain like on a relief map: lighter as it rises, lit from the upper left, with lines of height
+                    var up = Height(tile) + (Relief(tile, cell) - 0.5f) * 0.25f;
+                    var face = Height(tile + new Vector2(-2f, 2f)) - Height(tile - new Vector2(-2f, 2f));
+                    color = Vector3.Lerp(MountainFoot, MountainPeak, Math.Clamp(up, 0f, 1f)) * (1f + face * 0.9f) * light;
+
+                    var band = up * 4f;
+                    if (MathF.Abs(band - MathF.Round(band)) < 0.06f)
+                        color *= 0.8f;
+
+                    var border = px % ArtScale == 0 && !Solid(bx - 1, by)
+                                 || px % ArtScale == ArtScale - 1 && !Solid(bx + 1, by)
+                                 || py % ArtScale == 0 && !Solid(bx, by - 1)
+                                 || py % ArtScale == ArtScale - 1 && !Solid(bx, by + 1);
+                    if (border)
+                        color = Vector3.Lerp(color, RockDark, 0.6f);
+                }
+                else if (block == ST14BattleMapTerrainEvent.Obstacle)
                 {
                     // the rock is hatched like on a field map, its border drawn in light brass
                     color = Vector3.Lerp(RockDark, RockLight, height) * light;
