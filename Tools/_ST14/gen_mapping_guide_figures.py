@@ -3,7 +3,7 @@
 Usage: py gen_mapping_guide_figures.py <repo root>
 
 - sector_template.png: Resources/Maps/_ST14/Sectors/template.yml as it is, tile by tile: the ground, the storm walls,
-  the spawn points and the queen places, with the hexagon of the old 200 tile sectors drawn over it for scale
+  the spawn points and the queen places
 - rock_wall_pieces.png: every piece of the rock wall (wall.rsi) with its entity id, sprites untouched
 - dunes_multitile.png: the big dunes floor and how it is cut into 4x4 tiles
 Writes into docs/st14-mapping-guide/. Size and hexagon follow ST14SectorGeometry: change SIZE here with it.
@@ -20,7 +20,6 @@ OUT = ROOT / "docs/st14-mapping-guide"
 SIZE = 350
 CORNER_MARGIN = 4
 APOTHEM = int((SIZE // 2 - CORNER_MARGIN) * 0.8660254)
-OLD_SIZE, OLD_APOTHEM = 200, 83
 STORM_DEPTH = 4
 
 FONT = "C:/Windows/Fonts/segoeui.ttf"
@@ -78,23 +77,8 @@ def sector_template():
         x0, y0 = to_px(x - 0.5, y + 0.5)
         d.rectangle([x0, y0, x0 + px - 1, y0 + px - 1], fill=(176, 120, 60))
 
-    # the hexagon of the old 200 tile sector, centred the same, for scale
     c = SIZE / 2
-    r_old = OLD_APOTHEM / math.cos(math.pi / 6)
-    pts = []
-    for i in range(6):
-        a = math.pi / 6 + math.pi / 3 * i
-        pts.append(to_px(c + r_old * math.cos(a), c + r_old * math.sin(a)))
-    for i in range(6):
-        x0, y0 = pts[i]
-        x1, y1 = pts[(i + 1) % 6]
-        steps = 40
-        for s in range(0, steps, 2):
-            d.line([x0 + (x1 - x0) * s / steps, y0 + (y1 - y0) * s / steps,
-                    x0 + (x1 - x0) * (s + 1) / steps, y0 + (y1 - y0) * (s + 1) / steps], fill=(90, 90, 90), width=3)
-
     # the strip by the storm where troopers come out of the next sector
-    r_new = APOTHEM / math.cos(math.pi / 6)
     inner = (APOTHEM - STORM_DEPTH - 4) / math.cos(math.pi / 6)
     ring = [to_px(c + inner * math.cos(math.pi / 6 + math.pi / 3 * i), c + inner * math.sin(math.pi / 6 + math.pi / 3 * i)) for i in range(6)]
     d.polygon(ring, outline=(47, 107, 58), width=2)
@@ -146,8 +130,6 @@ def sector_template():
     ly = y0 + 2 * 44
     d.line([x0, ly + 13, x0 + 26, ly + 13], fill=(47, 107, 58), width=3)
     d.text((x0 + 36, ly + 13), "4 тайла от бури: здесь выходят из соседнего сектора", fill=(34, 32, 28), font=font(24), anchor="lm")
-    d.line([x0 + 2 * 470, ly + 13, x0 + 2 * 470 + 26, ly + 13], fill=(90, 90, 90), width=3)
-    d.text((x0 + 2 * 470 + 36, ly + 13), f"старый сектор {OLD_SIZE}×{OLD_SIZE}", fill=(34, 32, 28), font=font(24), anchor="lm")
     img.save(OUT / "sector_template.png", optimize=True)
 
 
