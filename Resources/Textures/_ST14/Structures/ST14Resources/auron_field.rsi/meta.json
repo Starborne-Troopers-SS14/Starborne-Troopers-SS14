@@ -1,14 +1,36 @@
 {
     "version": 1,
-    "size": {
-        "x": 32,
-        "y": 32
-    },
     "license": "All-Rights-Reserved",
-    "copyright": "Discord: @denlero",
+    "copyright": "(c) Starborne Troopers. All rights reserved. Sprited by VilllL",
+    "size": {
+        "x": 64,
+        "y": 64
+    },
     "states": [
         {
-            "name": "gas"
+            "name": "gas",
+            "delays": [
+                [
+                    0.12,
+                    0.12,
+                    0.12,
+                    0.12,
+                    0.12,
+                    0.12,
+                    0.12,
+                    0.12,
+                    0.12,
+                    0.12,
+                    0.12,
+                    0.12,
+                    0.12,
+                    0.12,
+                    0.12,
+                    0.12,
+                    0.12,
+                    0.12
+                ]
+            ]
         }
     ]
 }
