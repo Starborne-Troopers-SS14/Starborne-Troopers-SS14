@@ -18,6 +18,7 @@
   - type: Physics
     bodyType: Static
   - type: ST14AimThroughWall
+  - type: ST14Mountain
   - type: Tag
     tags:
     - Structure

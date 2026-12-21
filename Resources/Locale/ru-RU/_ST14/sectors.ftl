@@ -14,6 +14,7 @@ ent-ST14SectorQueenSlot = место королевы
 st14-sector-gate-closed = Сектор затянут бурей, в него невозможно попасть.
 st14-sector-gate-rear = Улей не может пройти в глубокий тыл: туда нет пути с фронта.
 st14-sector-gate-solid = На той стороне сплошная земля, прохода нет.
+st14-sector-gate-mountains = Здесь горы, прохода нет.
 st14-sector-side-federation = Федерация
 st14-sector-side-arachnid = Улей
 st14-sector-capture-start = Сектор { $code }: { $side } держит все ресурсные точки, противник выбит. Если так продержится { $minutes } мин., сектор перейдёт к ним.

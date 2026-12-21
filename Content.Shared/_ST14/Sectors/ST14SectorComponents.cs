@@ -7,6 +7,13 @@ namespace Content.Shared._ST14.Sectors;
 public sealed partial class ST14SectorQueenSlotComponent : Component;
 
 /// <summary>
+/// A piece of a mountain. Where a mountain stands by an edge of a sector, on either side of it, nobody crosses into the
+/// next sector; the battle map draws the ground it covers as a mountain
+/// </summary>
+[RegisterComponent]
+public sealed partial class ST14MountainComponent : Component;
+
+/// <summary>
 /// A passage on an edge of a hex sector map into the neighbouring sector. Edges count counter-clockwise from the east:
 /// 0 east, 1 north-east, 2 north-west, 3 west, 4 south-west, 5 south-east
 /// </summary>

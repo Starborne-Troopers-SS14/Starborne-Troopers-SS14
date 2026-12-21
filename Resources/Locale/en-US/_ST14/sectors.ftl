@@ -10,6 +10,7 @@ st14-sector-template-command-done = Sector template saved: { $path }.
 st14-sector-gate-closed = The sector is shrouded in the storm, there is no way in.
 st14-sector-gate-rear = The hive cannot pass into the deep rear: there is no way in from the front.
 st14-sector-gate-solid = Solid ground on the other side, there is no way through.
+st14-sector-gate-mountains = Mountains stand here, there is no way through.
 st14-sector-side-federation = The Federation
 st14-sector-side-arachnid = The hive
 st14-sector-capture-start = Sector { $code }: { $side } holds every resource point and the enemy is driven out. If it stays so for { $minutes } min, the sector is theirs.

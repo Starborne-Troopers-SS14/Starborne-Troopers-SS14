@@ -149,6 +149,11 @@ public sealed class ST14BattleMapTerrainEvent(int round, int cell, byte[] blocks
     public const byte Ground = 1;
     public const byte Obstacle = 2;
 
+    /// <summary>
+    /// Ground under a mountain: every block its rock covers, not only the tile a piece of it stands on
+    /// </summary>
+    public const byte Mountain = 3;
+
     public readonly int Round = round;
     public readonly int Cell = cell;
     public readonly byte[] Data = blocks;

@@ -277,6 +277,18 @@ public sealed class ST14SectorTest : GameTest
             Assert.That(crossing.Leads(state, first, Array.IndexOf(state.Grid.Edges[first], closed), false, out var message), Is.Null, "An edge leads into a sector not loaded this round.");
             Assert.That(message, Is.Not.Null);
 
+            // a mountain by the edge closes the crossing where it stands, and only there
+            var ground = SectorGrid(entMan, map);
+            var normal = ST14SectorGeometry.EdgeNormal(edge);
+            var tangent = new Vector2(-normal.Y, normal.X);
+            var foot = ST14SectorGeometry.Center + normal * (ST14SectorGeometry.Apothem - ST14SectorTemplateCommand.StormDepth - 2) + tangent * 10;
+            var groundGrid = new Entity<MapGridComponent>(ground, entMan.GetComponent<MapGridComponent>(ground));
+            Assert.That(crossing.MountainAt(groundGrid, edge, 10), Is.False, "The template has a mountain by its edge.");
+            var mountain = entMan.SpawnEntity("ST14WallRockFaceFront", new EntityCoordinates(ground, foot));
+            Assert.That(crossing.MountainAt(groundGrid, edge, 10), "A mountain by the edge does not close the crossing.");
+            Assert.That(crossing.MountainAt(groundGrid, edge, 40), Is.False, "A mountain closes the crossing far along the edge from it.");
+            entMan.DeleteEntity(mountain);
+
             war.Reset(planet);
             Assert.That(resources.UserData.Exists(new ResPath($"/st14_sectors/{planet}_{first}")), Is.False, "Resetting the war left the save.");
 
