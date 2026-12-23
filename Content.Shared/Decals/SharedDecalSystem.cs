@@ -70,6 +70,22 @@ namespace Content.Shared.Decals
             return decalIds;
         }
 
+        // ST14-start
+        /// <summary>
+        /// The decals a removal request is about: the one it names, or whatever is near its coordinates
+        /// </summary>
+        protected HashSet<(DecalIndex Index, Decal Decal)> GetDecalsToRemove(EntityUid gridId, RequestDecalRemovalEvent ev)
+        {
+            if (ev.Target is not { } target)
+                return GetDecalsInRange(gridId, ev.Coordinates.Position);
+
+            return GetDecalsInRange(gridId,
+                target.Coordinates + new Vector2(0.5f, 0.5f),
+                0.01f,
+                decal => decal.Id == target.Id && decal.ZIndex == target.ZIndex && decal.Angle.Equals(target.Angle));
+        }
+        // ST14-end
+
         public HashSet<(DecalIndex Index, Decal Decal)> GetDecalsIntersecting(EntityUid gridUid, Box2 bounds)
         {
             var decalIds = new HashSet<(DecalIndex, Decal)>();
@@ -144,6 +160,12 @@ namespace Content.Shared.Decals
     public sealed class RequestDecalRemovalEvent : EntityEventArgs
     {
         public NetCoordinates Coordinates;
+
+        /// <summary>
+        /// ST14: the decal under the cursor. The server cannot tell which one it is, it does not know the sizes of the
+        /// sprites. Null removes everything near the coordinates
+        /// </summary>
+        public Decal? Target;
 
         public RequestDecalRemovalEvent(NetCoordinates coordinates)
         {

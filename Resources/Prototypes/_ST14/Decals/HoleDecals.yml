@@ -1,6 +1,7 @@
 - type: decal
   parent: _ST14FloorDecalBase
   id: _ST14FloorDecalHole1
+  spawnCategory: ST14DecalsCracks
   sprite:
     sprite: _ST14/Decals/HoleTypes.rsi
     state: terrain-holes-hole1
@@ -8,6 +9,7 @@
 - type: decal
   parent: _ST14FloorDecalBase
   id: _ST14FloorDecalHole2
+  spawnCategory: ST14DecalsCracks
   sprite:
     sprite: _ST14/Decals/HoleTypes.rsi
     state: terrain-holes-hole2
@@ -15,6 +17,7 @@
 - type: decal
   parent: _ST14FloorDecalBase
   id: _ST14FloorDecalHole3
+  spawnCategory: ST14DecalsCracks
   sprite:
     sprite: _ST14/Decals/HoleTypes.rsi
     state: terrain-holes-hole3
@@ -22,6 +25,7 @@
 - type: decal
   parent: _ST14FloorDecalBase
   id: _ST14FloorDecalHole4
+  spawnCategory: ST14DecalsCracks
   sprite:
     sprite: _ST14/Decals/HoleTypes.rsi
     state: terrain-holes-hole4

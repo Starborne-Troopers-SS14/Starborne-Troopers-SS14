@@ -8,6 +8,7 @@
 - type: decal
   parent: _ST14FloorDecalBase
   id: _ST14FloorDecalCrack1
+  spawnCategory: ST14DecalsCracks
   sprite:
     sprite: _ST14/Decals/FloorTypes.rsi
     state: floorTexture-cracks-cracks1
@@ -15,6 +16,7 @@
 - type: decal
   parent: _ST14FloorDecalBase
   id: _ST14FloorDecalCrack2
+  spawnCategory: ST14DecalsCracks
   sprite:
     sprite: _ST14/Decals/FloorTypes.rsi
     state: floorTexture-cracks-cracks2
@@ -22,6 +24,7 @@
 - type: decal
   parent: _ST14FloorDecalBase
   id: _ST14FloorDecalCrack3
+  spawnCategory: ST14DecalsCracks
   sprite:
     sprite: _ST14/Decals/FloorTypes.rsi
     state: floorTexture-cracks-cracks3
@@ -31,6 +34,7 @@
 - type: decal
   parent: _ST14FloorDecalBase
   id: _ST14FloorDecalDune1
+  spawnCategory: ST14DecalsSand
   sprite:
     sprite: _ST14/Decals/FloorTypes.rsi
     state: floorTexture-dunes-dunes1
@@ -38,6 +42,7 @@
 - type: decal
   parent: _ST14FloorDecalBase
   id: _ST14FloorDecalDune2
+  spawnCategory: ST14DecalsSand
   sprite:
     sprite: _ST14/Decals/FloorTypes.rsi
     state: floorTexture-dunes-dunes2
@@ -45,6 +50,7 @@
 - type: decal
   parent: _ST14FloorDecalBase
   id: _ST14FloorDecalDune3
+  spawnCategory: ST14DecalsSand
   sprite:
     sprite: _ST14/Decals/FloorTypes.rsi
     state: floorTexture-dunes-dunes3
@@ -52,6 +58,7 @@
 - type: decal
   parent: _ST14FloorDecalBase
   id: _ST14FloorDecalDune4
+  spawnCategory: ST14DecalsSand
   sprite:
     sprite: _ST14/Decals/FloorTypes.rsi
     state: floorTexture-dunes-dunes4
@@ -59,6 +66,7 @@
 - type: decal
   parent: _ST14FloorDecalBase
   id: _ST14FloorDecalDune5
+  spawnCategory: ST14DecalsSand
   sprite:
     sprite: _ST14/Decals/FloorTypes.rsi
     state: floorTexture-dunes-dunes5
@@ -66,6 +74,7 @@
 - type: decal
   parent: _ST14FloorDecalBase
   id: _ST14FloorDecalDune6
+  spawnCategory: ST14DecalsSand
   sprite:
     sprite: _ST14/Decals/FloorTypes.rsi
     state: floorTexture-dunes-dunes6
@@ -73,6 +82,7 @@
 - type: decal
   parent: _ST14FloorDecalBase
   id: _ST14FloorDecalDune7
+  spawnCategory: ST14DecalsSand
   sprite:
     sprite: _ST14/Decals/FloorTypes.rsi
     state: floorTexture-dunes-dunes7
@@ -80,6 +90,7 @@
 - type: decal
   parent: _ST14FloorDecalBase
   id: _ST14FloorDecalDune8
+  spawnCategory: ST14DecalsSand
   sprite:
     sprite: _ST14/Decals/FloorTypes.rsi
     state: floorTexture-dunes-dunes8
@@ -87,6 +98,7 @@
 - type: decal
   parent: _ST14FloorDecalBase
   id: _ST14FloorDecalDune9
+  spawnCategory: ST14DecalsSand
   sprite:
     sprite: _ST14/Decals/FloorTypes.rsi
     state: floorTexture-dunes-dunes9
@@ -94,6 +106,7 @@
 - type: decal
   parent: _ST14FloorDecalBase
   id: _ST14FloorDecalDune10
+  spawnCategory: ST14DecalsSand
   sprite:
     sprite: _ST14/Decals/FloorTypes.rsi
     state: floorTexture-dunes-dunes10
@@ -103,6 +116,7 @@
 - type: decal
   parent: _ST14FloorDecalBase
   id: _ST14FloorDecalFlatRock1
+  spawnCategory: ST14DecalsRocks
   sprite:
     sprite: _ST14/Decals/FloorTypes.rsi
     state: floorTexture-flatRock-flatRock1
@@ -110,6 +124,7 @@
 - type: decal
   parent: _ST14FloorDecalBase
   id: _ST14FloorDecalFlatRock2
+  spawnCategory: ST14DecalsRocks
   sprite:
     sprite: _ST14/Decals/FloorTypes.rsi
     state: floorTexture-flatRock-flatRock2
@@ -117,6 +132,7 @@
 - type: decal
   parent: _ST14FloorDecalBase
   id: _ST14FloorDecalFlatRock3
+  spawnCategory: ST14DecalsRocks
   sprite:
     sprite: _ST14/Decals/FloorTypes.rsi
     state: floorTexture-flatRock-flatRock3
@@ -124,6 +140,7 @@
 - type: decal
   parent: _ST14FloorDecalBase
   id: _ST14FloorDecalFlatRock4
+  spawnCategory: ST14DecalsRocks
   sprite:
     sprite: _ST14/Decals/FloorTypes.rsi
     state: floorTexture-flatRock-flatRock4
@@ -131,6 +148,7 @@
 - type: decal
   parent: _ST14FloorDecalBase
   id: _ST14FloorDecalFlatRock5
+  spawnCategory: ST14DecalsRocks
   sprite:
     sprite: _ST14/Decals/FloorTypes.rsi
     state: floorTexture-flatRock-flatRock5
@@ -138,6 +156,7 @@
 - type: decal
   parent: _ST14FloorDecalBase
   id: _ST14FloorDecalFlatRock6
+  spawnCategory: ST14DecalsRocks
   sprite:
     sprite: _ST14/Decals/FloorTypes.rsi
     state: floorTexture-flatRock-flatRock6
@@ -145,6 +164,7 @@
 - type: decal
   parent: _ST14FloorDecalBase
   id: _ST14FloorDecalFlatRock7
+  spawnCategory: ST14DecalsRocks
   sprite:
     sprite: _ST14/Decals/FloorTypes.rsi
     state: floorTexture-flatRock-flatRock7
@@ -154,6 +174,7 @@
 - type: decal
   parent: _ST14FloorDecalBase
   id: _ST14FloorDecalFootprint1
+  spawnCategory: ST14DecalsSand
   sprite:
     sprite: _ST14/Decals/FloorTypes.rsi
     state: floorTexture-footprints-footprints1
@@ -161,6 +182,7 @@
 - type: decal
   parent: _ST14FloorDecalBase
   id: _ST14FloorDecalFootprint2
+  spawnCategory: ST14DecalsSand
   sprite:
     sprite: _ST14/Decals/FloorTypes.rsi
     state: floorTexture-footprints-footprints2
@@ -168,6 +190,7 @@
 - type: decal
   parent: _ST14FloorDecalBase
   id: _ST14FloorDecalFootprint3
+  spawnCategory: ST14DecalsSand
   sprite:
     sprite: _ST14/Decals/FloorTypes.rsi
     state: floorTexture-footprints-footprints3
@@ -175,6 +198,7 @@
 - type: decal
   parent: _ST14FloorDecalBase
   id: _ST14FloorDecalFootprint4
+  spawnCategory: ST14DecalsSand
   sprite:
     sprite: _ST14/Decals/FloorTypes.rsi
     state: floorTexture-footprints-footprints4
@@ -182,6 +206,7 @@
 - type: decal
   parent: _ST14FloorDecalBase
   id: _ST14FloorDecalFootprint5
+  spawnCategory: ST14DecalsSand
   sprite:
     sprite: _ST14/Decals/FloorTypes.rsi
     state: floorTexture-footprints-footprints5
@@ -189,6 +214,7 @@
 - type: decal
   parent: _ST14FloorDecalBase
   id: _ST14FloorDecalFootprint6
+  spawnCategory: ST14DecalsSand
   sprite:
     sprite: _ST14/Decals/FloorTypes.rsi
     state: floorTexture-footprints-footprints6
@@ -196,6 +222,7 @@
 - type: decal
   parent: _ST14FloorDecalBase
   id: _ST14FloorDecalFootprint7
+  spawnCategory: ST14DecalsSand
   sprite:
     sprite: _ST14/Decals/FloorTypes.rsi
     state: floorTexture-footprints-footprints7
@@ -203,6 +230,7 @@
 - type: decal
   parent: _ST14FloorDecalBase
   id: _ST14FloorDecalFootprint8
+  spawnCategory: ST14DecalsSand
   sprite:
     sprite: _ST14/Decals/FloorTypes.rsi
     state: floorTexture-footprints-footprints8

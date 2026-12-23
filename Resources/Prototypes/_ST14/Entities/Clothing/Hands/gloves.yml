@@ -1,6 +1,7 @@
 - type: entity
   parent: ClothingHandsBase
   id: ST14ClothingHandsGlovesCombat
+  categories: [ ST14All, ST14Clothing ]
   name: combat gloves
   description: These tactical gloves are fireproof and shock resistant.
   components:
@@ -13,6 +14,7 @@
 - type: entity
   parent: ClothingHandsBase
   id: ST14ClothingHandsGlovesEngineer
+  categories: [ ST14All, ST14Clothing ]
   name: engineer gloves
   description: Insulated work gloves of the engineering corps. Fireproof and shock resistant.
   components:
@@ -25,6 +27,7 @@
 - type: entity
   parent: ClothingHandsBase
   id: ST14ClothingHandsGlovesFingerlessCombat
+  categories: [ ST14All, ST14Clothing ]
   name: fingerless combat gloves
   description: These tactical gloves are fireproof and shock resistant. The fingertips are cut away for fine work.
   components:

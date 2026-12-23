@@ -11,6 +11,7 @@
 
 - type: entity
   id: ST14EnergyPylon
+  categories: [ ST14All, ST14Structures ]
   name: energy pylon
   description: A field pylon of the Mobile Infantry. Powered by cable from an energy box, it pairs with the nearest pylons up to nine tiles away and burns bugs that come near the line between them.
   placement:
@@ -113,6 +114,7 @@
 # Power panel: MV from generators in, LV to the pylons out, only with an energy block inside
 - type: entity
   id: ST14EnergyBox
+  categories: [ ST14All, ST14Structures ]
   name: energy box
   description: A field power panel of the Mobile Infantry. Takes power from field generators by MV cable and gives it to the pylons by LV cable, but only with an energy block inside. The block stores the surplus and covers a shortfall. Only an engineer can open it.
   placement:
@@ -256,6 +258,7 @@
 - type: entity
   parent: BaseItem
   id: ST14EnergyBlock
+  categories: [ ST14All, ST14Items ]
   name: energy block
   description: A heavy sealed charge cell of the Mobile Infantry, carried in both hands. In an energy box it stores the generators' surplus and keeps the fence alive when they fall short. The light on its face shows how much charge is left.
   components:
@@ -298,6 +301,7 @@
 # Portable field generator: feeds MV cable
 - type: entity
   id: ST14FieldGenerator
+  categories: [ ST14All, ST14Structures ]
   name: field generator
   description: A portable generator of the Mobile Infantry. Feeds the MV cable of a fence. Switched on and off by hand; unbolt it to drag it somewhere else.
   placement:
@@ -391,6 +395,7 @@
 - type: entity
   parent: BaseItem
   id: ST14EntrenchingTool
+  categories: [ ST14All, ST14Items ]
   name: entrenching tool
   description: A folding field spade. Digs a small trench in the sand for a cable and fills it back in. Buried cables can only be seen with a T-ray scanner.
   components:

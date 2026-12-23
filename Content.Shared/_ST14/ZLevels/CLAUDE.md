@@ -36,7 +36,7 @@ Filled levels are tiles only plus an `ST14ZLayerEdge` rock on the inner ring of 
 - Roofs: `ST14SharedZLevelsRoofSystem` / server `.Maps` keep vanilla `RoofComponent` of every level in sync with
   the opaque tiles above it (grids marked `ST14ZLevelRoofComponent`). Roofs keep sky light and weather off tiles.
 - Kept gameplay: Audio, Chat (voices from above/below), Climbing, Damage (fall damage), Ghost mover, Pulling,
-  Throwing, AutoTilePlacement (ladders), Mapping commands, debug overlay (`showzleveldebug`).
+  Throwing, Mapping commands, debug overlay (`showzleveldebug`).
 - Removed in the ST14 pass (unused by ST14): flight, CE day cycle, CE weather, zGrid (grid-on-grid networks),
   station z-levels, auto grid gravity, fall-damage modifiers / safe-fall amulet / soft landing, chasm map,
   tile tool, ladder cache, zMap prototypes and their mapping commands, ST14Filter, z navmap control.

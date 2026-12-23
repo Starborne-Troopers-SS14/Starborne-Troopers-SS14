@@ -10,6 +10,7 @@
   - MobNightVision
   - BaseMobDestructible
   id: ST14MobBugCoreBase
+  categories: [ ST14All, ST14Hive ]
   components:
   - type: MobCollision
   - type: Physics
@@ -490,6 +491,7 @@
 - type: entity
   parent: SpawnPointJobBase
   id: ST14SpawnPointBrainBug
+  categories: [ ST14All, ST14Markers ]
   name: brain bug
   components:
   - type: SpawnPoint
@@ -504,6 +506,7 @@
 - type: entity
   parent: SpawnPointJobBase
   id: ST14SpawnPointBug
+  categories: [ ST14All, ST14Markers ]
   name: bug
   components:
   - type: SpawnPoint

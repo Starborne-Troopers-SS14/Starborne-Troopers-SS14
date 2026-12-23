@@ -1,6 +1,7 @@
 # Cherry-picked from CrystallEdge's _ST14/ZLevels/Entities/Effects/misc.yml
 - type: entity
   id: ST14DustEffect
+  categories: [ HideSpawnMenu ]
   name: dust effect
   suffix: VFX
   save: false

@@ -5,6 +5,7 @@
   abstract: true
   parent: BaseStructure
   id: ST14WallRockBase
+  categories: [ ST14All, ST14Terrain ]
   name: rock wall
   description: A sheer face of natural stone. Solid enough to build against.
   placement:

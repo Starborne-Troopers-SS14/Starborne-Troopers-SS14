@@ -5,6 +5,7 @@
   abstract: true
   parent: BaseStructure
   id: ST14RockFormationBase
+  categories: [ ST14All, ST14Terrain ]
   name: rocks
   description: A pile of weathered sandstone, worn by wind and grit.
   placement:
@@ -225,6 +226,7 @@
 - type: entity
   parent: MarkerBase
   id: ST14RockFormation
+  categories: [ ST14All, ST14Terrain ]
   name: random rocks spawner
   components:
   - type: Sprite

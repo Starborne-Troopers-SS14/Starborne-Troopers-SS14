@@ -1,6 +1,7 @@
 ﻿- type: entity
   parent: BaseItem
   id: ST14MagazineMorita
+  categories: [ ST14All, ST14Weapons ]
   name: "Morita magazine"
   description: 60-round magazine for the Morita family of rifles. Loaded with caseless ammunition.
   components:
@@ -38,6 +39,7 @@
 - type: entity
   parent: CartridgeLightRifle
   id: ST14CartridgeMoritaCaseless
+  categories: [ HideSpawnMenu ]
   name: "cartridge"
   components:
   - type: CartridgeAmmo
@@ -48,6 +50,7 @@
 - type: entity
   parent: BaseItem
   id: ST14MagazineEPulse44
+  categories: [ ST14All, ST14Weapons ]
   name: "E-Pulse 44 magazine"
   description: A standard 30-round magazine for the E-Pulse 44. Loaded with caseless ammunition.
   components:

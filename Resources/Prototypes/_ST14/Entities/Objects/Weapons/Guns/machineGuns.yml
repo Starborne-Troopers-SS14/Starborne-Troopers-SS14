@@ -2,6 +2,7 @@
   abstract: true
   parent: BaseWeaponLightMachineGun
   id: ST14BaseWeaponMachineGun
+  categories: [ ST14All, ST14Weapons ]
   components:
   - type: Item
     size: Huge

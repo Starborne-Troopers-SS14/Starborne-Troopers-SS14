@@ -4,6 +4,7 @@
 - type: entity
   parent: ShellShotgun
   id: ST14ShellShotgun
+  categories: [ HideSpawnMenu ]
   name: shell (caseless)
   components:
   - type: CartridgeAmmo
@@ -14,6 +15,7 @@
 - type: entity
   parent: BaseItem
   id: ST14MagazineShotgun
+  categories: [ ST14All, ST14Weapons ]
   name: Shotgun magazine
   description: 20-round box magazine for the shotgun. Loaded with caseless buckshot.
   components:

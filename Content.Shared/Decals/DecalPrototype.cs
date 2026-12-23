@@ -13,6 +13,12 @@ namespace Content.Shared.Decals
         [DataField("showMenu")] public bool ShowMenu = true;
 
         /// <summary>
+        /// ST14: which of our categories of the decal menu this decal is in, null for SS14 decals
+        /// </summary>
+        [DataField]
+        public ProtoId<EntityCategoryPrototype>? SpawnCategory;
+
+        /// <summary>
         /// If the decal is rotated compared to our eye should we snap it to south.
         /// </summary>
         [DataField("snapCardinals")] public bool SnapCardinals = false;

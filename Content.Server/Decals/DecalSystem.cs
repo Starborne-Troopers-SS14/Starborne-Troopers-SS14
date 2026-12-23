@@ -188,7 +188,7 @@ public sealed partial class DecalSystem : SharedDecalSystem
         if (gridId == null)
             return;
 
-        foreach (var (decalId, decal) in GetDecalsInRange(gridId.Value, ev.Coordinates.Position))
+        foreach (var (decalId, decal) in GetDecalsToRemove(gridId.Value, ev)) // ST14
         {
             if (eventArgs.SenderSession.AttachedEntity != null)
             {

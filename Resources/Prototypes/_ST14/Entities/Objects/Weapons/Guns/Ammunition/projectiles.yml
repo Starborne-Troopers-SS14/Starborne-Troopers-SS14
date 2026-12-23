@@ -185,6 +185,7 @@
 - type: entity
   parent: ST14CartridgeMoritaCaseless
   id: ST14CartridgeEPulse
+  categories: [ HideSpawnMenu ]
   name: cartridge (E-Pulse caseless)
   components:
   - type: CartridgeAmmo

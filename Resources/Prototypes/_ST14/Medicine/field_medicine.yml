@@ -5,6 +5,7 @@
 - type: entity
   parent: BaseItem
   id: ST14Tourniquet
+  categories: [ ST14All, ST14Medicine ]
   name: tourniquet
   description: A strap with a windlass. Pulled tight above a wound, it stops the bleeding of a limb dead, even of a torn-off one. Leave it on for more than ten minutes and the limb dies.
   components:
@@ -33,6 +34,7 @@
 - type: entity
   parent: BaseItem
   id: ST14Bandage
+  categories: [ ST14All, ST14Medicine ]
   name: field dressing
   description: A pressure dressing. Stops a small wound, slows a big one. A cut artery soaks through it.
   components:
@@ -55,6 +57,7 @@
 - type: entity
   parent: BaseItem
   id: ST14HemostaticGauze
+  categories: [ ST14All, ST14Medicine ]
   name: hemostatic gauze
   description: Gauze soaked in a clotting agent, stuffed deep into the wound. Holds what a tourniquet cannot reach, a chest, a neck, a cut artery. It hurts.
   components:
@@ -77,6 +80,7 @@
 - type: entity
   parent: BaseItem
   id: ST14Splint
+  categories: [ ST14All, ST14Medicine ]
   name: field splint
   description: Two slats and straps. A broken leg stops buckling, a broken arm stops shaking the aim.
   components:
@@ -99,6 +103,7 @@
 - type: entity
   parent: BaseItem
   id: ST14SurgeryKit
+  categories: [ ST14All, ST14Medicine ]
   name: suture kit
   description: Needles, clamps and thread. Sews the wounds of a part shut for good and closes a stump for a prosthesis. The patient lies down, and without ketamine or morphine it is torture.
   components:
@@ -125,6 +130,7 @@
 - type: entity
   parent: BaseItem
   id: ST14MedScanner
+  categories: [ ST14All, ST14Medicine ]
   name: field medical scanner
   description: Shows a patient part by part, the heart, the blood and the drugs in it, and what will kill them first. Click a patient, or use it in hand on yourself.
   components:
@@ -146,6 +152,7 @@
   abstract: true
   parent: ChemicalMedipen
   id: ST14BaseAutoinjector
+  categories: [ ST14All, ST14Medicine ]
   components:
   - type: Sprite
     sprite: _ST14/Objects/Specific/Medical/autoinjector.rsi
@@ -263,6 +270,7 @@
 - type: entity
   parent: Medkit
   id: ST14FieldKit
+  categories: [ ST14All, ST14Medicine ]
   name: trooper field kit
   description: Two tourniquets, a field dressing, morphine and a hemostatic shot. Enough to live until a medic comes.
   components:
@@ -299,6 +307,7 @@
 - type: entity
   parent: ST14ClothingBackpack
   id: ST14MedicBag
+  categories: [ ST14All, ST14Medicine ]
   name: medic field pack
   description: Everything a Mobile Infantry medic carries into a battle.
   components:
@@ -501,6 +510,7 @@
 - type: entity
   parent: BaseItem
   id: ST14Antiseptic
+  categories: [ ST14All, ST14Medicine ]
   name: antiseptic
   description: A tube of antiseptic gel. Washes the wounds of a part so they stop going bad and kills a fresh infection. Do it before you sew a wound shut. It stings.
   components:
@@ -524,6 +534,7 @@
 - type: entity
   parent: Medkit
   id: ST14MedicDrugCase
+  categories: [ ST14All, ST14Medicine ]
   name: medic drug case
   description: Shots for what comes after the first minutes of a wound - the heart, infection, bones, venom and blood.
   components:
@@ -576,6 +587,7 @@
 - type: entity
   parent: BaseItem
   id: ST14BloodBag
+  categories: [ ST14All, ST14Medicine ]
   name: blood bag
   description: Half a litre of donor blood with a needle, given a portion at a time. The whole bag puts back a quarter of the blood of a man who lost it.
   components:

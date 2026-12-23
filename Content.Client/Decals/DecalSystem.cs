@@ -81,7 +81,7 @@ namespace Content.Client.Decals
             if (gridUid == null)
                 return;
 
-            foreach (var (decalId, _) in GetDecalsInRange(gridUid.Value, ev.Coordinates.Position))
+            foreach (var (decalId, _) in GetDecalsToRemove(gridUid.Value, ev)) // ST14
             {
                 RemoveDecal(gridUid.Value, decalId);
             }

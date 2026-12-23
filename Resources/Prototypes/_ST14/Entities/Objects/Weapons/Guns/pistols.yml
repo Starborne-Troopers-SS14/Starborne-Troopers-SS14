@@ -2,6 +2,7 @@
   name: Engineer pistol
   parent: BaseWeaponPistol
   id: ST14WeaponEngineerPistol
+  categories: [ ST14All, ST14Weapons ]
   description: A compact sidearm issued to engineering troops. Not much stopping power, but it is always within reach.
   components:
   - type: Sprite
@@ -53,6 +54,7 @@
   name: Peacemaker
   parent: BaseWeaponPistol
   id: ST14WeaponPistolPeacemaker
+  categories: [ ST14All, ST14Weapons ]
   description: The standard-issue Mobile Infantry sidearm. Fast-firing and reliable, the last line of defence when the rifle runs dry.
   components:
   # вспышка выстрела у кончика ствола
@@ -116,6 +118,7 @@
   name: Emancipator
   parent: BaseWeaponPistol
   id: ST14WeaponPistolEmancipator
+  categories: [ ST14All, ST14Weapons ]
   description: A heavy-calibre sidearm. Slow and hard-kicking, but every round hits like a hammer.
   components:
   # вспышка выстрела у кончика ствола

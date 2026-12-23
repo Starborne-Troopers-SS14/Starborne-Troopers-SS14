@@ -1,6 +1,7 @@
 - type: entity
   parent: ClothingOuterArmorBase
   id: ST14ClothingOuterArmorCombatVest
+  categories: [ ST14All, ST14Clothing ]
   name: Mobile Infantry body armor
   description: Standard-issue armor of the Federation trooper. A single-piece chest plate made of flexible composite with a V-shaped ridge, with straps for gear and ammunition along the sides and bottom. Offers some protection against bullets but is nearly useless against Arachnid mandibles.
   components:
@@ -24,6 +25,7 @@
 - type: entity
   parent: ClothingOuterArmorBase
   id: ST14ClothingOuterArmorMedicalVest
+  categories: [ ST14All, ST14Clothing ]
   name: Mobile Medical Infantry body armor
   description: "Medical-pattern armor of the Federation trooper, marked with the corps cross. Lighter plating than the line trooper's kit so a corpsman can keep up with the squad."
   components:

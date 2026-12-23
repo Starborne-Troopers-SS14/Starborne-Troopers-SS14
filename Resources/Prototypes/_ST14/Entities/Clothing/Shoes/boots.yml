@@ -1,6 +1,7 @@
 - type: entity
   parent: ClothingShoesBaseButcherable
   id: ST14ClothingShoesCombatBoots
+  categories: [ ST14All, ST14Clothing ]
   name: Mobile Infantry boots
   description: Tall field boots of the Federation trooper. The grey fabric shaft with brown overlays is tightened by buckled straps, and the heavy sole has a deep tread. Worn with the full combat kit.
   components:

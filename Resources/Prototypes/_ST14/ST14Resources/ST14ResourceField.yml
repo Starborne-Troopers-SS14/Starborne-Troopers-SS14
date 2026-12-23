@@ -1,6 +1,7 @@
 - type: entity
   abstract: true
   id: ST14BaseResourceField
+  categories: [ ST14All, ST14Terrain ]
   placement:
     mode: SnapgridCenter
   components:

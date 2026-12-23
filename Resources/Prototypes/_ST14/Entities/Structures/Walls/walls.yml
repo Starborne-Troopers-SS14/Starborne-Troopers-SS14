@@ -1,5 +1,6 @@
 - type: entity
   id: ST14HellWall
+  categories: [ ST14All, ST14Structures ]
   name: wall
   description: A thick wall. Defenders can climb on top of it.
   placement:
@@ -112,6 +113,7 @@
 
 - type: entity
   id: ST14HellGate
+  categories: [ ST14All, ST14Structures ]
   name: gate
   description: A gate in the wall. The walkway runs over it.
   placement:

@@ -4,6 +4,7 @@
 - type: entity
   abstract: true
   id: ST14ProsthesisSteelPart
+  categories: [ ST14All, ST14Medicine ]
   components:
   - type: Sprite
     sprite: _ST14/Mobs/prostheses.rsi
@@ -111,6 +112,7 @@
   parent: BaseItem
   abstract: true
   id: ST14ProsthesisBase
+  categories: [ ST14All, ST14Medicine ]
   components:
   - type: Item
     size: Normal

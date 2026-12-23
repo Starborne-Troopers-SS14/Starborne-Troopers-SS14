@@ -3,6 +3,7 @@
   abstract: true
   parent: BaseStructure
   id: ST14CactusBase
+  categories: [ ST14All, ST14Terrain ]
   name: cactus
   description: A tough desert plant covered in spines.
   placement:

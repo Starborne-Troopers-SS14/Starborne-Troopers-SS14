@@ -3,7 +3,7 @@
 - type: entity
   id: ST14WeatherStrikeBase
   abstract: true
-  categories: [ HideSpawnMenu ]
+  categories: [ HideSpawnMenu, ST14All, ST14Terrain ]
   components:
   - type: Transform
     anchored: false

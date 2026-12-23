@@ -2,18 +2,21 @@
 
 - type: decal
   id: ST14WeatherScorch1
+  spawnCategory: ST14DecalsCracks
   sprite:
     sprite: /Textures/_ST14/Effects/Weather/scorch.rsi
     state: scorch1
 
 - type: decal
   id: ST14WeatherScorch2
+  spawnCategory: ST14DecalsCracks
   sprite:
     sprite: /Textures/_ST14/Effects/Weather/scorch.rsi
     state: scorch2
 
 - type: decal
   id: ST14WeatherScorch3
+  spawnCategory: ST14DecalsCracks
   sprite:
     sprite: /Textures/_ST14/Effects/Weather/scorch.rsi
     state: scorch3
