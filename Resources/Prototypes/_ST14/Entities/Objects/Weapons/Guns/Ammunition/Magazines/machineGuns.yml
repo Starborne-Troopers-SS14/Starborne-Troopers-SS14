@@ -1,6 +1,7 @@
 - type: entity
   parent: BaseItem
   id: ST14MagazineEPulse88
+  categories: [ ST14All, ST14Weapons ]
   name: "E-Pulse 88 ammo box"
   description: A 50-round belt box for the E-Pulse 88. Heavy enough that nobody volunteers to carry the spares.
   components:

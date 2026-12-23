@@ -1,6 +1,7 @@
 - type: entity
   parent: BaseItem
   id: ST14EngineerMultitool
+  categories: [ ST14All, ST14Items ]
   name: engineer multitool
   description: Builds and dismantles fortifications, consuming armium from the capsule on the engineer's suit.
   components:

@@ -1,6 +1,7 @@
 - type: entity
   parent: BaseItem
   id: ST14ResourceCapsule
+  categories: [ ST14All, ST14Items ]
   name: resource capsule
   description: A sealed capsule for carrying extracted resources. Fits any drill.
   components:

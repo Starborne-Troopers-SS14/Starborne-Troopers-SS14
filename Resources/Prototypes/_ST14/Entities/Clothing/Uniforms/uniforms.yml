@@ -1,6 +1,7 @@
 - type: entity
   parent: ClothingUniformBase
   id: ST14JumpsuitInfantryUniform
+  categories: [ ST14All, ST14Clothing ]
   name: Mobile Infantry uniform
   description: Field uniform of the Federation trooper - a padded grey jacket with black inserts and rank epaulettes, worn with reinforced-knee trousers. The winged Mobile Infantry emblem sits on the chest, with unit patches on the shoulders.
   components:
@@ -14,6 +15,7 @@
 - type: entity
   parent: ClothingUniformBase
   id: ST14JumpsuitEngineeringUniform
+  categories: [ ST14All, ST14Clothing ]
   name: Mobile Engineering Infantry uniform
   description: Field uniform of the engineering corps - a padded grey jacket with black inserts and rank epaulettes, worn with reinforced-knee trousers. The corps insignia sits on the chest.
   components:
@@ -31,6 +33,7 @@
 - type: entity
   parent: ClothingUniformBase
   id: ST14JumpsuitInfantryUniformJacketless
+  categories: [ ST14All, ST14Clothing ]
   name: Mobile Infantry fatigues
   description: The Mobile Infantry field uniform without the jacket - a black undershirt and reinforced-knee trousers.
   components:
@@ -44,6 +47,7 @@
 - type: entity
   parent: ClothingUniformBase
   id: ST14JumpsuitEngineeringUniformJacketless
+  categories: [ ST14All, ST14Clothing ]
   name: Mobile Engineering Infantry fatigues
   description: The engineering corps field uniform without the jacket - an orange undershirt and reinforced-knee trousers.
   components:

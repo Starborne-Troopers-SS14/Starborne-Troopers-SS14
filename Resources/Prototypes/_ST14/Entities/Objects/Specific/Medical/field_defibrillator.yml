@@ -1,6 +1,7 @@
 - type: entity
   parent: DefibrillatorOneHandedUnpowered
   id: ST14FieldDefibrillator
+  categories: [ ST14All, ST14Medicine ]
   name: field defibrillator
   description: Charge it on the patient, fire it in the green. Shout before you do.
   suffix: ""

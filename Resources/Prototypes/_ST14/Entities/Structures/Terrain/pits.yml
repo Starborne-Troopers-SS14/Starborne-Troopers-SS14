@@ -4,6 +4,7 @@
 - type: entity
   abstract: true
   id: ST14PitBase
+  categories: [ ST14All, ST14Terrain ]
   name: pit
   description: A deep hole in the ground. You can't see the bottom.
   placement:

@@ -1,6 +1,7 @@
 # A nest of the hive over a resource point: while it stands, the hive holds that subsector of the sector
 - type: entity
   id: ST14HiveNest
+  categories: [ ST14All, ST14Hive ]
   name: hive nest
   description: A swollen growth over a resource point. While it stands, the hive holds this part of the sector.
   placement:

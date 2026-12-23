@@ -2,6 +2,7 @@
 - type: decal
   abstract: true
   id: _ST14VegetationDecalBase
+  spawnCategory: ST14DecalsPlants
   tags: ["Vegetation", "Grass"]
   defaultSnap: false
 

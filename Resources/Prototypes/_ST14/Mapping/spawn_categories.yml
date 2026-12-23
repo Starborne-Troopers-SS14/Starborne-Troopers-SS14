@@ -1,0 +1,58 @@
+# Our own categories of the mapper's menus: things to spawn (F5) and decals (F8), see ST14SpawnCategories.
+# An entity names them with categories: [ ST14All, <one below> ], a decal with spawnCategory:.
+
+- type: entityCategory
+  id: ST14All
+  name: st14-spawn-category-all
+
+# Entities
+
+- type: entityCategory
+  id: ST14Terrain
+  name: st14-spawn-category-terrain
+
+- type: entityCategory
+  id: ST14Structures
+  name: st14-spawn-category-structures
+
+- type: entityCategory
+  id: ST14Markers
+  name: st14-spawn-category-markers
+
+- type: entityCategory
+  id: ST14Hive
+  name: st14-spawn-category-hive
+
+- type: entityCategory
+  id: ST14Weapons
+  name: st14-spawn-category-weapons
+
+- type: entityCategory
+  id: ST14Clothing
+  name: st14-spawn-category-clothing
+
+- type: entityCategory
+  id: ST14Medicine
+  name: st14-spawn-category-medicine
+
+- type: entityCategory
+  id: ST14Items
+  name: st14-spawn-category-items
+
+# Decals
+
+- type: entityCategory
+  id: ST14DecalsSand
+  name: st14-spawn-category-decals-sand
+
+- type: entityCategory
+  id: ST14DecalsRocks
+  name: st14-spawn-category-decals-rocks
+
+- type: entityCategory
+  id: ST14DecalsCracks
+  name: st14-spawn-category-decals-cracks
+
+- type: entityCategory
+  id: ST14DecalsPlants
+  name: st14-spawn-category-decals-plants

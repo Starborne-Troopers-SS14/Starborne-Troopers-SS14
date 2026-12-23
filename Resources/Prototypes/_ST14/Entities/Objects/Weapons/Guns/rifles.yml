@@ -2,6 +2,7 @@
   name: Morita carbine
   parent: BaseWeaponRifle
   id: ST14WeaponRifleMoritaCarbine
+  categories: [ ST14All, ST14Weapons ]
   description: The standard-issue Federation carbine. Lighter and handier than the full rifle, it trades reach for a faster swing in close quarters.
   components:
   # вспышка выстрела у кончика ствола
@@ -75,6 +76,7 @@
   name: MoritaII
   parent: BaseWeaponRifle
   id: ST14WeaponRifleMoritaMarksman
+  categories: [ ST14All, ST14Weapons ]
   description: A scoped Morita built for picking Arachnids off at range. Slower to shoulder, but it hits where you point it.
   components:
   # вспышка выстрела у кончика ствола
@@ -148,6 +150,7 @@
   name: MoritaMK1Rifle
   parent: BaseWeaponRifle
   id: ST14WeaponRifleMoritaRifle
+  categories: [ ST14All, ST14Weapons ]
   description: The workhorse rifle of the Mobile Infantry. Reliable, serviceable, and chambered for the ammunition every trooper carries.
   components:
   # вспышка выстрела у кончика ствола
@@ -210,6 +213,7 @@
   name: E-Pulse 44
   parent: BaseWeaponRifle
   id: ST14WeaponRifleEPulse44
+  categories: [ ST14All, ST14Weapons ]
   description: A compact energy-assisted rifle. Lighter than the E-Pulse 88 and fed from its own standard magazines.
   components:
   # вспышка выстрела у кончика ствола

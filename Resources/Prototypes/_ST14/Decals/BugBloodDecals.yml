@@ -2,6 +2,7 @@
 - type: decal
   abstract: true
   id: _ST14BugBloodBase
+  showMenu: false
   tags: ["ST14BugBlood"]
 
 - type: decal

@@ -1,6 +1,7 @@
 - type: entity
   parent: ClothingHeadHelmetBase
   id: ST14ClothingHeadCap
+  categories: [ ST14All, ST14Clothing ]
   name: Mobile Infantry cap
   description: Grey service cap of the Federation trooper with a short visor. The winged Mobile Infantry emblem is embroidered on the front, with a diamond-shaped number patch below it.
   components:
@@ -15,6 +16,7 @@
 - type: entity
   parent: ClothingHeadHelmetBase
   id: ST14ClothingHeadCapMed
+  categories: [ ST14All, ST14Clothing ]
   name: Mobile Medical Infantry cap
   description: Grey service cap of the Federation trooper with a short visor, marked with the corps cross.
   components:
@@ -29,6 +31,7 @@
 - type: entity
   parent: ClothingHeadHelmetBase
   id: ST14ClothingHeadCapEngineer
+  categories: [ ST14All, ST14Clothing ]
   name: Mobile Engineering Infantry cap
   description: Grey service cap of the Federation trooper with a short visor, marked with the engineering corps insignia.
   components:
@@ -43,6 +46,7 @@
 - type: entity
   parent: ClothingHeadHelmetBase
   id: ST14ClothingHeadHelmetCombat
+  categories: [ ST14All, ST14Clothing ]
   name: M-3 tactical helmet
   description: Standard-issue helmet of the Federation trooper, made of the same flexible composite as the body armor. Covers the head and ears and is secured with a chin strap.
   components:
@@ -64,6 +68,7 @@
 - type: entity
   parent: ClothingHeadHelmetBase
   id: ST14ClothingHeadHelmetMed
+  categories: [ ST14All, ST14Clothing ]
   name: M-3 tactical medical helmet
   description: "Standard-issue helmet of the Federation trooper, painted in corps colours and fitted with a medic's lamp."
   components:
@@ -85,6 +90,7 @@
 - type: entity
   parent: ClothingHeadHelmetBase
   id: ST14ClothingHeadHelmetEngineer
+  categories: [ ST14All, ST14Clothing ]
   name: M-3 tactical engineering helmet
   description: Standard-issue helmet of the Federation trooper, fitted with mountings for a welding visor and a head lamp.
   components:

@@ -44,7 +44,6 @@ public sealed partial class MappingState : GameplayStateBase
     [Dependency] private IEntityManager _entityManager = default!;
 
     private PlacementSystem _placement => _entityManager.System<PlacementSystem>();
-    [Dependency] private IEntityNetworkManager _entityNetwork = default!;
     [Dependency] private IInputManager _input = default!;
     [Dependency] private ILogManager _log = default!;
     [Dependency] private MappingManager _mapping = default!;
@@ -245,6 +244,9 @@ public sealed partial class MappingState : GameplayStateBase
 
         foreach (var decal in _prototypeManager.EnumeratePrototypes<DecalPrototype>())
         {
+            if (!decal.ShowMenu) // ST14
+                continue;
+
             Register(decal, decal.ID, decals);
         }
 
@@ -842,7 +844,7 @@ public sealed partial class MappingState : GameplayStateBase
         if (!Screen.EraseDecalButton.Pressed)
             return false;
 
-        _entityNetwork.SendSystemNetworkMessage(new RequestDecalRemovalEvent(_entityManager.GetNetCoordinates(coords)));
+        _decal.RequestRemoval(coords); // ST14
         return true;
     }
 

@@ -5,6 +5,7 @@
 - type: entity
   parent: ClothingBackpack
   id: ST14ClothingBackRadioPack
+  categories: [ ST14All, ST14Clothing ]
   name: signaller radio pack
   description: A field transceiver on a frame. Worn, it carries the squad radio in a wide circle and lets the squad see each other on the battle map. Set to the frequency a comms tower holds, it also carries the Rodger Young.
   components:
@@ -39,6 +40,7 @@
 # The comms tower: the engineer builds it, the signaller catches the frequency on it
 - type: entity
   id: ST14CommsTower
+  categories: [ ST14All, ST14Structures ]
   name: comms tower
   description: A field relay to the Rodger Young in orbit. A signaller searches the frequency of the Rodger Young on its tuner; radio packs set to it carry ":r" for every squad on the planet. The frequency drifts away and only a signaller can catch a new one.
   placement:

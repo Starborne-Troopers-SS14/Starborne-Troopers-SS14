@@ -5,6 +5,7 @@
 - type: entity
   parent: ClothingUniformBase
   id: ST14JumpsuitPilotUniform
+  categories: [ ST14All, ST14Clothing ]
   name: Fleet flight suit
   description: A dark one-piece flight suit of the Federation fleet pilot.
   components:
@@ -16,6 +17,7 @@
 - type: entity
   parent: ClothingHeadHelmetBase
   id: ST14ClothingHeadHelmetPilot
+  categories: [ ST14All, ST14Clothing ]
   name: flight helmet
   description: A closed flight helmet of the fleet pilot with a gold-tinted visor that cuts the glare of a planet's sun.
   components:
@@ -47,6 +49,7 @@
 - type: entity
   parent: ClothingMaskBase
   id: ST14ClothingMaskPilot
+  categories: [ ST14All, ST14Clothing ]
   name: flight mask
   description: An oxygen mask of the fleet pilot, worn under the flight helmet.
   components:
@@ -58,6 +61,7 @@
 - type: entity
   parent: ClothingOuterArmorBase
   id: ST14ClothingOuterArmorAircrewVest
+  categories: [ ST14All, ST14Clothing ]
   name: aircrew vest
   description: A light vest of the fleet aircrew with pouches for a survival kit. Stops shrapnel from a cracked canopy, not a bug's claw.
   components:
@@ -80,6 +84,7 @@
 - type: entity
   parent: ClothingUniformBase
   id: ST14JumpsuitPsionicUniform
+  categories: [ ST14All, ST14Clothing ]
   name: formal uniform
   description: A dark formal uniform of an officer who rarely sees the front line.
   components:
@@ -91,6 +96,7 @@
 - type: entity
   parent: ClothingHeadHelmetBase
   id: ST14ClothingHeadCapPsionic
+  categories: [ ST14All, ST14Clothing ]
   name: officer's peaked cap
   description: A dark peaked cap with a high crown and a short lacquered visor.
   components:
@@ -105,6 +111,7 @@
 - type: entity
   parent: ClothingOuterStorageBase
   id: ST14ClothingOuterCoatDuster
+  categories: [ ST14All, ST14Clothing ]
   name: leather duster
   description: A long black leather coat down to the boots. Keeps the dust and the rain off and does nothing against a bug.
   components:
@@ -116,6 +123,7 @@
 - type: entity
   parent: ClothingOuterStorageBase
   id: ST14ClothingOuterCoatFormalJacket
+  categories: [ ST14All, ST14Clothing ]
   name: formal jacket
   description: A dark officer's jacket of the formal uniform with shoulder boards.
   components:

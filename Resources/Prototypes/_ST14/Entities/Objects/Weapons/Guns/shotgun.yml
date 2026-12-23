@@ -1,7 +1,8 @@
-﻿- type: entity
+- type: entity
   name: Shotgun
   parent: BaseWeaponRifle
   id: ST14WeaponShotgun
+  categories: [ ST14All, ST14Weapons ]
   description: A magazine-fed combat shotgun. Devastating at close range, where most bug fights end up anyway.
   components:
   # вспышка выстрела у кончика ствола

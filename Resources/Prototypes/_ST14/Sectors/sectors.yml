@@ -85,6 +85,7 @@
 - type: entity
   parent: SpawnPointJobBase
   id: ST14SpawnPointEngineer
+  categories: [ ST14All, ST14Markers ]
   name: engineer
   components:
   - type: SpawnPoint
@@ -97,6 +98,7 @@
 - type: entity
   parent: MarkerBase
   id: ST14SectorQueenSlot
+  categories: [ ST14All, ST14Markers ]
   name: queen place
   suffix: Sector
   components:
@@ -111,7 +113,7 @@
   id: ST14SectorGateBase
   abstract: true
   name: sector passage
-  categories: [ HideSpawnMenu ]
+  categories: [ HideSpawnMenu, ST14All, ST14Markers ]
   components:
   - type: Transform
     anchored: true

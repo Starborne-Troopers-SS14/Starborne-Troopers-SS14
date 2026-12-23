@@ -4,6 +4,7 @@
 # Nothing damages it, and it cannot be unanchored or deconstructed.
 - type: entity
   id: ST14SandstormWall
+  categories: [ ST14All, ST14Terrain ]
   name: sandstorm
   description: A howling wall of sand that never settles. Whatever goes in does not come out.
   placement:

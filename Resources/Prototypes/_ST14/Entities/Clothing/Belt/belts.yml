@@ -1,6 +1,7 @@
 - type: entity
   parent: ClothingBeltStorageBase
   id: ST14ClothingBeltStandard
+  categories: [ ST14All, ST14Clothing ]
   name: standard belt
   description: "A plain webbing belt with pouches. Holds a trooper's odds and ends."
   components:
@@ -14,6 +15,7 @@
 - type: entity
   parent: ClothingBeltStorageBase
   id: ST14ClothingBeltEngineer
+  categories: [ ST14All, ST14Clothing ]
   name: engineer belt
   description: A tool belt of the engineering corps, hung with loops and pouches for the gear a sapper needs.
   components:

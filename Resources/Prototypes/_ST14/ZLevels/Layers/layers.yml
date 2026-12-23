@@ -23,6 +23,7 @@
 # wall hitbox and an occluder.
 - type: entity
   id: ST14ZLayerEdge
+  categories: [ ST14All, ST14Terrain ]
   name: solid rock
   description: The ground of the sector ends here.
   placement:

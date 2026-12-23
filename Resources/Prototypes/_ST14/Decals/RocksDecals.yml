@@ -1,6 +1,7 @@
 - type: decal
   abstract: true
   id: _ST14RockDecalBase
+  spawnCategory: ST14DecalsRocks
   tags: ["Rock", "Small", "Short"]
 
 - type: decal
