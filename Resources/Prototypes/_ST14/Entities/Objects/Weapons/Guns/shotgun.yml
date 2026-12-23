@@ -1,4 +1,4 @@
-﻿- type: entity
+- type: entity
   name: Shotgun
   parent: BaseWeaponRifle
   id: ST14WeaponShotgun

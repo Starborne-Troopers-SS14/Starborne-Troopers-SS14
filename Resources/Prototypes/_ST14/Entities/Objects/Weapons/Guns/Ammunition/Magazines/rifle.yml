@@ -1,4 +1,4 @@
-﻿- type: entity
+- type: entity
   parent: BaseItem
   id: ST14MagazineMorita
   categories: [ ST14All, ST14Weapons ]
