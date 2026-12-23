@@ -52,13 +52,25 @@ public sealed class LogWindowTest : InteractionTest
             await Client.WaitPost(() => search.Text = logGuid.ToString());
             await ClickControl(refresh);
 
-            await RunUntilSynced();
-            await RunTicks(10);
+            // The server searches the logs on another thread, so the answer takes real time and not a number of ticks.
+            var found = Array.Empty<AdminLogLabel>();
+            for (var i = 0; i < 100; i++)
+            {
+                await RunUntilSynced();
+                await RunTicks(10);
 
-            return cont.Children
-                .Where(x => x.Visible && x is AdminLogLabel)
-                .Cast<AdminLogLabel>()
-                .ToArray();
+                found = cont.Children
+                    .Where(x => x.Visible && x is AdminLogLabel)
+                    .Cast<AdminLogLabel>()
+                    .ToArray();
+
+                if (found.Any(x => x.Log.Message.Contains(logGuid.ToString())))
+                    break;
+
+                await Task.Delay(50);
+            }
+
+            return found;
         }
 
         // Search for the log we added earlier.
