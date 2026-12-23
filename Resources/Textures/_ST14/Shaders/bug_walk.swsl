@@ -1,0 +1,164 @@
+// Walking for bugs, see ST14BugWalkSystem. The sprite is a cut-out doll: every part has a whole picture of its own and
+// turns, moves and gets longer or shorter as one piece, and each fragment finds the rest pixel of the part it shows by
+// undoing that. The flesh of a soft body also flows: a heave runs through it, it sways, sinks under its own weight and
+// lags behind.
+// Coordinates are frame pixels, x to the right, y down. A bug facing west is the mirror of one facing east.
+
+const highp int PARTS = 24;
+const highp int SWELLS = 6;
+// where the larva on the back and the proboscis are in the picture of the parts
+const highp float RIDER_COLUMN = 20.0;
+const highp float TUBE_COLUMN = 21.0;
+// the layer is drawn this much larger, so the legs have room to step out of the frame
+const highp float ROOM = 1.4;
+const highp float ROUND = 6.2831853;
+
+// pixels in a side of the frame
+uniform highp float size;
+// see walk_rigs.yml: a column for each part, then one for the larva and one for the proboscis, a row for each view
+uniform sampler2D partTiles;
+uniform highp float columns;
+uniform highp float rows;
+// how many of the columns are parts
+uniform highp float count;
+// the row of the picture: 0 south, 1 north, 2 east
+uniform highp float view;
+// three for each part: the rest point is x along the first, y along the second, plus the third
+uniform highp vec2[72] pose;
+// 0 for most parts, 1: drawn on the pixel grid of the sprite, clean at every angle, 2: drawn on the left half, the right
+// half is its mirror, 3: not touched by the swells
+uniform highp float[24] kind;
+uniform highp float mirror;
+// 1 for the body itself, 0 for the wounds drawn over it
+uniform highp float body;
+// the parts a larva and the proboscis sit on, 0 without one
+uniform highp float rider;
+uniform highp float tube;
+
+// how much each part goes with the flesh
+uniform highp float[24] soft;
+// the soft body: x of its middle, y of the ground, height, half of the width. The height is 0 for a hard shell
+uniform highp vec4 flesh;
+// the heave: pixels at the top along and up, then how much of a round it is behind for a pixel along and a pixel up
+uniform highp vec4 heave;
+// pixels the top sways, how much of a round the top is behind the ground, pixels it sinks twice a round, how wide it gets then
+uniform highp vec4 sway;
+// where in its round the bug is, 0 to 1
+uniform highp float cycle;
+// pixels the top is left behind when the bug starts, stops or turns
+uniform highp vec2 lean;
+// places that swell and shrink: a breathing chest, a mouth, an egg on its way. Two for each: the place, then the radius
+// and the strength
+uniform highp vec2[12] swells;
+uniform highp float swollen;
+
+varying highp vec2 localUV;
+
+void vertex() {
+    localUV = tCoord2;
+}
+
+highp vec4 tilePixel(highp float column, highp vec2 t) {
+    return texture2D(partTiles, vec2((column * size + t.x + 0.5) / (size * columns), 1.0 - (view * size + t.y + 0.5) / (size * rows)));
+}
+
+// How far the flesh is from its place at p. The ground holds it, the higher the further it goes
+highp vec2 flow(highp vec2 p) {
+    highp vec2 from = vec2(p.x - flesh.x, flesh.y - p.y);
+    highp float high = clamp(from.y / flesh.z, 0.0, 1.3);
+    highp float wave = ROUND * (cycle - dot(heave.zw, from));
+    highp float down = (sway.z * cos(ROUND * 2.0 * cycle) - heave.y * sin(wave)) * high + lean.y * high * high;
+    highp float along = (sway.x * sin(ROUND * (cycle - sway.y * high)) - heave.x * cos(wave)) * high + lean.x * high * high;
+    return vec2(along + from.x / flesh.w * down * sway.w, down);
+}
+
+// How far the swells push p from its place
+highp vec2 swell(highp vec2 p) {
+    highp vec2 shift = vec2(0.0);
+    for (highp int i = 0; i < SWELLS; i++) {
+        highp vec2 from = p - swells[i * 2];
+        highp vec2 how = swells[i * 2 + 1];
+        shift += from * how.y * exp(-dot(from, from) / (how.x * how.x));
+    }
+
+    return shift;
+}
+
+highp vec2 turned(highp int i, highp vec2 p) {
+    highp vec2 q = p;
+    if (kind[i] > 1.5 && kind[i] < 2.5 && p.x > size * 0.5)
+        q.x = size - p.x;
+    else if (kind[i] > 0.5 && kind[i] < 1.5)
+        q = floor(p) + 0.5;
+
+    return floor(vec2(dot(q, pose[i * 3]), dot(q, pose[i * 3 + 1])) + pose[i * 3 + 2]);
+}
+
+bool outside(highp vec2 t) {
+    return t.x < 0.0 || t.x >= size || t.y < 0.0 || t.y >= size;
+}
+
+// the pixel of the sprite itself; the atlas grows upwards with the frame rows
+highp vec4 spritePixel(highp vec2 uv, highp vec2 t, highp vec2 frag) {
+    highp float x = mirror > 0.5 ? size - 1.0 - t.x : t.x;
+    highp vec2 d = vec2(x + 0.5, t.y + 0.5) - frag;
+    return zTexture(uv + vec2(d.x, -d.y) * TEXTURE_PIXEL_SIZE);
+}
+
+void fragment() {
+    highp vec2 frag = vec2(localUV.x * size, size - localUV.y * size);
+    highp vec2 p = (frag - size * 0.5) * ROOM + size * 0.5;
+    if (mirror > 0.5)
+        p.x = size - p.x;
+
+    highp vec2 q = p;
+    if (swollen > 0.5)
+        q -= swell(p);
+
+    highp vec2 shift = vec2(0.0);
+    if (flesh.z > 0.0)
+        shift = flow(q);
+
+    highp vec4 result = vec4(0.0);
+
+    // the larva and the proboscis are in front of everything, they go with the parts they sit on
+    if (rider > 0.5 || tube > 0.5) {
+        for (highp int i = 0; i < PARTS; i++) {
+            highp float part = float(i + 1);
+            bool carries = abs(part - rider) < 0.5;
+            bool sucks = abs(part - tube) < 0.5;
+            if (!carries && !sucks)
+                continue;
+
+            highp vec2 t = turned(i, q - shift * soft[i]);
+            if (outside(t))
+                continue;
+
+            if (carries && tilePixel(RIDER_COLUMN, t).a > 0.5 || sucks && tilePixel(TUBE_COLUMN, t).a > 0.5)
+                result = spritePixel(UV, t, frag);
+        }
+    }
+
+    // the first part that has a pixel here covers the others
+    bool found = result.a > 0.0;
+    for (highp int i = 0; i < PARTS; i++) {
+        if (found || float(i) >= count)
+            continue;
+
+        highp vec2 t = turned(i, (kind[i] > 2.5 ? p : q) - shift * soft[i]);
+        if (outside(t))
+            continue;
+
+        highp vec4 tile = tilePixel(float(i), t);
+        if (tile.a < 0.25)
+            continue;
+
+        found = true;
+        if (body > 0.5)
+            result = vec4(tile.rgb, 1.0);
+        else if (tile.a > 0.75)
+            result = spritePixel(UV, t, frag);
+    }
+
+    COLOR = result;
+}
