@@ -38,7 +38,7 @@
       fix1:
         shape:
           !type:PhysShapeAabb
-          bounds: "-0.5,1.4375,0,6"
+          bounds: "-0.5,1.7188,0,6"
         layer:
         - HighImpassable
         - MidImpassable
@@ -47,7 +47,7 @@
       fix2:
         shape:
           !type:PhysShapeAabb
-          bounds: "0,0.9375,0.5,5.6562"
+          bounds: "0,1.375,0.5,5.6562"
         layer:
         - HighImpassable
         - MidImpassable
@@ -56,7 +56,7 @@
       fix3:
         shape:
           !type:PhysShapeAabb
-          bounds: "0.5,0.4375,1,5"
+          bounds: "0.5,0.71875,1,5"
         layer:
         - HighImpassable
         - MidImpassable
@@ -65,7 +65,7 @@
       fix4:
         shape:
           !type:PhysShapeAabb
-          bounds: "1,-0.0625,1.5,4.6562"
+          bounds: "1,0.375,1.5,4.6562"
         layer:
         - HighImpassable
         - MidImpassable
@@ -87,7 +87,7 @@
       fix1:
         shape:
           !type:PhysShapeAabb
-          bounds: "-0.5,1.4375,0,5.5"
+          bounds: "-0.5,1.7188,0,5.5"
         layer:
         - HighImpassable
         - MidImpassable
@@ -96,7 +96,7 @@
       fix2:
         shape:
           !type:PhysShapeAabb
-          bounds: "0,0.9375,0.5,5.5"
+          bounds: "0,1.375,0.5,5.5"
         layer:
         - HighImpassable
         - MidImpassable
@@ -105,7 +105,7 @@
       fix3:
         shape:
           !type:PhysShapeAabb
-          bounds: "0.5,0.4375,1,5"
+          bounds: "0.5,0.71875,1,5"
         layer:
         - HighImpassable
         - MidImpassable
@@ -114,7 +114,7 @@
       fix4:
         shape:
           !type:PhysShapeAabb
-          bounds: "1,-0.0625,1.5,4.6562"
+          bounds: "1,0.4375,1.5,4.6562"
         layer:
         - HighImpassable
         - MidImpassable
@@ -136,7 +136,7 @@
       fix1:
         shape:
           !type:PhysShapeAabb
-          bounds: "-0.5,1.4375,0,5.5"
+          bounds: "-0.5,1.7188,0,5.5"
         layer:
         - HighImpassable
         - MidImpassable
@@ -145,7 +145,7 @@
       fix2:
         shape:
           !type:PhysShapeAabb
-          bounds: "0,0.9375,0.5,5.5"
+          bounds: "0,1.375,0.5,5.5"
         layer:
         - HighImpassable
         - MidImpassable
@@ -154,7 +154,7 @@
       fix3:
         shape:
           !type:PhysShapeAabb
-          bounds: "0.5,0.4375,1,5"
+          bounds: "0.5,0.71875,1,5"
         layer:
         - HighImpassable
         - MidImpassable
@@ -163,7 +163,7 @@
       fix4:
         shape:
           !type:PhysShapeAabb
-          bounds: "1,-0.0625,1.5,4.6562"
+          bounds: "1,0.375,1.5,4.6562"
         layer:
         - HighImpassable
         - MidImpassable
@@ -185,7 +185,7 @@
       fix1:
         shape:
           !type:PhysShapeAabb
-          bounds: "-0.5,-0.0625,0,4.6562"
+          bounds: "-0.5,0.375,0,4.6562"
         layer:
         - HighImpassable
         - MidImpassable
@@ -194,7 +194,7 @@
       fix2:
         shape:
           !type:PhysShapeAabb
-          bounds: "0,0.4375,0.5,5"
+          bounds: "0,0.71875,0.5,5"
         layer:
         - HighImpassable
         - MidImpassable
@@ -203,7 +203,7 @@
       fix3:
         shape:
           !type:PhysShapeAabb
-          bounds: "0.5,0.9375,1,5.6562"
+          bounds: "0.5,1.375,1,5.6562"
         layer:
         - HighImpassable
         - MidImpassable
@@ -212,7 +212,7 @@
       fix4:
         shape:
           !type:PhysShapeAabb
-          bounds: "1,1.4375,1.5,6"
+          bounds: "1,1.7188,1.5,6"
         layer:
         - HighImpassable
         - MidImpassable
@@ -234,7 +234,7 @@
       fix1:
         shape:
           !type:PhysShapeAabb
-          bounds: "-0.5,-0.0625,0,4.6562"
+          bounds: "-0.5,0.4375,0,4.6562"
         layer:
         - HighImpassable
         - MidImpassable
@@ -243,7 +243,7 @@
       fix2:
         shape:
           !type:PhysShapeAabb
-          bounds: "0,0.4375,0.5,5"
+          bounds: "0,0.71875,0.5,5"
         layer:
         - HighImpassable
         - MidImpassable
@@ -252,7 +252,7 @@
       fix3:
         shape:
           !type:PhysShapeAabb
-          bounds: "0.5,0.9375,1,5.5"
+          bounds: "0.5,1.375,1,5.5"
         layer:
         - HighImpassable
         - MidImpassable
@@ -261,7 +261,7 @@
       fix4:
         shape:
           !type:PhysShapeAabb
-          bounds: "1,1.4375,1.5,5.5"
+          bounds: "1,1.7188,1.5,5.5"
         layer:
         - HighImpassable
         - MidImpassable
@@ -283,7 +283,7 @@
       fix1:
         shape:
           !type:PhysShapeAabb
-          bounds: "-0.5,-0.0625,0,4.6562"
+          bounds: "-0.5,0.375,0,4.6562"
         layer:
         - HighImpassable
         - MidImpassable
@@ -292,7 +292,7 @@
       fix2:
         shape:
           !type:PhysShapeAabb
-          bounds: "0,0.4375,0.5,5"
+          bounds: "0,0.71875,0.5,5"
         layer:
         - HighImpassable
         - MidImpassable
@@ -301,7 +301,7 @@
       fix3:
         shape:
           !type:PhysShapeAabb
-          bounds: "0.5,0.9375,1,5.5"
+          bounds: "0.5,1.375,1,5.5"
         layer:
         - HighImpassable
         - MidImpassable
@@ -310,7 +310,7 @@
       fix4:
         shape:
           !type:PhysShapeAabb
-          bounds: "1,1.4375,1.5,5.5"
+          bounds: "1,1.7188,1.5,5.5"
         layer:
         - HighImpassable
         - MidImpassable
@@ -461,7 +461,7 @@
       fix1:
         shape:
           !type:PhysShapeAabb
-          bounds: "-0.5,0.4375,0,3.5"
+          bounds: "-0.5,0.71875,0,3.5"
         layer:
         - HighImpassable
         - MidImpassable
@@ -470,7 +470,7 @@
       fix2:
         shape:
           !type:PhysShapeAabb
-          bounds: "0,-0.0625,0.5,3.5"
+          bounds: "0,0.375,0.5,3.5"
         layer:
         - HighImpassable
         - MidImpassable
@@ -492,7 +492,7 @@
       fix1:
         shape:
           !type:PhysShapeAabb
-          bounds: "-0.5,0.4375,0,3.7188"
+          bounds: "-0.5,0.71875,0,3.7188"
         layer:
         - HighImpassable
         - MidImpassable
@@ -501,7 +501,7 @@
       fix2:
         shape:
           !type:PhysShapeAabb
-          bounds: "0,-0.0625,0.5,5.125"
+          bounds: "0,0.375,0.5,5.125"
         layer:
         - HighImpassable
         - MidImpassable
@@ -554,7 +554,7 @@
       fix1:
         shape:
           !type:PhysShapeAabb
-          bounds: "-0.5,-0.0625,0,3.5"
+          bounds: "-0.5,0.375,0,3.5"
         layer:
         - HighImpassable
         - MidImpassable
@@ -563,7 +563,7 @@
       fix2:
         shape:
           !type:PhysShapeAabb
-          bounds: "0,0.4375,0.5,3.5"
+          bounds: "0,0.71875,0.5,3.5"
         layer:
         - HighImpassable
         - MidImpassable
@@ -585,7 +585,7 @@
       fix1:
         shape:
           !type:PhysShapeAabb
-          bounds: "-0.5,-0.0625,0,5.125"
+          bounds: "-0.5,0.375,0,5.125"
         layer:
         - HighImpassable
         - MidImpassable
@@ -594,7 +594,7 @@
       fix2:
         shape:
           !type:PhysShapeAabb
-          bounds: "0,0.4375,0.5,3.7188"
+          bounds: "0,0.71875,0.5,3.7188"
         layer:
         - HighImpassable
         - MidImpassable
@@ -625,7 +625,7 @@
       fix2:
         shape:
           !type:PhysShapeAabb
-          bounds: "0,-0.0625,0.5,4.1562"
+          bounds: "0,0.125,0.5,4.1562"
         layer:
         - HighImpassable
         - MidImpassable
@@ -634,7 +634,7 @@
       fix3:
         shape:
           !type:PhysShapeAabb
-          bounds: "0.5,-0.0625,1,4.1875"
+          bounds: "0.5,0.125,1,4.1875"
         layer:
         - HighImpassable
         - MidImpassable
@@ -643,7 +643,7 @@
       fix4:
         shape:
           !type:PhysShapeAabb
-          bounds: "1,-0.0625,1.5,4.1562"
+          bounds: "1,0.1875,1.5,4.1562"
         layer:
         - HighImpassable
         - MidImpassable
