@@ -1,0 +1,328 @@
+// Walking for 32x32 people layers. The person is rigged like a cut-out doll: the legs turn at the hip, knee and
+// ankle, the arms at the shoulder and elbow, and every layer of the person (body, clothes) gets the same pose, so the
+// clothes go with the limbs under them. Nothing is redrawn and nothing is drawn outside the layer's own frame.
+// Every part stays whole and only turns or moves as one piece, like a cut-out doll; each fragment finds the rest
+// point it shows by undoing the turns, so the parts turn smoothly at screen resolution.
+// Coordinates are frame pixels, x to the right, y down from the top of the frame. Side poses are worked out for a
+// person facing east, a person facing west is the mirror of it.
+
+// 0 seen from the front or the back, 1 seen from the side, 2 a thing that only rises and falls with the body,
+// 3 the copy of a layer drawn on top of the whole person that shows only its swinging arms
+uniform highp float mode;
+// 1 for an arm that swings: it is drawn by the arm copies on top, not by the layer itself. Side: A the near arm.
+// Front: A the arm in the left half of the frame
+uniform highp float freeA;
+uniform highp float freeB;
+// for the arm copies: 1 seen from the side
+uniform highp float sideView;
+// 1 when facing west: the frame is mirrored to the east pose
+uniform highp float mirror;
+// pixels the body is lowered by
+uniform highp float bob;
+// side: hip, knee and ankle turns of the near (A) and the far (B) leg. Positive turns move the lower end forward
+uniform highp float legA;
+uniform highp float kneeA;
+uniform highp float footA;
+uniform highp float legB;
+uniform highp float kneeB;
+uniform highp float footB;
+// front: pixels each foot is above its standing place, A is the leg in the left half of the frame
+uniform highp float liftA;
+uniform highp float liftB;
+// shoulder and elbow turns. Side: A the near arm, B the far one. Front: A the arm in the left half of the frame
+uniform highp float armA;
+uniform highp float elbowA;
+uniform highp float armB;
+uniform highp float elbowB;
+// front: pixels the forearm and hand of each arm move down (negative: up). An arm swinging away from the camera
+// rises, one swinging towards it comes down
+uniform highp float handA;
+uniform highp float handB;
+// front: 1 for an arm that is in front of a person seen from the back, the trunk covers it
+uniform highp float coveredA;
+uniform highp float coveredB;
+// brightness of the far leg and arm seen from the side
+uniform highp float farShade;
+// 1 if the atlas UV grows downwards with the frame rows, -1 if upwards (as in Clyde)
+uniform highp float uvFlipY;
+// 1 for a layer with a displacement map (clothes fitted to another body shape). The map is read at the rest texel, so
+// the clothes are fitted first and turned after. Same names as in displacement.swsl, the engine fills them
+uniform highp float displaced;
+uniform sampler2D displacementMap;
+uniform highp float displacementSize;
+uniform highp vec4 displacementUV;
+
+varying highp vec2 localUV;
+
+const highp float SIZE = 32.0;
+// the first row of the legs, the rows above belong to the body
+const highp float HIP = 24.0;
+// seen from the side the thigh starts higher, under the edge of the body, or it would be too short to see it turn
+const highp float SIDE_HIP = 22.0;
+// the same seen from the front or the back: the whole thigh steps, the pelvis above it stays
+const highp float FRONT_HIP = 22.0;
+// seen from the front the thigh rises by this share of its foot, the knee bends for the rest
+const highp float FRONT_THIGH = 0.7;
+// the first row of the shin
+const highp float KNEE = 26.0;
+
+void vertex() {
+    localUV = tCoord2;
+}
+
+highp vec2 turn(highp vec2 v, highp float a) {
+    highp float c = cos(a);
+    highp float s = sin(a);
+    return vec2(v.x * c + v.y * s, -v.x * s + v.y * c);
+}
+
+// The rest point that lands on p when the part turns by a around the pivot
+highp vec2 undo(highp vec2 p, highp vec2 pivot, highp float a) {
+    return pivot + turn(p - pivot, -a);
+}
+
+// The texel at the rest texel t (in the pose space, mirrored back for the west), seen from the fragment at frag
+highp vec4 texel(highp vec2 frag, highp vec2 t) {
+    if (t.x < 0.0 || t.x >= SIZE || t.y < 0.0 || t.y >= SIZE)
+        return vec4(0.0);
+
+    highp float x = mirror > 0.5 ? SIZE - 1.0 - t.x : t.x;
+    highp vec2 d = vec2(x + 0.5, t.y + 0.5) - frag;
+    highp vec2 uv = UV + vec2(d.x, d.y * uvFlipY) * TEXTURE_PIXEL_SIZE;
+    if (displaced < 0.5)
+        return zTexture(uv);
+
+    highp vec2 rest = vec2((x + 0.5) / SIZE, 1.0 - (t.y + 0.5) / SIZE);
+    highp vec4 map = texture2D(displacementMap, mix(displacementUV.xy, displacementUV.zw, rest));
+    highp vec2 shift = (map.xy - vec2(128.0 / 255.0)) / (1.0 - 128.0 / 255.0);
+    highp vec4 c = zTexture(uv + shift * TEXTURE_PIXEL_SIZE * displacementSize * vec2(1.0, -1.0));
+    c.a *= map.a;
+    return c;
+}
+
+// Front-to-back: what is already there covers what comes behind
+highp vec4 behind(highp vec4 acc, highp vec4 c, highp float shade) {
+    highp float k = (1.0 - acc.a) * c.a;
+    return vec4(acc.rgb + c.rgb * shade * k, acc.a + k);
+}
+
+// The near arm seen from the east, pixel for pixel as the body draws it: the upper arm in rows 12-17, the hand in
+// rows 18-21. Clothes over it go with it, the rest of them stays with the body
+bool sideArm(highp vec2 t) {
+    if (t.y >= 12.0 && t.y < 14.0)
+        return t.x >= 11.0 && t.x < 16.0;
+    if (t.y >= 14.0 && t.y < 18.0)
+        return t.x >= 11.0 && t.x < 15.0;
+    if (t.y >= 18.0 && t.y < 21.0)
+        return t.x >= 12.0 && t.x < 16.0;
+    if (t.y >= 21.0 && t.y < 22.0)
+        return t.x >= 13.0 && t.x < 15.0;
+    return false;
+}
+
+// The arm in the left half of the frame seen from the front or the back, pixel for pixel; the other one is its mirror
+bool frontArmMask(highp vec2 t, bool left) {
+    highp float x = left ? t.x : 30.0 - t.x;
+    if (t.y >= 11.0 && t.y < 12.0)
+        return x >= 10.0 && x < 11.0;
+    if (t.y >= 12.0 && t.y < 13.0)
+        return x >= 9.0 && x < 11.0;
+    if (t.y >= 13.0 && t.y < 15.0)
+        return x >= 8.0 && x < 11.0;
+    if (t.y >= 15.0 && t.y < 16.0)
+        return x >= 7.0 && x < 11.0;
+    if (t.y >= 16.0 && t.y < 18.0)
+        return x >= 7.0 && x < 10.0;
+    if (t.y >= 18.0 && t.y < 21.0)
+        return x >= 7.0 && x < 11.0;
+    if (t.y >= 21.0 && t.y < 22.0)
+        return x >= 8.0 && x < 10.0;
+    return false;
+}
+
+highp vec4 sideLeg(highp vec2 frag, highp vec2 p, highp float hip, highp float knee, highp float foot) {
+    highp vec2 r0 = undo(p, vec2(15.5, SIDE_HIP), hip);
+    highp vec2 r1 = undo(r0, vec2(15.5, 26.0), -knee);
+    highp vec2 r2 = undo(r1, vec2(15.5, 29.0), foot);
+
+    // the rows overlap by one so no crack opens at a bent knee
+    highp vec2 t = floor(r2);
+    if (t.y >= 29.0) {
+        highp vec4 c = texel(frag, t);
+        if (c.a > 0.0)
+            return c;
+    }
+
+    t = floor(r1);
+    if (t.y >= 26.0 && t.y < 30.0) {
+        highp vec4 c = texel(frag, t);
+        if (c.a > 0.0)
+            return c;
+    }
+
+    t = floor(r0);
+    if (t.y >= SIDE_HIP && t.y < 27.0)
+        return texel(frag, t);
+
+    return vec4(0.0);
+}
+
+// Whether the bare leg in this pose covers the point. Every layer knows it, so the far boot does not lie over the near
+// trousers though boots are drawn after them
+bool sideLegCovers(highp vec2 p, highp float hip, highp float knee, highp float foot) {
+    highp vec2 r0 = undo(p, vec2(15.5, SIDE_HIP), hip);
+    highp vec2 r1 = undo(r0, vec2(15.5, 26.0), -knee);
+    highp vec2 r2 = undo(r1, vec2(15.5, 29.0), foot);
+    if (r2.y >= 29.0 && r2.y < 32.0 && r2.x >= 13.0 && r2.x < 19.0)
+        return true;
+    if (r1.y >= 26.0 && r1.y < 30.0 && r1.x >= 13.0 && r1.x < 18.0)
+        return true;
+    return r0.y >= SIDE_HIP && r0.y < 27.0 && r0.x >= 13.0 && r0.x < 18.0;
+}
+
+highp vec4 sideArmPose(highp vec2 frag, highp vec2 p, highp float shoulder, highp float elbow) {
+    highp vec2 r0 = undo(p, vec2(13.5, 12.5), shoulder);
+    highp vec2 r1 = undo(r0, vec2(13.5, 17.5), elbow);
+
+    highp vec2 t = floor(r1);
+    if (t.y >= 18.0 && sideArm(t)) {
+        highp vec4 c = texel(frag, t);
+        if (c.a > 0.0)
+            return c;
+    }
+
+    t = floor(r0);
+    if (t.y < 18.0 && sideArm(t))
+        return texel(frag, t);
+
+    return vec4(0.0);
+}
+
+highp vec4 frontArm(highp vec2 frag, highp vec2 p, highp float x, bool left, highp float shoulder, highp float elbow,
+    highp float hand) {
+    highp vec2 r0 = undo(p, vec2(x, 11.5), shoulder);
+    highp vec2 r1 = undo(r0 - vec2(0.0, hand), vec2(x, 17.5), elbow);
+
+    highp vec2 t = floor(r1);
+    if (t.y >= 18.0 && frontArmMask(t, left)) {
+        highp vec4 c = texel(frag, t);
+        if (c.a > 0.0)
+            return c;
+    }
+
+    t = floor(r0);
+    if (t.y < 18.0 && frontArmMask(t, left)) {
+        highp vec4 c = texel(frag, t);
+        if (c.a > 0.0)
+            return c;
+    }
+
+    // the forearm goes on up under the sleeve, so no gap opens at the elbow when the hand comes down
+    t = floor(r1);
+    if (hand > 0.0 && t.y >= 16.0 && t.y < 18.0 && frontArmMask(t, left))
+        return texel(frag, t);
+
+    return vec4(0.0);
+}
+
+// A leg seen from the front is two whole pieces: the thigh rises under the pelvis, the shin with the foot rises more,
+// in front of it
+highp vec4 frontLeg(highp vec2 frag, highp vec2 p, bool left, highp float lift) {
+    highp vec2 t = floor(vec2(p.x, p.y + lift));
+    if (t.y >= KNEE && (left ? t.x < 16.0 : t.x >= 16.0)) {
+        highp vec4 c = texel(frag, t);
+        if (c.a > 0.0)
+            return c;
+    }
+
+    t = floor(vec2(p.x, p.y + lift * FRONT_THIGH));
+    if (t.y >= FRONT_HIP && t.y < KNEE + 1.0 && (left ? t.x < 16.0 : t.x >= 16.0))
+        return texel(frag, t);
+
+    return vec4(0.0);
+}
+
+// No return in here: the engine puts this body into its own main and writes the colour after it
+void fragment() {
+    highp vec2 frag = vec2(localUV.x * SIZE, SIZE - localUV.y * SIZE);
+    highp vec2 p = vec2(mirror > 0.5 ? SIZE - frag.x : frag.x, frag.y);
+    // the body is lowered by bob: the rest point is that much higher
+    highp vec2 pb = vec2(p.x, p.y - bob);
+    highp vec4 acc = vec4(0.0);
+
+    bool side = mode > 0.5 && mode < 1.5;
+    bool front = mode < 0.5;
+
+    if (mode > 2.5) {
+        // the arm copies on top: only the swinging arms, so they lie over the chest of every layer, a vest included
+        if (sideView > 0.5) {
+            if (freeA > 0.5)
+                acc = behind(acc, sideArmPose(frag, pb, armA, elbowA), 1.0);
+        } else {
+            bool trunk = pb.x >= 11.0 && pb.x < 20.0;
+            if (freeA > 0.5 && !(coveredA > 0.5 && trunk))
+                acc = behind(acc, frontArm(frag, pb, 9.0, true, armA, elbowA, handA), 1.0);
+            if (freeB > 0.5 && !(coveredB > 0.5 && trunk))
+                acc = behind(acc, frontArm(frag, pb, 22.0, false, armB, elbowB, handB), 1.0);
+        }
+    } else if (mode > 1.5) {
+        acc = behind(acc, texel(frag, floor(pb)), 1.0);
+    } else if (side) {
+        if (freeA < 0.5)
+            acc = behind(acc, sideArmPose(frag, pb, armA, elbowA), 1.0);
+        acc = behind(acc, sideLeg(frag, pb, legA, kneeA, footA), 1.0);
+
+        // the body; where the swinging near arm was, the chest is filled from the columns in front of it
+        highp vec2 t = floor(pb);
+        if (t.y < HIP) {
+            highp vec4 c = vec4(0.0);
+            if (sideArm(t)) {
+                if (freeA < 0.5) {
+                    c = vec4(0.0);
+                } else if ((t.x >= 12.0 || texel(frag, t).a > 0.0) && texel(frag, vec2(16.0, t.y)).a > 0.0) {
+                    c = texel(frag, vec2(min(19.0, 16.0 + max(0.0, t.x - 12.0)), t.y));
+                    // the chest may end before that column: the one next to the arm is there for sure
+                    if (c.a <= 0.0)
+                        c = texel(frag, vec2(16.0, t.y));
+                }
+            } else if (!(t.x >= 20.0 && t.y >= 17.0 && t.y < 22.0)) {
+                c = texel(frag, t);
+            }
+            acc = behind(acc, c, 1.0);
+        }
+
+        if (!sideLegCovers(pb, legA, kneeA, footA))
+            acc = behind(acc, sideLeg(frag, pb, legB, kneeB, footB), farShade);
+
+        // the far arm is the near one at the far shoulder, seen only beside the chest
+        if (p.x >= 20.0 || p.x < 11.0)
+            acc = behind(acc, sideArmPose(frag, pb - vec2(3.0, 0.0), armB, elbowB), farShade);
+    } else if (front) {
+        if (freeA < 0.5)
+            acc = behind(acc, frontArm(frag, pb, 9.0, true, armA, elbowA, handA), 1.0);
+        if (freeB < 0.5)
+            acc = behind(acc, frontArm(frag, pb, 22.0, false, armB, elbowB, handB), 1.0);
+
+        // the pelvis covers the thighs rising under it, what is left of the body fills in behind them
+        highp vec2 t = floor(pb);
+        bool pelvis = t.y >= 20.0 && t.y < FRONT_HIP && !frontArmMask(t, true) && !frontArmMask(t, false);
+        if (pelvis)
+            acc = behind(acc, texel(frag, t), 1.0);
+        acc = behind(acc, frontLeg(frag, p, true, liftA), 1.0);
+        acc = behind(acc, frontLeg(frag, p, false, liftB), 1.0);
+
+        if (t.y < HIP) {
+            if (!frontArmMask(t, true) && !frontArmMask(t, false)) {
+                acc = behind(acc, texel(frag, t), 1.0);
+            } else if (t.x == 10.0 || t.x == 20.0) {
+                // the column where the arm meets the chest: under the arm the chest goes on like its next column
+                acc = behind(acc, texel(frag, vec2(t.x == 10.0 ? 11.0 : 19.0, t.y)), 1.0);
+            } else if (t.y < 14.0 && (t.x == 9.0 || t.x == 21.0)) {
+                // the chest reaches under the shoulder: the clothes over it stay there too
+                acc = behind(acc, texel(frag, t), 1.0);
+            }
+        }
+    }
+
+    COLOR = acc.a > 0.0 ? vec4(acc.rgb / acc.a, acc.a) : vec4(0.0);
+}

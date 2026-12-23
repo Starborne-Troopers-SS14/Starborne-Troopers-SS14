@@ -1,0 +1,970 @@
+# How bugs walk, see ST14BugWalkSystem. Numbers are pixels of the sprite frame, x to the right, y down.
+# parts: a column of frames for each part, a row for the south, north and east view; west is the mirror of east. A part
+# is drawn whole, also where others cover it at rest: those pixels are half transparent, so wounds do not show on them.
+# A standing bug is drawn from the parts as well, so at rest all of them together must look like the sprite. No more
+# than 24 parts, 20 for a bug that can carry a larva. It has the larva in column 21 and its proboscis in column 22.
+# Parts with lower numbers are drawn over the ones with higher numbers. The parts of a leg that is straight are upright
+# pictures twice as fine as the sprite: the thin black legs of the far side stay clean that way at every angle.
+- type: st14WalkRig
+  id: ST14BugWarrior
+  parts: /Textures/_ST14/Mobs/Bugs/warrior_walk_parts.png
+  riderStates: [ alive_larva ]
+  views:
+    South:
+      body: 12
+      pelvis: 15
+      rider: 11
+      swaying:
+      - part: 11
+        pivot: 32, 21.5
+        angle: -1.5, 1.5
+        lag: 0.1
+      - part: 16
+        pivot: 32, 30
+        angle: 2, -2
+        lag: 0.2
+      - part: 5
+        pivot: 23.5, 24.5
+        angle: -2, 2
+      - part: 3
+        pivot: 20, 25.5
+        angle: -2, 2
+        lag: 0.06
+        parent: 5
+      - part: 1
+        pivot: 16.5, 10.5
+        angle: 2.5, -2.5
+        lag: 0.12
+        parent: 3
+      - part: 6
+        pivot: 40.5, 24.5
+        angle: 2, -2
+      - part: 4
+        pivot: 44, 25.5
+        angle: 2, -2
+        lag: 0.06
+        parent: 6
+      - part: 2
+        pivot: 47.5, 10.5
+        angle: -2.5, 2.5
+        lag: 0.12
+        parent: 4
+      legs:
+      - thigh: 13
+        middle: 8
+        shin: 7
+        hip: 22.5, 32.5
+        knee: 18.5, 43.5
+        top: 6.5, 25.8
+        foot: 1.3, 58
+        kneeFollow: 0.2
+        topFollow: 0.75
+        front: 0, 8
+        back: 0, -8
+        lift: 6
+      - thigh: 14
+        middle: 10
+        shin: 9
+        hip: 41.5, 32.5
+        knee: 45.5, 43.5
+        top: 57.5, 25.8
+        foot: 62.7, 58
+        kneeFollow: 0.2
+        topFollow: 0.75
+        front: 0, 8
+        back: 0, -8
+        lift: 6
+        phase: 0.5
+      - middle: 18
+        shin: 17
+        hip: 21.57, 31.7
+        top: 11.95, 22.55
+        foot: 7.43, 49.98
+        straight: true
+        topFollow: 0.7
+        front: -0.5, 6
+        back: 2, -6
+        lift: 4
+        phase: 0.5
+      - middle: 20
+        shin: 19
+        hip: 42.43, 31.7
+        top: 52.05, 22.55
+        foot: 56.57, 49.98
+        straight: true
+        topFollow: 0.7
+        front: 0.5, 6
+        back: -2, -6
+        lift: 4
+    North:
+      body: 10
+      pelvis: 13
+      rider: 9
+      swaying:
+      - part: 9
+        pivot: 32, 12.5
+        angle: -1.5, 1.5
+        lag: 0.1
+      - part: 3
+        pivot: 22.5, 19.5
+        angle: -2.5, 2.5
+      - part: 1
+        pivot: 20.5, 16.5
+        angle: 2.5, -2.5
+        lag: 0.1
+        parent: 3
+      - part: 4
+        pivot: 41.5, 19.5
+        angle: 2.5, -2.5
+      - part: 2
+        pivot: 43.5, 16.5
+        angle: -2.5, 2.5
+        lag: 0.1
+        parent: 4
+      legs:
+      - thigh: 11
+        middle: 6
+        shin: 5
+        hip: 22.5, 32.5
+        knee: 18.5, 43.5
+        top: 6.5, 25.8
+        foot: 1.3, 58
+        kneeFollow: 0.2
+        topFollow: 0.75
+        front: 0, -8
+        back: 0, 8
+        lift: 6
+      - thigh: 12
+        middle: 8
+        shin: 7
+        hip: 41.5, 32.5
+        knee: 45.5, 43.5
+        top: 57.5, 25.8
+        foot: 62.7, 58
+        kneeFollow: 0.2
+        topFollow: 0.75
+        front: 0, -8
+        back: 0, 8
+        lift: 6
+        phase: 0.5
+      - middle: 14
+        shin: 15
+        hip: 20.95, 30.39
+        top: 12.11, 22.06
+        foot: 7.27, 50.81
+        straight: true
+        topFollow: 0.7
+        front: 0, -6
+        back: 0, 6
+        lift: 4
+        phase: 0.5
+      - middle: 16
+        shin: 17
+        hip: 43.05, 30.39
+        top: 51.89, 22.06
+        foot: 56.73, 50.81
+        straight: true
+        topFollow: 0.7
+        front: 0, -6
+        back: 0, 6
+        lift: 4
+    East:
+      body: 10
+      pelvis: 11
+      rider: 10
+      swaying:
+      - part: 9
+        pivot: 23.5, 21.5
+        angle: -3, 4
+        lag: 0.12
+      - part: 8
+        pivot: 40.5, 28.5
+        angle: 2, -3
+        lag: 0.06
+      - part: 14
+        pivot: 41, 17.5
+        angle: 2, -2
+        lag: 0.2
+      - part: 3
+        pivot: 40.5, 22.5
+        angle: -1.5, 2
+      - part: 2
+        pivot: 47.5, 23.5
+        angle: -2, 2
+        lag: 0.08
+        parent: 3
+      - part: 1
+        pivot: 52.5, 6
+        angle: 3, -3
+        lag: 0.16
+        parent: 2
+      legs:
+      - thigh: 12
+        middle: 5
+        shin: 4
+        hip: 38.5, 32
+        knee: 44, 42.5
+        top: 54.5, 31.5
+        foot: 62.8, 58
+        kneeFollow: 0.15
+        topFollow: 0.5
+        front: 9.5, 0
+        back: -6.5, 0
+        lift: 6
+      - thigh: 13
+        middle: 7
+        shin: 6
+        hip: 24.5, 30.5
+        knee: 20, 45.5
+        top: 9.5, 25.5
+        foot: 1, 57
+        kneeFollow: 0.15
+        topFollow: 0.55
+        front: 6.5, 0
+        back: -9.5, 0
+        lift: 6
+        phase: 0.5
+      - thigh: 20
+        middle: 16
+        shin: 15
+        hip: 28.05, 31.57
+        knee: 23.95, 37.4
+        top: 14.76, 28.14
+        foot: 10.34, 53.17
+        straight: true
+        kneeFollow: 0.12
+        topFollow: 0.72
+        front: 8, 0
+        back: -8, 0
+        lift: 5
+      - thigh: 18
+        shin: 17
+        hip: 35.66, 34.91
+        knee: 33.59, 41.73
+        top: 37.99, 36.23
+        foot: 46.73, 54.13
+        straight: true
+        kneeFollow: 0.2
+        topFollow: 0.3
+        front: 8, 0
+        back: -6.5, 0
+        lift: 4.5
+        phase: 0.5
+
+# the tiger has the outline of the warrior, pixel for pixel
+- type: st14WalkRig
+  parent: ST14BugWarrior
+  id: ST14BugTiger
+  parts: /Textures/_ST14/Mobs/Bugs/tiger_walk_parts.png
+
+# the brain bug is a sack of flesh: a heave runs through it from the tail to the front, seen from the front it waddles, and
+# the flesh sloshes when it starts and stops. Its own pale feet step one after another, and the small bugs that carry it
+# patter on their legs: all the legs that step together are one part
+- type: st14WalkRig
+  id: ST14BrainBug
+  parts: /Textures/_ST14/Mobs/Bugs/brain_walk_parts.png
+  size: 96
+  riderStates: [ alive_larva, sucking_larva ]
+  tubeStates: [ sucking, sucking_larva ]
+  runStride: 1.2
+  bob: 0
+  ease: 4
+  slosh: 0.8
+  views:
+    South:
+      rider: 2
+      tube: 1
+      flesh:
+        soft: { 1: 0.8, 2: 1, 3: 1, 4: 1 }
+        middle: 48
+        ground: 74
+        height: 57
+        width: 48
+        heave: 0, 1.1
+        heaveLag: 0, -0.014
+        sway: 2.3
+        swayLag: 0.13
+        squash: 0.9
+        bulge: 0.6
+      swaying:
+      - part: 1
+        pivot: 48, 76
+        angle: -1.3, 1.3
+        lag: 0.62
+      - part: 3
+        pivot: 30.5, 30
+        angle: -1.1, 1.1
+        lag: 0.7
+      - part: 4
+        pivot: 65.5, 30
+        angle: -1.1, 1.1
+        lag: 0.7
+      - part: 7
+        pivot: 25, 62
+        angle: -6, 6
+        move: 0, 0.5
+        rate: 3
+      - part: 8
+        pivot: 71, 62
+        angle: 6, -6
+        move: 0, 0.5
+        rate: 3
+        lag: 0.5
+      - part: 9
+        pivot: 25, 55
+        angle: 5, -5
+        move: 0, 0.5
+        rate: 3
+        lag: 0.3
+      - part: 10
+        pivot: 71, 55
+        angle: -5, 5
+        move: 0, 0.5
+        rate: 3
+        lag: 0.8
+      feet:
+      - part: 5
+        foot: 19, 71
+        hip: 26, 66
+        reach: 0, 2
+        lift: 2
+        rate: 3
+        phase: 0.1
+      - part: 6
+        foot: 77, 71
+        hip: 70, 66
+        reach: 0, 2
+        lift: 2
+        rate: 3
+        phase: 0.6
+    North:
+      rider: 2
+      flesh:
+        soft: { 1: 0.5, 2: 1, 3: 1, 4: 0.8, 5: 0.8, 6: 0.3, 7: 0.3, 8: 0.3, 9: 0.3 }
+        middle: 48
+        ground: 78
+        height: 61
+        width: 48
+        heave: 0, 1.1
+        heaveLag: 0, 0.013
+        sway: 2.3
+        swayLag: 0.13
+        squash: 0.9
+        bulge: 0.6
+      swaying:
+      - part: 1
+        pivot: 48, 62
+        angle: -3.2, 3.2
+        move: 0, 0.4
+        lag: 0.12
+      - part: 2
+        pivot: 48, 40
+        angle: -1, 1
+        move: 0, 0.6
+        lag: 0.2
+      - part: 4
+        pivot: 29, 53
+        angle: -3, 3
+        lag: 0.2
+      - part: 5
+        pivot: 67, 53
+        angle: -3, 3
+        lag: 0.2
+      - part: 12
+        pivot: 24, 59
+        angle: -6, 6
+        move: 0, 0.5
+        rate: 3
+      - part: 13
+        pivot: 72, 59
+        angle: 6, -6
+        move: 0, 0.5
+        rate: 3
+        lag: 0.5
+      - part: 14
+        pivot: 26, 55
+        angle: 5, -5
+        move: 0, 0.5
+        rate: 3
+        lag: 0.3
+      - part: 15
+        pivot: 70, 55
+        angle: -5, 5
+        move: 0, 0.5
+        rate: 3
+        lag: 0.8
+      - part: 16
+        pivot: 35, 76
+        angle: -5, 5
+        move: 0.3, 0.4
+        rate: 3
+      - part: 17
+        pivot: 61, 76
+        angle: -5, 5
+        move: 0.3, 0.4
+        rate: 3
+        lag: 0.5
+      feet:
+      - part: 6
+        foot: 17.5, 78
+        hip: 31, 70
+        reach: 0, -2.6
+        lift: 2.2
+        rate: 3
+      - part: 7
+        foot: 78.5, 78
+        hip: 65, 70
+        reach: 0, -2.6
+        lift: 2.2
+        rate: 3
+        phase: 0.5
+      - part: 8
+        foot: 18.5, 70
+        hip: 28, 65.5
+        reach: 0, -2
+        lift: 1.8
+        rate: 3
+        phase: 0.6
+      - part: 9
+        foot: 77.5, 70
+        hip: 68, 65.5
+        reach: 0, -2
+        lift: 1.8
+        rate: 3
+        phase: 0.1
+      - part: 10
+        foot: 17.5, 65
+        hip: 24, 63
+        reach: 0, -1.2
+        lift: 1.4
+        rate: 3
+        phase: 0.3
+      - part: 11
+        foot: 78.5, 65
+        hip: 72, 63
+        reach: 0, -1.2
+        lift: 1.4
+        rate: 3
+        phase: 0.8
+      - part: 18
+        reach: 0, -0.9
+        lift: 1.2
+        rate: 6
+      - part: 19
+        reach: 0, -0.9
+        lift: 1.2
+        rate: 6
+        phase: 0.5
+    East:
+      rider: 1
+      tube: 1
+      flesh:
+        soft: { 1: 1, 2: 1, 3: 1, 14: 0.4 }
+        middle: 48
+        ground: 74
+        height: 56
+        width: 90
+        heave: 1.9, 2.3
+        heaveLag: 0.0085, 0
+        squash: 0.6
+        bulge: 0.5
+      swaying:
+      - part: 1
+        pivot: 60, 45
+        move: 0.6, -0.3
+        lag: 0.32
+      - part: 3
+        pivot: 42, 54
+        angle: -1.3, 1.3
+        move: 0.7, 0
+        lag: 0.02
+      - part: 9
+        move: 0.5, 0.5
+        rate: 3
+      - part: 10
+        move: 0.5, 0.5
+        rate: 3
+        lag: 0.5
+      - part: 13
+        move: -0.5, 0.5
+        rate: 3
+        lag: 0.25
+      feet:
+      - part: 4
+        foot: 14, 72
+        hip: 21.5, 60.5
+        reach: 3.6, 0
+        lift: 2.4
+        rate: 3
+      - part: 5
+        foot: 26.5, 74.5
+        hip: 32, 60
+        reach: 3.6, 0
+        lift: 2.4
+        rate: 3
+        phase: 0.2
+      - part: 6
+        foot: 38.5, 75.5
+        hip: 43.5, 61.5
+        reach: 3.6, 0
+        lift: 2.4
+        rate: 3
+        phase: 0.4
+      - part: 7
+        foot: 46.5, 78
+        hip: 55, 66.5
+        reach: 3.4, 0
+        lift: 2.2
+        rate: 3
+        phase: 0.6
+      - part: 8
+        foot: 68.5, 77.5
+        hip: 63.5, 66
+        reach: 3.2, 0
+        lift: 2.2
+        rate: 3
+        phase: 0.8
+      - part: 11
+        reach: 1.3, 0
+        lift: 1.2
+        rate: 6
+      - part: 12
+        reach: 1.3, 0
+        lift: 1.2
+        rate: 6
+        phase: 0.5
+      - part: 14
+        foot: 2.5, 61.5
+        hip: 11, 56.5
+        reach: 1.8, 0
+        lift: 1.3
+        phase: 0.15
+
+# the larva is a small grub on four short legs: a heave runs from its shell to its face and pulls the shell along, the
+# legs patter three times in that time. Seen from the front and the back it waddles
+- type: st14WalkRig
+  id: ST14BugLarva
+  parts: /Textures/_ST14/Mobs/Bugs/larva_walk_parts.png
+  size: 32
+  runStride: 1.15
+  bob: 0
+  slosh: 0.225
+  sloshRate: 3.5
+  sloshDamping: 0.25
+  views:
+    South:
+      flesh:
+        soft: { 1: 1, 4: 1 }
+        middle: 16
+        ground: 23.5
+        height: 16
+        width: 12
+        heave: 0, 0.3
+        heaveLag: 0, -0.04
+        sway: 0.6
+        swayLag: 0.12
+        squash: 0.25
+        bulge: 0.5
+      swaying:
+      - part: 4
+        pivot: 16, 18
+        angle: -1.5, 1.5
+        lag: 0.6
+      feet:
+      - part: 2
+        foot: 9, 23.5
+        hip: 11.5, 16
+        reach: 0, 1.4
+        lift: 1.4
+        rate: 3
+      - part: 3
+        foot: 23, 23.5
+        hip: 20.5, 16
+        reach: 0, 1.4
+        lift: 1.4
+        rate: 3
+        phase: 0.5
+      - part: 5
+        foot: 9.5, 22.5
+        hip: 10.5, 14
+        reach: 0, 1.1
+        lift: 1.2
+        rate: 3
+        phase: 0.5
+      - part: 6
+        foot: 22.5, 22.5
+        hip: 21.5, 14
+        reach: 0, 1.1
+        lift: 1.2
+        rate: 3
+    North:
+      flesh:
+        soft: { 1: 1 }
+        middle: 16
+        ground: 23.5
+        height: 14.5
+        width: 12
+        heave: 0, 0.3
+        heaveLag: 0, 0.04
+        sway: 0.5
+        swayLag: 0.12
+        squash: 0.25
+        bulge: 0.5
+      swaying:
+      - part: 1
+        pivot: 16, 13
+        angle: -2.5, 2.5
+        lag: 0.1
+      feet:
+      - part: 2
+        foot: 9, 23.5
+        hip: 11.5, 16
+        reach: 0, -1.4
+        lift: 1.4
+        rate: 3
+      - part: 3
+        foot: 23, 23.5
+        hip: 20.5, 16
+        reach: 0, -1.4
+        lift: 1.4
+        rate: 3
+        phase: 0.5
+      - part: 4
+        foot: 9.5, 22
+        hip: 10.5, 14
+        reach: 0, -1.1
+        lift: 1.2
+        rate: 3
+        phase: 0.5
+      - part: 5
+        foot: 22.5, 22
+        hip: 21.5, 14
+        reach: 0, -1.1
+        lift: 1.2
+        rate: 3
+    East:
+      flesh:
+        soft: { 3: 1 }
+        middle: 16
+        ground: 23.5
+        height: 13.5
+        width: 28
+        heave: 0.55, 0.55
+        heaveLag: 0.018, 0
+        squash: 0.2
+        bulge: 0.3
+      feet:
+      - part: 1
+        foot: 25.8, 23.5
+        hip: 24.5, 14.5
+        reach: 2, 0
+        lift: 1.5
+        rate: 3
+      - part: 2
+        foot: 14.8, 23.5
+        hip: 16, 14.5
+        reach: 2, 0
+        lift: 1.5
+        rate: 3
+        phase: 0.5
+      - part: 4
+        foot: 28.8, 22.5
+        hip: 27, 13.5
+        reach: 1.5, 0
+        lift: 1.2
+        rate: 3
+        phase: 0.5
+      - part: 5
+        foot: 18.5, 23.5
+        hip: 18.3, 14
+        reach: 1.8, 0
+        lift: 1.3
+        rate: 3
+
+# The queen never walks: idle is how many times a second her pose goes round by itself. She is seen from one side only,
+# so her picture has one row. Parts 1-16 are her left limbs, the right ones are their mirror: 1-3 the arm with the
+# blade, 4-7, 8-11 and 12-15 the other arms, from the claw to the shoulder, 16 the feeler. Then 17 the head, 18 the
+# body, 20 the sac, 23 the tip of the tail. Only during a birth: 19 the near side of the opened tail, 21 the larva and
+# 22 the opened tail. At its last key the larva lies where the server puts the real one, see ST14HiveQueen.
+- type: st14WalkRig
+  id: ST14BugQueen
+  parts: /Textures/_ST14/Mobs/Bugs/queen_parts.png
+  size: 128
+  idle: 0.25
+  bob: 0
+  views:
+    South:
+      twins: [ 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16 ]
+      unswollen: [ 21 ]
+      flesh:
+        soft: { 19: 1, 20: 1, 22: 1, 23: 1 }
+        middle: 60
+        ground: 127.5
+        height: 54
+        width: 108
+        heave: 0.5, 0.9
+        heaveLag: 0.008, 0
+        squash: 0.5
+        bulge: 0.4
+      swells:
+      - place: 64, 50
+        radius: 26
+        strength: 0, 0.06
+        lag: 0.5
+        strain: -0.05
+      - place: 64, 19
+        radius: 8
+        strength: -0.04, 0.12
+        lag: 0.4
+        strain: 0.3
+      - place: 57, 86
+        radius: 22
+        strength: 0, 0.05
+        strain: -0.1
+      - place: 34, 108
+        radius: 24
+        strength: 0, 0.05
+        lag: 0.7
+        strain: -0.06
+      - place: 76, 108
+        radius: 18
+        strength: 0, 0.05
+        lag: 0.35
+        strain: -0.06
+      swaying:
+      - part: 18
+        pivot: 64, 60
+        move: 0, 0.4
+        strainMove: 0, 1.6
+      - part: 17
+        pivot: 64, 27
+        angle: -0.8, 0.8
+        move: 0, 0.5
+        lag: 0.08
+        parent: 18
+        strainMove: 0, 1.6
+        strainLag: 0.06
+      - part: 16
+        pivot: 51.5, 25
+        angle: -9, 9
+        rate: 3
+        parent: 17
+        strain: 14
+      - part: 3
+        pivot: 43, 35.5
+        angle: -1.5, 1.5
+        parent: 18
+        strain: -5
+      - part: 2
+        pivot: 20.8, 21.5
+        angle: -2.5, 2.5
+        lag: 0.1
+        parent: 3
+        strain: -7
+        strainLag: 0.05
+      - part: 1
+        pivot: 18.8, 7.3
+        angle: -6, 6
+        lag: 0.22
+        parent: 2
+        strain: 12
+        strainLag: 0.1
+      - part: 7
+        pivot: 41.5, 42
+        angle: -2, 2
+        lag: 0.06
+        parent: 18
+        strain: -4
+      - part: 6
+        pivot: 20.8, 40.6
+        angle: -3, 3
+        lag: 0.15
+        parent: 7
+        strain: -5
+        strainLag: 0.05
+      - part: 5
+        pivot: 8.4, 24.2
+        angle: -3.5, 3.5
+        lag: 0.24
+        parent: 6
+        strain: 8
+        strainLag: 0.1
+      - part: 4
+        pivot: 8.8, 11.2
+        angle: -8, 8
+        lag: 0.36
+        parent: 5
+        strain: 14
+        strainLag: 0.15
+      - part: 11
+        pivot: 39.5, 50.3
+        angle: -2, 2
+        lag: 0.45
+        parent: 18
+        strain: 4
+      - part: 10
+        pivot: 20.8, 48.9
+        angle: -3, 3
+        lag: 0.55
+        parent: 11
+        strain: 5
+        strainLag: 0.05
+      - part: 9
+        pivot: 7.2, 56
+        angle: -4, 4
+        lag: 0.65
+        parent: 10
+        strain: -9
+        strainLag: 0.1
+      - part: 8
+        pivot: 4.3, 64.8
+        angle: -8, 8
+        lag: 0.75
+        parent: 9
+        strain: -14
+        strainLag: 0.15
+      - part: 15
+        pivot: 41.8, 63.2
+        angle: -2, 2
+        lag: 0.7
+        parent: 18
+        strain: 4
+      - part: 14
+        pivot: 28.6, 65.4
+        angle: -3, 3
+        lag: 0.8
+        parent: 15
+        strain: 5
+        strainLag: 0.05
+      - part: 13
+        pivot: 15.3, 78.6
+        angle: -4, 4
+        lag: 0.9
+        parent: 14
+        strain: -9
+        strainLag: 0.1
+      - part: 12
+        pivot: 11.6, 89.9
+        angle: -8, 8
+        parent: 13
+        strain: -14
+        strainLag: 0.15
+      - part: 23
+        pivot: 111, 117
+        angle: -3, 3
+        lag: 0.2
+        keys:
+        - time: 1.45
+        - time: 1.6
+          scale: 1.05, 1.25
+        - time: 1.76
+          scale: 0.8, 0.95
+        - time: 1.77
+          scale: 0, 0
+        - time: 2.35
+          scale: 0, 0
+        - time: 2.36
+          scale: 0.8, 0.95
+        - time: 2.7
+      - part: 22
+        pivot: 116.5, 116.5
+        keys:
+        - time: 1.55
+          move: 2, 5
+          scale: 0, 0
+        - time: 1.56
+          move: 2, 5
+          scale: 0.12, 0.12
+        - time: 1.8
+          scale: 1.05, 1.1
+        - time: 2
+        - time: 2.3
+        - time: 2.55
+          move: 2, 5
+          scale: 0.12, 0.12
+        - time: 2.56
+          scale: 0, 0
+      - part: 19
+        pivot: 116.5, 116.5
+        keys:
+        - time: 1.55
+          move: 2, 5
+          scale: 0, 0
+        - time: 1.56
+          move: 2, 5
+          scale: 0.12, 0.12
+        - time: 1.8
+          scale: 1.05, 1.1
+        - time: 2
+        - time: 2.3
+        - time: 2.55
+          move: 2, 5
+          scale: 0.12, 0.12
+        - time: 2.56
+          scale: 0, 0
+      - part: 21
+        pivot: 111, 117
+        keys:
+        - time: 1.61
+          move: -20, 0
+          scale: 0, 0
+        - time: 1.62
+          move: -20, 0
+          scale: 0.95, 0.6
+        - time: 1.85
+          move: -3, -0.5
+          angle: 3
+          scale: 1.05, 0.68
+        - time: 2.02
+          move: 6, -0.5
+          angle: -4
+          scale: 1.08, 0.8
+        - time: 2.2
+          move: 16, 0
+          angle: 3
+          scale: 1.05, 0.92
+        - time: 2.42
+          move: 24.5, 0
+          angle: -2
+          scale: 0.97, 1.03
+        - time: 2.65
+          move: 26, 0
+      birth:
+        strain:
+        - 0, 0
+        - 0.4, -0.8
+        - 0.75, 1
+        - 1.05, 0.2
+        - 1.5, 1.1
+        - 1.95, 1.2
+        - 2.35, 0.3
+        - 3, 0
+        bulge:
+        - time: 0.4
+          place: 62, 80
+          radius: 10
+          strength: 0
+        - time: 0.75
+          place: 58, 87
+          radius: 16
+          strength: 0.52
+        - time: 1.05
+          place: 75, 105
+          radius: 15
+          strength: 0.5
+        - time: 1.4
+          place: 93, 112
+          radius: 13
+          strength: 0.46
+        - time: 1.62
+          place: 108, 116
+          radius: 11
+          strength: 0.45
+        - time: 1.9
+          place: 112, 117
+          radius: 10
+          strength: 0.15
+        - time: 2.3
+          place: 112, 117
+          radius: 10
+          strength: 0

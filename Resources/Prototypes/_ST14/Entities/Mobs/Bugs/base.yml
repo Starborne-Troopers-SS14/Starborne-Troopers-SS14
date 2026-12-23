@@ -163,6 +163,8 @@
     trackAllDamage: true
     damageOverlay:
       sprite: _ST14/Mobs/Bugs/warrior.rsi
+  - type: ST14BugWalk
+    rig: ST14BugWarrior
   - type: ST14HiveMember
     emoteSounds: ST14BugWarrior
     deathSound:
@@ -208,6 +210,8 @@
     trackAllDamage: true
     damageOverlay:
       sprite: _ST14/Mobs/Bugs/tiger.rsi
+  - type: ST14BugWalk
+    rig: ST14BugTiger
   - type: ST14HiveMember
     emoteSounds: ST14BugTiger
     deathSound:
@@ -293,6 +297,8 @@
     layers:
     - map: [ "enum.DamageStateVisualLayers.Base" ]
       state: alive
+  - type: ST14BugWalk
+    rig: ST14BugLarva
   - type: Fixtures
     fixtures:
       fix1:
@@ -385,6 +391,8 @@
         sucking:
           True: { visible: true }
           False: { visible: false }
+  - type: ST14BugWalk
+    rig: ST14BrainBug
   - type: MobThresholds
     thresholds:
       0: Alive
@@ -442,8 +450,8 @@
     suckSound:
       path: /Audio/_ST14/Mobs/Bugs/brain_suck.ogg
 
-# The queen: a body on a great egg sac. She never moves and only lays larvae; each birth plays on the sprite
-# (ST14HiveQueenVisualsSystem) and the larva is spawned where it lies in the last frame.
+# The queen: a body on a great egg sac. She never moves and only lays larvae. ST14BugWalkSystem moves her parts: she
+# breathes all the time, and each birth plays over that; the larva is spawned where the drawn one lies at its end.
 - type: entity
   parent: [ ST14MobBugSizeLarge, ST14MobBugCoreBase ] # the size first: the first parent wins a clash
   id: ST14MobBugQueen
@@ -456,10 +464,9 @@
     layers:
     - map: [ "enum.DamageStateVisualLayers.Base" ]
       state: alive
-    - map: [ "ST14QueenLaying" ]
-      state: laying
-      visible: false
-  # 128 px of art on a 192 px frame: the body and the sac, not the tips of the legs
+  - type: ST14BugWalk
+    rig: ST14BugQueen
+  # the body and the sac, not the tips of the legs
   - type: Fixtures
     fixtures:
       fix1:

@@ -23,3 +23,19 @@
   id: ST14LightSand
   kind: source
   path: "/Textures/_ST14/Shaders/light_sand.swsl"
+
+# people walking, see ST14WalkAnimationSystem
+- type: shader
+  id: ST14Walk
+  kind: source
+  path: "/Textures/_ST14/Shaders/walk.swsl"
+  params:
+    displacementSize: 127
+    # must be set for every layer: an unset parameter keeps the value of the shader drawn before
+    displaced: 0
+
+# bugs walking, see ST14BugWalkSystem
+- type: shader
+  id: ST14BugWalk
+  kind: source
+  path: "/Textures/_ST14/Shaders/bug_walk.swsl"

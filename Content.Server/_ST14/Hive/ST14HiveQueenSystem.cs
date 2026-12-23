@@ -39,6 +39,13 @@ public sealed partial class ST14HiveQueenSystem : EntitySystem
         {
             if (queen.LayingUntil is { } until)
             {
+                if (queen.NextLaySound is { } sound && _timing.CurTime >= sound)
+                {
+                    queen.NextLaySound = null;
+                    if (queen.LaySound != null && !_mobState.IsDead(uid))
+                        _audio.PlayPvs(queen.LaySound, uid);
+                }
+
                 if (_timing.CurTime >= until)
                     FinishLaying((uid, queen));
 
@@ -59,12 +66,10 @@ public sealed partial class ST14HiveQueenSystem : EntitySystem
             if (queen.Laid.Count >= queen.MaxWaitingLarvae)
                 continue;
 
-            // The birth plays on the sprite first; the larva is spawned where it lies in its last frame
+            // The birth plays on the sprite first; the larva is spawned where it lies at its end
             queen.LayingUntil = _timing.CurTime + queen.LayDuration;
+            queen.NextLaySound = _timing.CurTime + queen.LaySoundDelay;
             _appearance.SetData(uid, ST14HiveQueenVisuals.Laying, true);
-
-            if (queen.LaySound != null)
-                _audio.PlayPvs(queen.LaySound, uid);
         }
     }
 

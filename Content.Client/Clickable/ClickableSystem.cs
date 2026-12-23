@@ -1,4 +1,5 @@
 using System.Numerics;
+using Content.Client._ST14.Hive; // ST14
 using Content.Client.Sprite;
 using Robust.Client.GameObjects;
 using Robust.Client.Graphics;
@@ -115,6 +116,10 @@ public sealed partial class ClickableSystem : EntitySystem
             layer.GetLayerDrawMatrix(dir, out var matrix);
             Matrix3x2.Invert(matrix, out var inverseMatrix);
             var layerLocal = Vector2.Transform(localPos, inverseMatrix);
+
+            // ST14: the layers of a walking bug are larger, but what is drawn on them is not
+            if (TryComp<ST14BugWalkVisualsComponent>(entity.Owner, out var bugWalk) && bugWalk.IsWalkLayer(layer))
+                layerLocal *= ST14BugWalkSystem.Room;
 
             // Convert to image coordinates
             var layerImagePos = (Vector2i)(layerLocal * EyeManager.PixelsPerMeter * new Vector2(1, -1) + rsiState.Size / 2f);
