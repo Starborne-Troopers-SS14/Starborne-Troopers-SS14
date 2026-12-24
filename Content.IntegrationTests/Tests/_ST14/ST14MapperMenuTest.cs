@@ -15,6 +15,7 @@ using Robust.Client.UserInterface.Controllers.Implementations;
 using Robust.Client.UserInterface.Controls;
 using Robust.Client.UserInterface.CustomControls;
 using Robust.Shared.GameObjects;
+using Robust.Shared.Input;
 using Robust.Shared.Map;
 using Robust.Shared.Map.Components;
 using Robust.Shared.Maths;
@@ -156,6 +157,38 @@ public sealed class ST14MapperMenuTest : InteractionTest
         // a turned one: over the box it would take if it was not turned
         await Client.WaitAssertion(() => Assert.That(client.GetDecalAt(ClientCoords(-2f + half.X, 2f + half.Y + half.X * 0.9f))?.Id, Is.EqualTo("_ST14FloorDecalDune1")));
         await Client.WaitAssertion(() => Assert.That(client.GetDecalAt(ClientCoords(-2f + 0.1f, 2f + half.Y)), Is.Null));
+    }
+
+    /// <summary>
+    /// The mouse buttons themselves: left puts a decal down, right takes it away and does not get stuck on the engine's
+    /// own "cancel placement", which is on the same button
+    /// </summary>
+    [Test]
+    public async Task DecalMouseButtonsTest()
+    {
+        await MakeSector();
+        var server = SEntMan.System<Content.Server.Decals.DecalSystem>();
+        var client = CEntMan.System<DecalPlacementSystem>();
+        var decals = Ui.GetUIController<DecalPlacerUIController>();
+        var spot = new NetCoordinates(SEntMan.GetNetEntity(MapData.Grid.Owner), new Vector2(1.5f, 1.5f));
+        int Count() => server.GetDecalsIntersecting(MapData.Grid, Box2.CenteredAround(Vector2.Zero, new Vector2(20f))).Count;
+
+        await Client.WaitPost(decals.ToggleWindow);
+        await Client.WaitPost(() => client.UpdateDecalInfo("_ST14FloorDecalDune1", Color.White, 0f, false, 0, false));
+        await RunTicks(5);
+
+        for (var i = 0; i < 2; i++)
+        {
+            await PressKey(EngineKeyFunctions.EditorPlaceObject, coordinates: spot);
+            await RunTicks(10);
+            Assert.That(Count(), Is.EqualTo(1), "the left button did not put the decal down");
+
+            await PressKey(EngineKeyFunctions.EditorCancelPlace, coordinates: spot);
+            await RunTicks(10);
+            Assert.That(Count(), Is.EqualTo(0), "the right button did not take the decal away");
+        }
+
+        await Client.WaitPost(decals.ToggleWindow);
     }
 
     /// <summary>

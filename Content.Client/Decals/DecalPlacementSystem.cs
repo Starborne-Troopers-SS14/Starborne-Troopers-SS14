@@ -102,7 +102,8 @@ public sealed partial class DecalPlacementSystem : EntitySystem
                 _placing = false;
                 return true;
             }, true))
-            .Bind(EngineKeyFunctions.EditorCancelPlace, new PointerStateInputCmdHandler(
+            // ST14: before the engine, which swallows the right button even with no placement to cancel
+            .BindBefore(EngineKeyFunctions.EditorCancelPlace, new PointerStateInputCmdHandler(
             (session, coords, uid) =>
             {
                 if (!Placing || _erasing) // ST14: Placing
@@ -115,12 +116,12 @@ public sealed partial class DecalPlacementSystem : EntitySystem
                 return true;
             }, (session, coords, uid) =>
             {
-                if (!_active)
+                if (!_erasing) // ST14: only the button this system took
                     return false;
                 _erasing = false;
 
                 return true;
-            }, true)).Register<DecalPlacementSystem>();
+            }, true), typeof(PlacementSystem)).Register<DecalPlacementSystem>();
 
         SubscribeLocalEvent<FillActionSlotEvent>(OnFillSlot);
         SubscribeLocalEvent<PlaceDecalActionEvent>(OnPlaceDecalAction);
