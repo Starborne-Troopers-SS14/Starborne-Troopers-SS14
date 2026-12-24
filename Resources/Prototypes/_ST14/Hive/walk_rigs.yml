@@ -5,10 +5,16 @@
 # than 24 parts, 20 for a bug that can carry a larva. It has the larva in column 21 and its proboscis in column 22.
 # Parts with lower numbers are drawn over the ones with higher numbers. The parts of a leg that is straight are upright
 # pictures twice as fine as the sprite: the thin black legs of the far side stay clean that way at every angle.
+# A standing bug breathes: rest is how many times a second its standing pose goes round, with so many breaths in it, and
+# breath is how many pixels the body sinks with each. The rest of a swaying part is what it does in that round: sway all
+# the time, or twitch and wait when its share is less than 1. The swells of the walking bugs belong to that round too.
 - type: st14WalkRig
   id: ST14BugWarrior
   parts: /Textures/_ST14/Mobs/Bugs/warrior_walk_parts.png
   riderStates: [ alive_larva ]
+  rest: 0.125 # a round takes eight seconds
+  breaths: 3
+  breath: 1.2
   views:
     South:
       body: 12
@@ -19,36 +25,67 @@
         pivot: 32, 21.5
         angle: -1.5, 1.5
         lag: 0.1
+        rest:
+          angle: -1.4, 1.4
+          lag: 0.1
       - part: 16
         pivot: 32, 30
         angle: 2, -2
         lag: 0.2
+        rest:
+          move: 0, 0.8
+          rate: 3
+          lag: 0.12
       - part: 5
         pivot: 23.5, 24.5
         angle: -2, 2
+        rest:
+          angle: -1.6, 2
+          rate: 3
+          lag: 0.05
       - part: 3
         pivot: 20, 25.5
         angle: -2, 2
         lag: 0.06
         parent: 5
+        rest:
+          angle: -2, 2.2
+          rate: 3
+          lag: 0.12
       - part: 1
         pivot: 16.5, 10.5
         angle: 2.5, -2.5
         lag: 0.12
         parent: 3
+        rest:
+          angle: 0, 9
+          lag: 0.3
+          share: 0.09
       - part: 6
         pivot: 40.5, 24.5
         angle: 2, -2
+        rest:
+          angle: 1.6, -2
+          rate: 3
+          lag: 0.05
       - part: 4
         pivot: 44, 25.5
         angle: 2, -2
         lag: 0.06
         parent: 6
+        rest:
+          angle: 2, -2.2
+          rate: 3
+          lag: 0.12
       - part: 2
         pivot: 47.5, 10.5
         angle: -2.5, 2.5
         lag: 0.12
         parent: 4
+        rest:
+          angle: 0, -9
+          lag: 0.72
+          share: 0.09
       legs:
       - thigh: 13
         middle: 8
@@ -105,22 +142,41 @@
         pivot: 32, 12.5
         angle: -1.5, 1.5
         lag: 0.1
+        rest:
+          angle: -1.4, 1.4
+          lag: 0.1
       - part: 3
         pivot: 22.5, 19.5
         angle: -2.5, 2.5
+        rest:
+          angle: -2, 2.2
+          rate: 3
+          lag: 0.05
       - part: 1
         pivot: 20.5, 16.5
         angle: 2.5, -2.5
         lag: 0.1
         parent: 3
+        rest:
+          angle: 0, 9
+          lag: 0.3
+          share: 0.09
       - part: 4
         pivot: 41.5, 19.5
         angle: 2.5, -2.5
+        rest:
+          angle: 2, -2.2
+          rate: 3
+          lag: 0.05
       - part: 2
         pivot: 43.5, 16.5
         angle: -2.5, 2.5
         lag: 0.1
         parent: 4
+        rest:
+          angle: 0, -9
+          lag: 0.72
+          share: 0.09
       legs:
       - thigh: 11
         middle: 6
@@ -177,27 +233,51 @@
         pivot: 23.5, 21.5
         angle: -3, 4
         lag: 0.12
+        rest:
+          angle: -2, 2.5
+          rate: 3
+          lag: 0.12
       - part: 8
         pivot: 40.5, 28.5
         angle: 2, -3
         lag: 0.06
+        rest:
+          angle: 1.5, -2
+          rate: 3
+          lag: 0.1
       - part: 14
         pivot: 41, 17.5
         angle: 2, -2
         lag: 0.2
+        rest:
+          angle: 1.5, -1.5
+          rate: 3
+          lag: 0.2
       - part: 3
         pivot: 40.5, 22.5
         angle: -1.5, 2
+        rest:
+          angle: -1.4, 1.8
+          rate: 3
+          lag: 0.05
       - part: 2
         pivot: 47.5, 23.5
         angle: -2, 2
         lag: 0.08
         parent: 3
+        rest:
+          angle: -2, 2.2
+          rate: 3
+          lag: 0.12
       - part: 1
         pivot: 52.5, 6
         angle: 3, -3
         lag: 0.16
         parent: 2
+        rest:
+          angle: 0, -10
+          lag: 0.3
+          share: 0.09
       legs:
       - thigh: 12
         middle: 5
@@ -256,6 +336,7 @@
   parent: ST14BugWarrior
   id: ST14BugTiger
   parts: /Textures/_ST14/Mobs/Bugs/tiger_walk_parts.png
+  rest: 0.15 # it is more restless than the warrior
 
 # the brain bug is a sack of flesh: a heave runs through it from the tail to the front, seen from the front it waddles, and
 # the flesh sloshes when it starts and stops. Its own pale feet step one after another, and the small bugs that carry it
@@ -270,6 +351,8 @@
   bob: 0
   ease: 4
   slosh: 0.8
+  rest: 0.11
+  breaths: 2
   views:
     South:
       rider: 2
@@ -286,42 +369,89 @@
         swayLag: 0.13
         squash: 0.9
         bulge: 0.6
+        breath: 0, 1.8
+      swells:
+      - place: 48, 33
+        radius: 16
+        strength: 0, 0.07
+        rate: 7
+      - place: 48, 52
+        radius: 26
+        strength: 0, 0.05
+        rate: 2
+        lag: 0.5
       swaying:
       - part: 1
         pivot: 48, 76
         angle: -1.3, 1.3
         lag: 0.62
+        rest:
+          move: 0, 0.8
+          rate: 2
+          lag: 0.12
       - part: 3
         pivot: 30.5, 30
         angle: -1.1, 1.1
         lag: 0.7
+        rest:
+          angle: -0.7, 0.7
+          rate: 2
+          lag: 0.1
       - part: 4
         pivot: 65.5, 30
         angle: -1.1, 1.1
         lag: 0.7
+        rest:
+          angle: 0.7, -0.7
+          rate: 2
+          lag: 0.1
       - part: 7
         pivot: 25, 62
         angle: -6, 6
         move: 0, 0.5
         rate: 3
+        rest:
+          angle: 0, -9
+          move: 0, 0.6
+          rate: 2
+          lag: 0.1
+          share: 0.2
       - part: 8
         pivot: 71, 62
         angle: 6, -6
         move: 0, 0.5
         rate: 3
         lag: 0.5
+        rest:
+          angle: 0, 9
+          move: 0, 0.6
+          rate: 2
+          lag: 0.62
+          share: 0.2
       - part: 9
         pivot: 25, 55
         angle: 5, -5
         move: 0, 0.5
         rate: 3
         lag: 0.3
+        rest:
+          angle: 0, 8
+          move: 0, 0.6
+          rate: 2
+          lag: 0.35
+          share: 0.2
       - part: 10
         pivot: 71, 55
         angle: -5, 5
         move: 0, 0.5
         rate: 3
         lag: 0.8
+        rest:
+          angle: 0, -8
+          move: 0, 0.6
+          rate: 2
+          lag: 0.85
+          share: 0.2
       feet:
       - part: 5
         foot: 19, 71
@@ -351,59 +481,122 @@
         swayLag: 0.13
         squash: 0.9
         bulge: 0.6
+        breath: 0, 1.8
+      swells:
+      - place: 48, 27
+        radius: 16
+        strength: 0, 0.06
+        rate: 7
+      - place: 48, 52
+        radius: 26
+        strength: 0, 0.05
+        rate: 2
+        lag: 0.5
       swaying:
       - part: 1
         pivot: 48, 62
         angle: -3.2, 3.2
         move: 0, 0.4
         lag: 0.12
+        rest:
+          move: 0, 0.9
+          rate: 2
+          lag: 0.12
       - part: 2
         pivot: 48, 40
         angle: -1, 1
         move: 0, 0.6
         lag: 0.2
+        rest:
+          move: 0, 0.5
+          rate: 2
+          lag: 0.08
       - part: 4
         pivot: 29, 53
         angle: -3, 3
         lag: 0.2
+        rest:
+          angle: -1.2, 1.2
+          rate: 2
+          lag: 0.1
       - part: 5
         pivot: 67, 53
         angle: -3, 3
         lag: 0.2
+        rest:
+          angle: 1.2, -1.2
+          rate: 2
+          lag: 0.1
       - part: 12
         pivot: 24, 59
         angle: -6, 6
         move: 0, 0.5
         rate: 3
+        rest:
+          angle: 0, -9
+          move: 0, 0.6
+          rate: 2
+          lag: 0.1
+          share: 0.2
       - part: 13
         pivot: 72, 59
         angle: 6, -6
         move: 0, 0.5
         rate: 3
         lag: 0.5
+        rest:
+          angle: 0, 9
+          move: 0, 0.6
+          rate: 2
+          lag: 0.62
+          share: 0.2
       - part: 14
         pivot: 26, 55
         angle: 5, -5
         move: 0, 0.5
         rate: 3
         lag: 0.3
+        rest:
+          angle: 0, 8
+          move: 0, 0.6
+          rate: 2
+          lag: 0.35
+          share: 0.2
       - part: 15
         pivot: 70, 55
         angle: -5, 5
         move: 0, 0.5
         rate: 3
         lag: 0.8
+        rest:
+          angle: 0, -8
+          move: 0, 0.6
+          rate: 2
+          lag: 0.85
+          share: 0.2
       - part: 16
         pivot: 35, 76
         angle: -5, 5
         move: 0.3, 0.4
         rate: 3
+        rest:
+          angle: 0, 7
+          move: 0.4, 0.5
+          rate: 2
+          lag: 0.2
+          share: 0.2
       - part: 17
         pivot: 61, 76
         angle: -5, 5
         move: 0.3, 0.4
         rate: 3
         lag: 0.5
+        rest:
+          angle: 0, -7
+          move: -0.4, 0.5
+          rate: 2
+          lag: 0.7
+          share: 0.2
       feet:
       - part: 6
         foot: 17.5, 78
@@ -468,27 +661,67 @@
         heaveLag: 0.0085, 0
         squash: 0.6
         bulge: 0.5
+        breath: 0.7, 1.9
+      swells:
+      - place: 72, 28
+        radius: 16
+        strength: 0, 0.07
+        rate: 7
+      - place: 55, 45
+        radius: 28
+        strength: 0, 0.05
+        rate: 2
+        lag: 0.5
+      - place: 24, 49
+        radius: 14
+        strength: 0, 0.06
+        rate: 2
+        lag: 0.35
       swaying:
       - part: 1
         pivot: 60, 45
         move: 0.6, -0.3
         lag: 0.32
+        rest:
+          move: 0.6, 0.4
+          rate: 2
+          lag: 0.1
       - part: 3
         pivot: 42, 54
         angle: -1.3, 1.3
         move: 0.7, 0
         lag: 0.02
+        rest:
+          angle: -0.6, 0.9
+          move: 0.4, 0
+          rate: 2
+          lag: 0.15
       - part: 9
         move: 0.5, 0.5
         rate: 3
+        rest:
+          move: 0.6, 0.7
+          rate: 2
+          lag: 0.1
+          share: 0.2
       - part: 10
         move: 0.5, 0.5
         rate: 3
         lag: 0.5
+        rest:
+          move: -0.6, 0.7
+          rate: 2
+          lag: 0.45
+          share: 0.2
       - part: 13
         move: -0.5, 0.5
         rate: 3
         lag: 0.25
+        rest:
+          move: 0.6, 0.6
+          rate: 2
+          lag: 0.75
+          share: 0.2
       feet:
       - part: 4
         foot: 14, 72
@@ -551,6 +784,8 @@
   slosh: 0.225
   sloshRate: 3.5
   sloshDamping: 0.25
+  rest: 0.14
+  breaths: 3
   views:
     South:
       flesh:
@@ -565,11 +800,26 @@
         swayLag: 0.12
         squash: 0.25
         bulge: 0.5
+        breath: 0, 0.7
+      swells:
+      - place: 16, 15
+        radius: 6
+        strength: 0, 0.06
+        rate: 3
+        lag: 0.5
       swaying:
+      - part: 1
+        pivot: 16, 23
+        rest:
+          angle: -1.6, 1.6
       - part: 4
         pivot: 16, 18
         angle: -1.5, 1.5
         lag: 0.6
+        rest:
+          move: 0, -0.4
+          rate: 3
+          lag: 0.1
       feet:
       - part: 2
         foot: 9, 23.5
@@ -610,11 +860,21 @@
         swayLag: 0.12
         squash: 0.25
         bulge: 0.5
+        breath: 0, 0.7
+      swells:
+      - place: 16, 16
+        radius: 6
+        strength: 0, 0.06
+        rate: 3
+        lag: 0.5
       swaying:
       - part: 1
         pivot: 16, 13
         angle: -2.5, 2.5
         lag: 0.1
+        rest:
+          angle: -0.8, 0.8
+          lag: 0.1
       feet:
       - part: 2
         foot: 9, 23.5
@@ -653,6 +913,18 @@
         heaveLag: 0.018, 0
         squash: 0.2
         bulge: 0.3
+        breath: 0.35, 0.7
+      swells:
+      - place: 9, 14
+        radius: 6
+        strength: 0, 0.06
+        rate: 3
+        lag: 0.5
+      - place: 24, 14
+        radius: 5
+        strength: 0, 0.05
+        rate: 3
+        lag: 0.35
       feet:
       - part: 1
         foot: 25.8, 23.5

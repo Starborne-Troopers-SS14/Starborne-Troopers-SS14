@@ -21,8 +21,9 @@ namespace Content.Client._ST14.Hive;
 /// bug moves on its screen. The sprite is turned part by part in the <c>ST14BugWalk</c> shader after the joints of
 /// <see cref="ST14WalkRigPrototype"/>: the feet step over the ground and the joints of a leg go along with its foot.
 /// Two legs across from each other step together, a pair comes down when a footstep sound plays. A soft body also flows:
-/// a heave runs through its flesh, and the flesh does not keep up when the bug starts, stops or turns. The queen does not
-/// walk: she breathes and moves her arms, and strains when she lays a larva
+/// a heave runs through its flesh, and the flesh does not keep up when the bug starts, stops or turns. A bug that stands
+/// breathes, moves its claws and looks about. The queen does not walk: she breathes and moves her arms, and strains when
+/// she lays a larva
 /// </summary>
 public sealed partial class ST14BugWalkSystem : EntitySystem
 {
@@ -76,6 +77,18 @@ public sealed partial class ST14BugWalkSystem : EntitySystem
     private const float EaseRate = 7f;
 
     /// <summary>
+    /// How fast a bug that has stopped gets into its standing pose, and how fast it leaves it to go, in shares of the
+    /// whole pose a second
+    /// </summary>
+    private const float CalmRate = 1.2f;
+    private const float StirRate = 6f;
+
+    /// <summary>
+    /// The first bug begins to breathe here, each next one further by this share of a round
+    /// </summary>
+    private const double RestSpread = 0.618034;
+
+    /// <summary>
     /// The flesh of a soft body never gets further from its place than this share of the sprite
     /// </summary>
     private const float MaxSlosh = 0.052f;
@@ -114,10 +127,16 @@ public sealed partial class ST14BugWalkSystem : EntitySystem
         base.Initialize();
 
         Subs.CVar(_cfg, ST14CVars.WalkAnimation, value => _enabled = value, true);
+        SubscribeLocalEvent<ST14BugWalkVisualsComponent, ComponentStartup>(OnStartup);
         SubscribeLocalEvent<ST14BugWalkVisualsComponent, ComponentShutdown>(OnShutdown);
 
         // after the footsteps have counted the way of this frame
         UpdatesAfter.Add(typeof(ST14BugFootstepSystem));
+    }
+
+    private void OnStartup(Entity<ST14BugWalkVisualsComponent> ent, ref ComponentStartup args)
+    {
+        ent.Comp.Rest = (float) (ent.Owner.Id * RestSpread % 1);
     }
 
     private void OnShutdown(Entity<ST14BugWalkVisualsComponent> ent, ref ComponentShutdown args)
@@ -149,6 +168,7 @@ public sealed partial class ST14BugWalkSystem : EntitySystem
             if (!_enabled || xform.MapID == MapId.Nullspace || !_mobState.IsAlive(uid))
             {
                 walk.Amount = 0f;
+                walk.Calm = 0f;
                 walk.Slosh = Vector2.Zero;
                 walk.SloshSpeed = Vector2.Zero;
                 RemoveShader((uid, walk, sprite));
@@ -205,9 +225,12 @@ public sealed partial class ST14BugWalkSystem : EntitySystem
         walk.Speed += (moved / frameTime - walk.Speed) * MathF.Min(1f, frameTime * ST14WalkAnimationSystem.SpeedSmoothing);
 
         // a bug in a leap does not touch the ground
-        var steps = HasComp<ThrownItemComponent>(uid) ? 0f : ST14WalkAnimationSystem.StepShare(walk.Speed);
+        var leaps = HasComp<ThrownItemComponent>(uid);
+        var steps = leaps ? 0f : ST14WalkAnimationSystem.StepShare(walk.Speed);
         var ease = frameTime * rig.Ease;
         walk.Amount += Math.Clamp(steps - walk.Amount, -ease, ease);
+        walk.Calm = Math.Clamp(walk.Calm + frameTime * (leaps || steps > 0f ? -StirRate : CalmRate), 0f, 1f);
+        walk.Rest = (walk.Rest + frameTime * rig.Rest) % 1f;
 
         if (rig.Slosh > 0f)
             Slosh(walk, rig, way, frameTime);
@@ -276,18 +299,28 @@ public sealed partial class ST14BugWalkSystem : EntitySystem
         var amount = walk.Amount;
         var pose = walk.Pose;
 
+        // the walk fades out and the standing pose in, there is no moment when one is swapped for the other
+        var calm = walk.Calm * walk.Calm * (3f - 2f * walk.Calm);
+        var breath = new Vector2(0f, rig.Breath * Wave(walk.Rest * rig.Breaths) * calm);
+
         for (var i = 1; i <= Parts; i++)
         {
             SetPart(pose, i, 0f, Vector2.Zero, Vector2.Zero, Vector2.One);
             walk.Kind[i - 1] = view.Twins.Contains(i) ? KindTwin : view.Unswollen.Contains(i) ? KindUnswollen : 0f;
         }
 
-        SetSwells(walk, view);
+        // she who never walks has only one round, and it is the one she breathes in
+        if (rig.Idle > 0f)
+            SetSwells(walk, view, cycle, amount);
+        else
+            SetSwells(walk, view, walk.Rest, calm);
+
         if (view.Flesh is { } flesh)
-            SetFlesh(walk, rig, flesh, direction, eyeRotation);
+            SetFlesh(walk, rig, flesh, calm, direction, eyeRotation);
 
         // lowest while the feet pass each other
-        var bob = new Vector2(0f, rig.Bob * Wave((cycle - BodyLag) * 2f) * amount);
+        var step = new Vector2(0f, rig.Bob * Wave((cycle - BodyLag) * 2f) * amount);
+        var bob = step + breath;
         if (view.Body != 0)
             SetPart(pose, view.Body, 0f, Vector2.Zero, bob, Vector2.One);
 
@@ -307,6 +340,13 @@ public sealed partial class ST14BugWalkSystem : EntitySystem
                 scale = Curve(swaying.Keys, static key => key.Time, static key => key.Scale, time);
             }
 
+            if (swaying.Rest is { } rest)
+            {
+                var there = Twitch(walk.Rest * rest.Rate - rest.Lag, rest.Share);
+                angle += MathHelper.Lerp(rest.Angle.X, rest.Angle.Y, there) * calm;
+                move += rest.Move * there * calm;
+            }
+
             angle *= MathF.PI / 180f;
             var place = swaying.Pivot + bob + move;
 
@@ -322,16 +362,16 @@ public sealed partial class ST14BugWalkSystem : EntitySystem
             SetPart(pose, swaying.Part, angle, swaying.Pivot, place, scale);
         }
 
-        var hips = bob;
+        var hips = step;
         if (view.Pelvis != 0)
         {
             hips = new Vector2(0f, rig.Bob * Wave(cycle * 2f) * amount);
-            SetPart(pose, view.Pelvis, 0f, Vector2.Zero, hips, Vector2.One);
+            SetPart(pose, view.Pelvis, 0f, Vector2.Zero, hips + breath, Vector2.One);
         }
 
         foreach (var leg in view.Legs)
         {
-            SetLeg(walk, leg, rig.RunStride, hips);
+            SetLeg(walk, leg, rig.RunStride, hips, breath);
         }
 
         foreach (var foot in view.Feet)
@@ -365,7 +405,7 @@ public sealed partial class ST14BugWalkSystem : EntitySystem
     /// <summary>
     /// Tells the shader which places of the body are swollen now, and the bulge of a larva on its way out
     /// </summary>
-    private static void SetSwells(ST14BugWalkVisualsComponent walk, ST14WalkRigView view)
+    private static void SetSwells(ST14BugWalkVisualsComponent walk, ST14WalkRigView view, float round, float amount)
     {
         if (view.Swells.Count == 0 && view.Birth == null)
             return;
@@ -373,8 +413,8 @@ public sealed partial class ST14BugWalkSystem : EntitySystem
         var count = 0;
         foreach (var swell in view.Swells)
         {
-            var wave = Wave(walk.Cycle * swell.Rate - swell.Lag);
-            var strength = MathHelper.Lerp(swell.Strength.X, swell.Strength.Y, wave) * walk.Amount +
+            var wave = Wave(round * swell.Rate - swell.Lag);
+            var strength = MathHelper.Lerp(swell.Strength.X, swell.Strength.Y, wave) * amount +
                            swell.Strain * GetStrain(walk, view, 0f);
             Add(swell.Place, new Vector2(swell.Radius, strength));
         }
@@ -473,8 +513,8 @@ public sealed partial class ST14BugWalkSystem : EntitySystem
     /// <summary>
     /// Tells the shader how the flesh of a soft body flows now
     /// </summary>
-    private static void SetFlesh(ST14BugWalkVisualsComponent walk, ST14WalkRigPrototype rig, ST14WalkRigFlesh flesh, Direction direction,
-        Angle eyeRotation)
+    private static void SetFlesh(ST14BugWalkVisualsComponent walk, ST14WalkRigPrototype rig, ST14WalkRigFlesh flesh, float calm,
+        Direction direction, Angle eyeRotation)
     {
         for (var i = 0; i < Parts; i++)
         {
@@ -484,6 +524,7 @@ public sealed partial class ST14BugWalkSystem : EntitySystem
         // from the world to the picture: bugs always stand upright on the screen, down is positive there
         var lean = eyeRotation.RotateVec(walk.Slosh) * rig.Slosh * EyeManager.PixelsPerMeter;
         lean = new Vector2(direction == Direction.West ? -lean.X : lean.X, -lean.Y);
+        lean += flesh.Breath * new Vector2(MathF.Sin(2f * MathF.PI * walk.Rest), Wave(walk.Rest * rig.Breaths)) * calm;
 
         var amount = walk.Amount;
         Give(walk.Shader!);
@@ -518,16 +559,23 @@ public sealed partial class ST14BugWalkSystem : EntitySystem
         return (ahead, MathF.Sin(t * MathF.PI));
     }
 
-    private static void SetLeg(ST14BugWalkVisualsComponent walk, ST14WalkRigLeg leg, float runStride, Vector2 hips)
+    /// <summary>
+    /// The foot steps, the hip goes with the body and the joints between them along with both. A breath bends only the hip
+    /// and the knee of a near leg: its shin stands, and the thin far legs would crawl from pixel to pixel
+    /// </summary>
+    private static void SetLeg(ST14BugWalkVisualsComponent walk, ST14WalkRigLeg leg, float runStride, Vector2 hips, Vector2 breath)
     {
+        if (leg.Straight)
+            breath = Vector2.Zero;
+
         var (ahead, up) = Step((walk.Cycle + leg.Phase) % 1f, walk.Run);
         ahead *= MathHelper.Lerp(1f, runStride, walk.Run);
         var way = (Vector2.Lerp(leg.Back, leg.Front, ahead * 0.5f + 0.5f) - new Vector2(0f, up * leg.Lift)) * walk.Amount;
 
         var hipRest = leg.Hip;
         var kneeRest = leg.Knee ?? hipRest;
-        var hip = hipRest + hips;
-        var knee = kneeRest + Vector2.Lerp(hips, way, leg.KneeFollow);
+        var hip = hipRest + hips + breath;
+        var knee = kneeRest + Vector2.Lerp(hips, way, leg.KneeFollow) + breath * (1f - leg.KneeFollow);
         var top = leg.Top + Vector2.Lerp(hips, way, leg.TopFollow);
 
         Bone(leg.Thigh, hipRest, kneeRest, hip, knee);
@@ -604,6 +652,15 @@ public sealed partial class ST14BugWalkSystem : EntitySystem
     private static float Wave(float turns)
     {
         return 0.5f - 0.5f * MathF.Cos(2f * MathF.PI * turns);
+    }
+
+    /// <summary>
+    /// The same in this share of the turn, then nothing until the next one
+    /// </summary>
+    private static float Twitch(float turns, float share)
+    {
+        var turn = turns - MathF.Floor(turns);
+        return turn < share ? Wave(turn / share) : 0f;
     }
 
     private static Vector2 Turn(Vector2 v, float angle)

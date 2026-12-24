@@ -19,13 +19,13 @@ using Robust.Shared.Prototypes;
 namespace Content.Client._ST14.Movement;
 
 /// <summary>
-/// People move their legs, arms and body while they walk. Each client draws it for itself from how fast every person
-/// moves on its screen, so nothing is sent over the network and other players do not jitter from prediction. The
-/// person is rigged like a cut-out doll: every 32x32 layer of it gets the same <c>ST14Walk</c> shader, which turns
-/// the legs at the hip, knee and ankle and the arms at the shoulder and elbow inside each layer, so the clothes go
-/// with the limbs under them, no sprite is redrawn and nothing leaves the sprite. Held items, things hanging on the
-/// body and the bare chest only rise and fall with it. The steps follow the footstep sounds: a foot touches the
-/// ground when one plays.
+/// People move their legs, arms and body while they walk and breathe while they stand, faster and deeper after a run.
+/// Each client draws it for itself from how fast every person moves on its screen, so nothing is sent over the network
+/// and other players do not jitter from prediction. The person is rigged like a cut-out doll: every 32x32 layer of it
+/// gets the same <c>ST14Walk</c> shader, which turns the legs at the hip, knee and ankle and the arms at the shoulder
+/// and elbow inside each layer, so the clothes go with the limbs under them, no sprite is redrawn and nothing leaves the
+/// sprite. Held items, things hanging on the body and the bare chest only rise and fall with it. The steps follow the
+/// footstep sounds: a foot touches the ground when one plays.
 /// </summary>
 public sealed partial class ST14WalkAnimationSystem : EntitySystem
 {
@@ -139,6 +139,49 @@ public sealed partial class ST14WalkAnimationSystem : EntitySystem
     private const float FrontStrideRun = 2f;
 
     /// <summary>
+    /// How fast someone who has stopped begins to breathe, and how fast it is gone when they go, in shares of the whole
+    /// breath a second
+    /// </summary>
+    private const float CalmRate = 1.5f;
+    private const float StirRate = 6f;
+
+    /// <summary>
+    /// Breaths a second, calm and out of breath
+    /// </summary>
+    private const float BreathRateCalm = 0.3f;
+    private const float BreathRateTired = 0.7f;
+
+    /// <summary>
+    /// Pixels the body sinks with a breath, calm and out of breath
+    /// </summary>
+    private const float BreathDepthCalm = 1f;
+    private const float BreathDepthTired = 1.5f;
+
+    /// <summary>
+    /// Seconds of running until one is wholly out of breath, and seconds until that is over
+    /// </summary>
+    private const float TireTime = 12f;
+    private const float RecoverTime = 7f;
+
+    /// <summary>
+    /// The first person begins to breathe here, each next one further by this share of a breath
+    /// </summary>
+    private const double BreathSpread = 0.618034;
+
+    /// <summary>
+    /// Share of a breath the head and the arms follow the body later by
+    /// </summary>
+    private const float HeadLag = 0.07f;
+    private const float ArmLag = 0.1f;
+
+    /// <summary>
+    /// Degrees an empty arm goes out to the side when breathing in, seen from the front or the back, and forward when
+    /// breathing out, seen from the side
+    /// </summary>
+    private const float BreathArmOut = 2.4f;
+    private const float BreathArmForward = 1.6f;
+
+    /// <summary>
     /// Layers that only rise and fall with the body: held items and things hanging on it
     /// </summary>
     private readonly HashSet<int> _heldLayers = new();
@@ -196,7 +239,13 @@ public sealed partial class ST14WalkAnimationSystem : EntitySystem
         Subs.CVar(_cfg, ST14CVars.WalkAnimLiftRun, value => _liftRun = value, true);
         Subs.CVar(_cfg, ST14CVars.WalkAnimCadence, value => _cadence = value, true);
 
+        SubscribeLocalEvent<ST14WalkAnimationComponent, ComponentStartup>(OnStartup);
         SubscribeLocalEvent<ST14WalkAnimationComponent, ComponentShutdown>(OnShutdown);
+    }
+
+    private void OnStartup(Entity<ST14WalkAnimationComponent> ent, ref ComponentStartup args)
+    {
+        ent.Comp.Breath = (float) (ent.Owner.Id * BreathSpread % 1);
     }
 
     private void OnShutdown(Entity<ST14WalkAnimationComponent> ent, ref ComponentShutdown args)
@@ -229,24 +278,25 @@ public sealed partial class ST14WalkAnimationSystem : EntitySystem
             var walk = EnsureComp<ST14WalkAnimationComponent>(uid);
             Track((uid, walk, xform), frameTime, uid == local);
 
-            if (walk.Amount <= 0f)
+            // someone lying is drawn as always
+            var walking = walk.Amount > 0f;
+            if (!walking && !CanWalk(uid))
             {
-                // Someone lying is drawn as always. Someone standing keeps the shader, only without a pose: it takes the
-                // same pixel in every layer, or a line of skin may show through at the edge of the clothes
-                if (CanWalk(uid))
-                {
-                    ApplyShader((uid, walk, sprite), false, out _, out _);
-                    SetRest(walk);
-                }
-                else
-                {
-                    RemoveShader((uid, walk, sprite));
-                }
-
+                walk.Calm = 0f;
+                RemoveShader((uid, walk, sprite));
                 continue;
             }
 
-            ApplyShader((uid, walk, sprite), true, out var rightHeld, out var leftHeld);
+            // Someone standing keeps the shader: it takes the same pixel in every layer, or a line of skin may show through
+            // at the edge of the clothes
+            ApplyShader((uid, walk, sprite), walking, out var rightHeld, out var leftHeld);
+
+            // off the map are the people shown in windows, those may be drawn from another side than they face
+            if (xform.MapID == MapId.Nullspace)
+            {
+                SetRest(walk);
+                continue;
+            }
 
             // A weapon held in both hands is carried steady: both arms stay still, it rises and falls with the body
             if (IsWielding(uid))
@@ -255,7 +305,7 @@ public sealed partial class ST14WalkAnimationSystem : EntitySystem
                 leftHeld = true;
             }
 
-            SetPose(walk, sprite, xform, eyeRotation, rightHeld, leftHeld);
+            SetPose(walk, sprite, xform, eyeRotation, walking, rightHeld, leftHeld);
         }
     }
 
@@ -279,6 +329,10 @@ public sealed partial class ST14WalkAnimationSystem : EntitySystem
         var steps = CanWalk(uid) ? StepShare(walk.Speed) : 0f;
         var ease = frameTime * EaseRate;
         walk.Amount += Math.Clamp(steps - walk.Amount, -ease, ease);
+
+        walk.Tired = Math.Clamp(walk.Tired + frameTime * (steps > 0f && walk.Sprinting ? 1f / TireTime : -1f / RecoverTime), 0f, 1f);
+        walk.Breath = (walk.Breath + frameTime * MathHelper.Lerp(BreathRateCalm, BreathRateTired, walk.Tired)) % 1f;
+        walk.Calm = Math.Clamp(walk.Calm + frameTime * (steps > 0f ? -StirRate : CalmRate), 0f, 1f);
 
         if (steps <= 0f)
             return;
@@ -364,7 +418,7 @@ public sealed partial class ST14WalkAnimationSystem : EntitySystem
     }
 
     private void SetPose(ST14WalkAnimationComponent walk, SpriteComponent sprite, TransformComponent xform,
-        Angle eyeRotation, bool rightHeld, bool leftHeld)
+        Angle eyeRotation, bool walking, bool rightHeld, bool leftHeld)
     {
         if (walk.Shader is not { } shader || walk.ItemShader is not { } itemShader || walk.ArmShader is not { } armShader)
             return;
@@ -383,6 +437,9 @@ public sealed partial class ST14WalkAnimationSystem : EntitySystem
 
         void SetMode(float mode)
         {
+            if (!walking)
+                mode = 4f;
+
             shader.SetParameter("mode", mode);
             armShader.SetParameter("mode", 3f);
             foreach (var displaced in walk.Displaced.Values)
@@ -409,7 +466,15 @@ public sealed partial class ST14WalkAnimationSystem : EntitySystem
         var arm = Deg(run ? _armsRun : _armsWalk) * amount * reach;
         var bob = LegLength * (1f - MathF.Cos(leg));
 
+        // A breath goes over the end of the last step and the beginning of the first one, so nothing snaps
+        var calm = walk.Calm * walk.Calm * (3f - 2f * walk.Calm);
+        var depth = calm * MathHelper.Lerp(BreathDepthCalm, BreathDepthTired, walk.Tired);
+        var breath = depth * Wave(walk.Breath);
+        var armBreath = depth * Wave(walk.Breath - ArmLag);
+        bob += breath;
+
         Set("bob", bob);
+        Set("head", depth * Wave(walk.Breath - HeadLag) - breath);
         Set("farShade", FarShade);
         Set("uvFlipY", UvFlipY);
         Set("mirror", dir == Direction.West ? 1f : 0f);
@@ -428,7 +493,7 @@ public sealed partial class ST14WalkAnimationSystem : EntitySystem
             var kneeA = knee * MathF.Max(0f, -swing);
             var kneeB = knee * MathF.Max(0f, swing);
             var elbow = Deg(run ? ElbowRun : ElbowWalk) * amount;
-            var armA = nearHeld ? 0f : -arm;
+            var armA = nearHeld ? 0f : Deg(BreathArmForward) * armBreath - arm;
             var armB = farHeld ? 0f : arm;
 
             SetMode(1f);
@@ -465,15 +530,16 @@ public sealed partial class ST14WalkAnimationSystem : EntitySystem
         var shareA = reach > 0f ? forwardShare : backwardShare;
         var shareB = reach < 0f ? forwardShare : backwardShare;
         var shoulder = arm * FrontShoulder;
+        var open = Deg(BreathArmOut) * (depth - armBreath);
         var forearm = MathF.Abs(arm) * (fromBack ? BackViewElbow : FrontElbow);
 
         SetMode(0f);
         Set("sideView", 0f);
         Set("freeA", heldA ? 0f : 1f);
         Set("freeB", heldB ? 0f : 1f);
-        Set("armA", heldA ? 0f : shoulder * shareA);
+        Set("armA", heldA ? 0f : shoulder * shareA - open);
         Set("elbowA", heldA || reach <= 0f ? 0f : forearm);
-        Set("armB", heldB ? 0f : shoulder * shareB);
+        Set("armB", heldB ? 0f : shoulder * shareB + open);
         Set("elbowB", heldB || reach >= 0f ? 0f : -forearm);
         Set("coveredA", fromBack && reach > 0f ? 1f : 0f);
         Set("coveredB", fromBack && reach < 0f ? 1f : 0f);
@@ -521,6 +587,14 @@ public sealed partial class ST14WalkAnimationSystem : EntitySystem
         };
     }
 
+    /// <summary>
+    /// From 0 to 1 and back in one turn
+    /// </summary>
+    private static float Wave(float turns)
+    {
+        return 0.5f - 0.5f * MathF.Cos(2f * MathF.PI * turns);
+    }
+
     private static float Deg(float degrees)
     {
         return degrees * MathF.PI / 180f;
@@ -559,8 +633,9 @@ public sealed partial class ST14WalkAnimationSystem : EntitySystem
             }
         }
 
-        // The bare chest stays whole: seen from the side the near arm lies over it, and the arm is a layer of its own
-        if (_sprite.LayerMapTryGet((uid, sprite), HumanoidVisualLayers.Chest, out var chest, false))
+        // The bare chest of someone walking stays whole: seen from the side the near arm lies over it, and the arm is a
+        // layer of its own
+        if (walking && _sprite.LayerMapTryGet((uid, sprite), HumanoidVisualLayers.Chest, out var chest, false))
             _heldLayers.Add(chest);
 
         // Guns on the back or in the suit storage, the backpack and the belt hang on the body, not on the legs

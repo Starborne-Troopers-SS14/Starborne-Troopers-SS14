@@ -66,6 +66,19 @@ public sealed partial class ST14BugWalkVisualsComponent : Component
     public float Amount;
 
     /// <summary>
+    /// Where in the round of its standing pose the bug is, 0 to 1. Every bug begins at another place, so a crowd does not
+    /// breathe as one
+    /// </summary>
+    [ViewVariables]
+    public float Rest;
+
+    /// <summary>
+    /// 1 when the bug has calmed down after a walk, 0 while it goes, eased in between
+    /// </summary>
+    [ViewVariables]
+    public float Calm;
+
+    /// <summary>
     /// Seconds since the queen began to lay a larva, null when she does not
     /// </summary>
     [ViewVariables]
