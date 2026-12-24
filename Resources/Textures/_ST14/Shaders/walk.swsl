@@ -3,22 +3,25 @@
 // clothes go with the limbs under them. Nothing is redrawn and nothing is drawn outside the layer's own frame.
 // Every part stays whole and only turns or moves as one piece, like a cut-out doll; each fragment finds the rest
 // point it shows by undoing the turns, so the parts turn smoothly at screen resolution.
+// Someone standing breathes: see standing().
 // Coordinates are frame pixels, x to the right, y down from the top of the frame. Side poses are worked out for a
 // person facing east, a person facing west is the mirror of it.
 
 // 0 seen from the front or the back, 1 seen from the side, 2 a thing that only rises and falls with the body,
-// 3 the copy of a layer drawn on top of the whole person that shows only its swinging arms
+// 3 the copy of a layer drawn on top of the whole person that shows only its swinging arms, 4 someone standing
 uniform highp float mode;
 // 1 for an arm that swings: it is drawn by the arm copies on top, not by the layer itself. Side: A the near arm.
 // Front: A the arm in the left half of the frame
 uniform highp float freeA;
 uniform highp float freeB;
-// for the arm copies: 1 seen from the side
+// for the arm copies and someone standing: 1 seen from the side
 uniform highp float sideView;
 // 1 when facing west: the frame is mirrored to the east pose
 uniform highp float mirror;
 // pixels the body is lowered by
 uniform highp float bob;
+// pixels the head is lowered by more than the body: it follows a breath a little later
+uniform highp float head;
 // side: hip, knee and ankle turns of the near (A) and the far (B) leg. Positive turns move the lower end forward
 uniform highp float legA;
 uniform highp float kneeA;
@@ -65,6 +68,8 @@ const highp float FRONT_HIP = 22.0;
 const highp float FRONT_THIGH = 0.7;
 // the first row of the shin
 const highp float KNEE = 26.0;
+// the first row under the head
+const highp float NECK = 10.0;
 
 void vertex() {
     localUV = tCoord2;
@@ -98,6 +103,17 @@ highp vec4 texel(highp vec2 frag, highp vec2 t) {
     highp vec4 c = zTexture(uv + shift * TEXTURE_PIXEL_SIZE * displacementSize * vec2(1.0, -1.0));
     c.a *= map.a;
     return c;
+}
+
+// The rest texel of the body and the head seen at p, which is lowered with the body already. The neck gets a little longer
+// and shorter, nothing else of the body does
+highp vec2 bodyTexel(highp vec2 p) {
+    highp vec2 t = floor(p);
+    highp float up = floor(p.y - head);
+    if (up < NECK)
+        t.y = up;
+
+    return t;
 }
 
 // Front-to-back: what is already there covers what comes behind
@@ -242,6 +258,43 @@ highp vec4 frontLeg(highp vec2 frag, highp vec2 p, bool left, highp float lift) 
     return vec4(0.0);
 }
 
+bool standingArm(highp vec2 t, bool left) {
+    return sideView > 0.5 ? sideArm(t) : frontArmMask(t, left);
+}
+
+// The rest texel of someone standing, given the one of the body: the arm turned a little at the shoulder lies over the
+// body, and where the arm was the texel next to it goes on
+highp vec2 standingWithArm(highp vec2 t, highp vec2 p, highp vec2 shoulder, bool left, highp float a) {
+    if (a == 0.0)
+        return t;
+
+    highp vec2 arm = floor(undo(p, shoulder, a));
+    if (standingArm(arm, left))
+        return arm;
+
+    for (highp int i = 0; i < 5; i++) {
+        if (standingArm(t, left))
+            t.x += a > 0.0 ? -1.0 : 1.0;
+    }
+
+    return t;
+}
+
+// The rest texel of someone standing seen at p. The body sinks over the legs with a breath, the head follows it and the
+// arms open. Every layer shows the same texel at the same place, so nothing hidden under the clothes comes to light
+highp vec2 standing(highp vec2 p) {
+    highp vec2 pb = vec2(p.x, p.y - bob);
+    if (pb.y >= FRONT_HIP)
+        return floor(p);
+
+    highp vec2 t = bodyTexel(pb);
+    if (sideView > 0.5)
+        return standingWithArm(t, pb, vec2(13.5, 12.5), true, armA);
+
+    t = standingWithArm(t, pb, vec2(9.0, 11.5), true, armA);
+    return standingWithArm(t, pb, vec2(22.0, 11.5), false, armB);
+}
+
 // No return in here: the engine puts this body into its own main and writes the colour after it
 void fragment() {
     highp vec2 frag = vec2(localUV.x * SIZE, SIZE - localUV.y * SIZE);
@@ -253,7 +306,9 @@ void fragment() {
     bool side = mode > 0.5 && mode < 1.5;
     bool front = mode < 0.5;
 
-    if (mode > 2.5) {
+    if (mode > 3.5) {
+        acc = behind(acc, texel(frag, standing(p)), 1.0);
+    } else if (mode > 2.5) {
         // the arm copies on top: only the swinging arms, so they lie over the chest of every layer, a vest included
         if (sideView > 0.5) {
             if (freeA > 0.5)
@@ -273,7 +328,7 @@ void fragment() {
         acc = behind(acc, sideLeg(frag, pb, legA, kneeA, footA), 1.0);
 
         // the body; where the swinging near arm was, the chest is filled from the columns in front of it
-        highp vec2 t = floor(pb);
+        highp vec2 t = bodyTexel(pb);
         if (t.y < HIP) {
             highp vec4 c = vec4(0.0);
             if (sideArm(t)) {
@@ -304,7 +359,7 @@ void fragment() {
             acc = behind(acc, frontArm(frag, pb, 22.0, false, armB, elbowB, handB), 1.0);
 
         // the pelvis covers the thighs rising under it, what is left of the body fills in behind them
-        highp vec2 t = floor(pb);
+        highp vec2 t = bodyTexel(pb);
         bool pelvis = t.y >= 20.0 && t.y < FRONT_HIP && !frontArmMask(t, true) && !frontArmMask(t, false);
         if (pelvis)
             acc = behind(acc, texel(frag, t), 1.0);

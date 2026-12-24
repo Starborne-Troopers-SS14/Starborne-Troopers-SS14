@@ -68,6 +68,24 @@ public sealed partial class ST14WalkAnimationComponent : Component
     [ViewVariables]
     public float Amount;
 
+    /// <summary>
+    /// Where in a breath the person is, 0 to 1. Everyone begins at another place, so a squad does not breathe as one
+    /// </summary>
+    [ViewVariables]
+    public float Breath;
+
+    /// <summary>
+    /// How much of a breath is seen: 1 when standing for a while, 0 when walking, eased in between
+    /// </summary>
+    [ViewVariables]
+    public float Calm;
+
+    /// <summary>
+    /// How much out of breath the person is after a run, 0 to 1
+    /// </summary>
+    [ViewVariables]
+    public float Tired;
+
     [ViewVariables]
     public bool Sprinting;
 

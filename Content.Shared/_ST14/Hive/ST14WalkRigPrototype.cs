@@ -95,6 +95,25 @@ public sealed partial class ST14WalkRigPrototype : IPrototype, IInheritingProtot
     public float Idle;
 
     /// <summary>
+    /// How many times a second the pose of a standing bug goes round: it breathes, moves its claws and looks about. 0 for
+    /// a bug that stands still
+    /// </summary>
+    [DataField]
+    public float Rest;
+
+    /// <summary>
+    /// Breaths in one such round
+    /// </summary>
+    [DataField]
+    public int Breaths = 2;
+
+    /// <summary>
+    /// Pixels the body of a standing bug sinks with each breath
+    /// </summary>
+    [DataField]
+    public float Breath;
+
+    /// <summary>
     /// South, north and east. West is the mirror of east. A bug that is seen from one side only has just the south
     /// </summary>
     [DataField(required: true)]
@@ -141,7 +160,7 @@ public sealed partial class ST14WalkRigView
     public HashSet<int> Unswollen = new();
 
     /// <summary>
-    /// Places that swell and shrink, no more than five
+    /// Places that swell and shrink as the bug breathes, no more than five. A bug that walks does so only while it stands
     /// </summary>
     [DataField]
     public List<ST14WalkRigSwell> Swells = new();
@@ -214,6 +233,12 @@ public sealed partial class ST14WalkRigSwaying
     public int Parent;
 
     /// <summary>
+    /// What the part does while the bug stands
+    /// </summary>
+    [DataField]
+    public ST14WalkRigRest? Rest;
+
+    /// <summary>
     /// Degrees the part turns more, and pixels it goes further, when the bug strains, and how many seconds later than the
     /// others it does so, see <see cref="ST14WalkRigBirth"/>
     /// </summary>
@@ -231,6 +256,43 @@ public sealed partial class ST14WalkRigSwaying
     /// </summary>
     [DataField]
     public List<ST14WalkRigKey> Keys = new();
+}
+
+/// <summary>
+/// What a swaying part does while the bug stands. The round here is the one of the standing pose
+/// </summary>
+[DataDefinition]
+public sealed partial class ST14WalkRigRest
+{
+    /// <summary>
+    /// The part goes from the first of these angles to the second one and back, in degrees
+    /// </summary>
+    [DataField]
+    public Vector2 Angle;
+
+    /// <summary>
+    /// Pixels the part goes from its place and back along with the angle
+    /// </summary>
+    [DataField]
+    public Vector2 Move;
+
+    /// <summary>
+    /// How many times it does so in one round
+    /// </summary>
+    [DataField]
+    public int Rate = 1;
+
+    /// <summary>
+    /// Share of a round the part is late by
+    /// </summary>
+    [DataField]
+    public float Lag;
+
+    /// <summary>
+    /// The share of its time the part takes to go there and back, then it waits. Much less than 1 is a twitch
+    /// </summary>
+    [DataField]
+    public float Share = 1f;
 }
 
 /// <summary>
@@ -516,4 +578,11 @@ public sealed partial class ST14WalkRigFlesh
     /// </summary>
     [DataField]
     public float Bulge;
+
+    /// <summary>
+    /// How far a standing bug leans to the front and back once in a round of its standing pose, and how far it sinks with
+    /// each breath
+    /// </summary>
+    [DataField]
+    public Vector2 Breath;
 }
