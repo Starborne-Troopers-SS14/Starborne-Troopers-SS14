@@ -7,6 +7,21 @@ st14-sector-template-command-no-tile = Нет тайла { $tile }.
 st14-sector-template-command-failed = Не удалось сохранить { $path }.
 st14-sector-template-command-done = Шаблон сектора сохранён: { $path }.
 
+st14-sector-generate-command-description = Создаёт готовую местность сектора 350×350: обрывы, скалы, ямы, точки ресурсов, трава, камни и следы. Открывает её на новой карте для маппинга.
+st14-sector-generate-command-help = Использование: st14_sector_generate <номер карты> [стиль] [сид]. Стили: { $styles }. Без сида местность каждый раз новая.
+st14-sector-generate-command-hint-map = номер новой карты, например 500
+st14-sector-generate-command-hint-style = стиль местности
+st14-sector-generate-command-hint-seed = сид: один и тот же даёт ту же карту
+st14-sector-generate-command-taken = Карта { $map } уже есть. Возьмите другой номер или закройте её: rmmap { $map } (несохранённое пропадёт).
+st14-sector-generate-command-no-style = Нет стиля { $style }. Есть: { $styles }.
+st14-sector-generate-command-no-seed = Сид должен быть целым числом, а не { $seed }.
+st14-sector-generate-command-start = Создаю местность, стиль { $style }, сид { $seed }...
+st14-sector-generate-command-failed = Местность не получилась: { $error }
+st14-sector-generate-command-done = Готово, карта { $map }. Обрывов и холмов: { $bluffs }, гребней: { $ridges }, скал: { $rocks }, ям: { $pits }, точек ресурсов: { $points }, декалей: { $decals }.
+st14-sector-generate-command-ways = От края до ближайшей точки { $near }–{ $far } тайлов, разница между противоположными сторонами { $uneven }%. До укрытия нигде не дальше { $cover } тайлов.
+st14-sector-generate-command-next = Сохранить: savemap { $map } /имя.yml
+    Получить эту же местность снова: st14_sector_generate <номер карты> { $style } { $seed }
+
 ent-ST14SpawnPointEngineer = инженер
 ent-ST14SectorQueenSlot = место королевы
     .desc = Здесь в начале раунда может появиться королева улья.

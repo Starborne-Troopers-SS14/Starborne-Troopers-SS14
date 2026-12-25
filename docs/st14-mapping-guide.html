@@ -41,7 +41,7 @@
 
 <ol class="toc">
   <li>Что такое сота и её размер</li>
-  <li>Заготовка: <code>st14_sector_template</code></li>
+  <li>Заготовка и генератор: <code>st14_sector_generate</code></li>
   <li>Края: буря и переходы</li>
   <li>Точки ресурсов и захват</li>
   <li>Высадка, улей и места для жуков</li>
@@ -80,7 +80,8 @@
 </table>
 <div class="box warn"><b>Размер один на все соты</b>Клиент и сервер считают шестиугольник одинаково, по <code>ST14SectorGeometry.Size</code>. Карта, нарисованная под другой размер, загрузится, но край бури, переходы, карта боя и слои разъедутся. Тест <code>SectorMapsFitTheSizeTest</code> такую карту не пропустит (раздел 12).</div>
 
-<h2>2. Заготовка: <code>st14_sector_template</code></h2>
+<h2>2. Заготовка и генератор</h2>
+<h3>Пустая заготовка: <code>st14_sector_template</code></h3>
 <p>Не рисуйте шестиугольник руками. Нужен админ-флаг Mapping. В консоли сервера:</p>
 <pre>st14_sector_template                                 # → /st14_sector_template.yml, пол ST14FloorDunes
 st14_sector_template /my_sector.yml ST14FloorDunes   # свой путь и тайл</pre>
@@ -96,6 +97,25 @@ st14_sector_template /my_sector.yml ST14FloorDunes   # свой путь и та
 <pre>mapping 5 /Maps/_ST14/Sectors/template.yml     # открыть файл на карте 5 в режиме маппинга
 savemap 5 /my_sector.yml                        # сохранить в данные сервера</pre>
 <p>Затем скопируйте файл из <code>bin/Content.Server/data/</code> в <code>Resources/Maps/_ST14/Sectors/</code>.</p>
+
+<h3>Готовая местность: <code>st14_sector_generate</code></h3>
+<p>Генератор сам рисует всю соту: обрывы, холмы, гребни, скалы, ямы, точки ресурсов, траву, наносы, трещины и тропы следов. Дальше её можно править руками, как обычную карту. Команду вводят в консоли игры, нужен флаг Mapping:</p>
+<pre>st14_sector_generate 500                  # новая местность на карте 500, стиль Mixed
+st14_sector_generate 501 Canyons          # свой стиль
+st14_sector_generate 502 Canyons 12345    # тот же сид даёт ту же карту
+savemap 502 /canyons_1.yml                # сохранить</pre>
+<div class="box ok"><b>В войне это происходит само</b>Каждая новая сота получает от генератора свою местность в стиле своего ландшафта, рисовать для этого ничего не нужно. Какую местность получит сота следующего боя, показывает <code>st14_war status</code>: там готовая команда, чтобы посмотреть её заранее.</div>
+<table>
+  <tr><th>Стиль</th><th>Ландшафт</th><th>Что получится</th></tr>
+  <tr><td><code>Mixed</code></td><td>любой</td><td>всего понемногу, как на картах, нарисованных руками</td></tr>
+  <tr><td><code>Wastes</code></td><td>0, Скалистые пустоши</td><td>голый камень: много скал и россыпей, мало травы</td></tr>
+  <tr><td><code>Canyons</code></td><td>1, Каньоны</td><td>обрыв за обрывом, узкие проходы, расщелины</td></tr>
+  <tr><td><code>HiveField</code></td><td>2, Поле ульев</td><td>ямы, смола, трещины и следы повсюду, мало скал</td></tr>
+  <tr><td><code>Craters</code></td><td>3, Кратеры</td><td>кольца выброшенного камня с растрескавшимся дном</td></tr>
+  <tr><td><code>Dunes</code></td><td>4, Песчаные дюны</td><td>открытый песок, длинные наносы, редкие оазисы</td></tr>
+  <tr><td><code>Plateau</code></td><td>5, Плато</td><td>широкие обрывы с зелёными вершинами</td></tr>
+</table>
+<p>Что генератор соблюдает сам: полосы высадки у всех шести граней свободны и без ям, в трёх тайлах от бури нет ничего твёрдого (там выходят бойцы из соседней соты), до точек ресурсов от противоположных сторон почти одинаково далеко, ни один карман не заперт, укрытие есть в пределах десятка тайлов. Стили настраиваются в <code>Resources/Prototypes/_ST14/Sectors/styles.yml</code>. После замены спрайта скалы или декали обновите таблицу контуров: <code>py Tools/_ST14/gen_sector_shapes.py .</code></p>
 
 <h2>3. Края: буря и переходы</h2>
 <p>Переход в соседнюю соту работает на любом участке любой грани и на каждом z-уровне (<code>ST14SectorCrossingSystem</code>):</p>
@@ -225,19 +245,21 @@ savemap 5 /my_sector.yml                        # сохранить в данн
 </ul>
 
 <h2>11. Подключить карту к ландшафту</h2>
-<p>У каждой соты на карте войны есть ландшафт — один из шести. Новая сота получает <b>случайную</b> карту из списка своего ландшафта. Сейчас у всех шести один <code>template.yml</code>.</p>
+<p>У каждой соты на карте войны есть ландшафт — один из шести. Пока для ландшафта нет карт, нарисованных руками, новую соту делает генератор (раздел 2). Впишите свою карту в <code>maps</code>, и часть новых сот этого ландшафта получит её:</p>
 <pre># Resources/Prototypes/_ST14/Sectors/sectors.yml
 - type: st14SectorTerrain
   id: ST14SectorDunes
   index: 4
-  maps: [ /Maps/_ST14/Sectors/template.yml, /Maps/_ST14/Sectors/dunes_ridge.yml ]</pre>
+  maps: [ /Maps/_ST14/Sectors/dunes_ridge.yml, /Maps/_ST14/Sectors/dunes_oasis.yml ]
+  mapChance: 0.5   # как часто брать карту из списка: 0 — никогда, 1 — всегда, без строки — 0.5</pre>
+<p>Местность соты известна заранее и не меняется, пока войну не сбросят. После первого боя сота живёт своим сохранением: со всем, что на ней построили и взорвали.</p>
 <table>
   <tr><th>index</th><th>Ландшафт</th><th>id</th></tr>
-  <tr><td>0</td><td>Каменные пустоши</td><td><code>ST14SectorRockWastes</code></td></tr>
+  <tr><td>0</td><td>Скалистые пустоши</td><td><code>ST14SectorRockWastes</code></td></tr>
   <tr><td>1</td><td>Каньоны</td><td><code>ST14SectorCanyons</code></td></tr>
-  <tr><td>2</td><td>Поле улья</td><td><code>ST14SectorHiveField</code></td></tr>
+  <tr><td>2</td><td>Поле ульев</td><td><code>ST14SectorHiveField</code></td></tr>
   <tr><td>3</td><td>Кратеры</td><td><code>ST14SectorCraters</code></td></tr>
-  <tr><td>4</td><td>Дюны</td><td><code>ST14SectorDunes</code></td></tr>
+  <tr><td>4</td><td>Песчаные дюны</td><td><code>ST14SectorDunes</code></td></tr>
   <tr><td>5</td><td>Плато</td><td><code>ST14SectorPlateau</code></td></tr>
 </table>
 
@@ -245,7 +267,7 @@ savemap 5 /my_sector.yml                        # сохранить в данн
 <ol>
   <li>Соберите Release: <code>dotnet build Content.Server -c Release</code> и <code>dotnet build Content.Client -c Release</code>.</li>
   <li>Запустите <code>runserver-sectors.bat</code>, затем <code>runclient-sectors.bat</code> из корня репозитория.</li>
-  <li>Чтобы ваша карта точно загрузилась, временно оставьте в списке нужного ландшафта только её.</li>
+  <li>Чтобы ваша карта точно загрузилась, временно оставьте в списке нужного ландшафта только её и поставьте <code>mapChance: 1</code>.</li>
   <li>В консоли: <code>st14_war reset</code> (свежая война, удаляет сохранения сот), <code>st14_war status</code>, <code>st14_war target &lt;номер&gt;</code>, затем <code>restartround</code>. Перезапустите пару раз: стороны должны встать на разные грани.</li>
   <li>Пробегите края: на каждой грани есть переход, нигде нет звёзд, бойцы выходят на свободную землю.</li>
   <li>Поднимитесь на +1 и спуститесь на −1: уровни лежат точно под и над полом.</li>
@@ -258,7 +280,7 @@ dotnet run --project Content.YAMLLinter -c Release</pre>
   <tr><th>Тест</th><th>Что ловит</th></tr>
   <tr><td><code>SectorMapsFitTheSizeTest</code></td><td>каждая карта из списков ландшафтов грузится, лежит в квадрате 350×350 и дотягивается до шестиугольника. Карта под 200 или сдвинутый грид падают здесь</td></tr>
   <tr><td><code>TemplateLayoutTest</code></td><td>в заготовке есть буря, точки десанта, жуков и мозгового жука, места королев, нет старых ворот</td></tr>
-  <tr><td><code>TerrainsHaveMapsTest</code> и раунды</td><td>у каждого ландшафта есть карта; сота грузится, сохраняется и возвращается со всеми слоями</td></tr>
+  <tr><td><code>TerrainsHaveGroundTest</code> и раунды</td><td>у каждого ландшафта есть свой стиль местности, карты из списков существуют; сота грузится, сохраняется и возвращается со всеми слоями и декалями</td></tr>
   <tr><td><code>NUnit.MapWarningTo=Failed</code></td><td>любое предупреждение при загрузке карты (неизвестный прототип, битый компонент) валит тест, как на CI</td></tr>
 </table>
 

@@ -24,6 +24,7 @@ using Robust.Shared.Enums;
 using Robust.Shared.Network;
 using Robust.Shared.Player;
 using Robust.Shared.Prototypes;
+using Robust.Shared.Random;
 using Robust.Shared.Timing;
 using Robust.Shared.Utility;
 
@@ -43,6 +44,7 @@ public sealed partial class ST14GalaxyWarSystem : EntitySystem
     [Dependency] private IPlayerManager _player = default!;
     [Dependency] private IPrototypeManager _protoMan = default!;
     [Dependency] private IResourceManager _resources = default!;
+    [Dependency] private IRobustRandom _random = default!;
     [Dependency] private JobWhitelistManager _whitelist = default!;
     [Dependency] private IServerPreferencesManager _prefs = default!;
     [Dependency] private GameTicker _ticker = default!;
@@ -56,6 +58,11 @@ public sealed partial class ST14GalaxyWarSystem : EntitySystem
     private readonly Dictionary<string, int> _targets = new();
     private readonly Dictionary<string, int> _stagings = new();
     private readonly Dictionary<string, List<ST14WarLogEntry>> _logs = new();
+
+    /// <summary>
+    /// What the ground of every planet grows from, see <see cref="GroundSeed"/>
+    /// </summary>
+    private readonly Dictionary<string, int> _grounds = new();
 
     /// <summary>
     /// Planets whose target was picked by the command that has the turn
@@ -170,6 +177,22 @@ public sealed partial class ST14GalaxyWarSystem : EntitySystem
 
         var picked = _stagings.GetValueOrDefault(planet, -1);
         return options.Contains(picked) ? picked : options.FirstOrDefault(c => war.Cells[c].Initialized, options[0]);
+    }
+
+    /// <summary>
+    /// The seed the ground of a sector is made from, the kind st14_sector_generate takes. Drawn for the whole planet when
+    /// its war starts: another war has other ground, and within one a sector keeps its own, also when the server went
+    /// down before its first battle was saved
+    /// </summary>
+    public int GroundSeed(string planet, int cell)
+    {
+        if (!_grounds.TryGetValue(planet, out var ground))
+        {
+            _grounds[planet] = ground = _random.Next(1, int.MaxValue);
+            Save();
+        }
+
+        return 1 + (int) (ST14Noise.Hash(cell, ground) * 999998f);
     }
 
     /// <summary>
@@ -300,6 +323,7 @@ public sealed partial class ST14GalaxyWarSystem : EntitySystem
         _logs.Remove(planet);
         _picked.Remove(planet);
         _fights.Remove(planet);
+        _grounds.Remove(planet);
 
         var ev = new ST14WarResetEvent(planet);
         RaiseLocalEvent(ref ev);
@@ -637,6 +661,7 @@ public sealed partial class ST14GalaxyWarSystem : EntitySystem
         public bool TargetPicked { get; set; }
         public ST14GalaxyFaction Turn { get; set; } = ST14GalaxyFaction.Federation;
         public int ActiveRegion { get; set; } = -1;
+        public int Ground { get; set; }
         public List<LogSave> Log { get; set; } = new();
         public List<CellSave> Cells { get; set; } = new();
     }
@@ -701,6 +726,10 @@ public sealed partial class ST14GalaxyWarSystem : EntitySystem
                 if (saved.TargetPicked)
                     _picked.Add(planet.ID);
 
+                // a war from before the sectors had ground of their own has none, it gets one when it is first asked for
+                if (saved.Ground != 0)
+                    _grounds[planet.ID] = saved.Ground;
+
                 _logs[planet.ID] = saved.Log.Select(l => new ST14WarLogEntry(l.Round, l.Cell, l.Attacker, l.Winner)).ToList();
             }
 
@@ -741,6 +770,7 @@ public sealed partial class ST14GalaxyWarSystem : EntitySystem
                 TargetPicked = _picked.Contains(planet),
                 Turn = war.Turn,
                 ActiveRegion = war.ActiveRegion,
+                Ground = _grounds.GetValueOrDefault(planet),
                 Log = _logs.GetValueOrDefault(planet)?.Select(l => new LogSave { Round = l.Round, Cell = l.Cell, Attacker = l.Attacker, Winner = l.Winner }).ToList() ?? new(),
                 Cells = war.ExportState().Select(c => new CellSave
                 {

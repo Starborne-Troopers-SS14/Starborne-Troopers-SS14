@@ -4,12 +4,13 @@ using Content.Shared._ST14.MainHub;
 using Content.Shared._ST14.Sectors;
 using Content.Shared._ST14.ST14Resources.Components;
 using Content.Shared.Actions;
+using Content.Shared.Chasm;
 using Content.Shared.DoAfter;
+using Content.Shared.Maps;
+using Content.Shared.Physics;
 using Content.Shared.Popups;
 using Robust.Shared.Map;
 using Robust.Shared.Map.Components;
-using Robust.Shared.Physics;
-using Robust.Shared.Physics.Components;
 using Robust.Shared.Prototypes;
 
 namespace Content.Server._ST14.Sectors;
@@ -33,6 +34,11 @@ public sealed partial class ST14SubsectorSystem : EntitySystem
 
     private const int FreeTileSearch = 12;
 
+    /// <summary>
+    /// How far from the rim of a pit somebody is put down, in tiles from the middle of the tile
+    /// </summary>
+    private const float PitMargin = 1f;
+
     private static readonly EntProtoId[] FallbackFields = { "ST14ArmiumField", "ST14AuronField" };
     private static readonly EntProtoId Nest = "ST14HiveNest";
 
@@ -42,9 +48,11 @@ public sealed partial class ST14SubsectorSystem : EntitySystem
     [Dependency] private SharedMapSystem _map = default!;
     [Dependency] private SharedPopupSystem _popup = default!;
     [Dependency] private SharedTransformSystem _transform = default!;
+    [Dependency] private TurfSystem _turf = default!;
 
     private readonly HashSet<Entity<ST14ResourcePointHolderComponent>> _holders = new();
     private readonly HashSet<Entity<ST14ResourceFieldComponent>> _fields = new();
+    private readonly HashSet<EntityUid> _near = new();
 
     public override void Initialize()
     {
@@ -165,7 +173,7 @@ public sealed partial class ST14SubsectorSystem : EntitySystem
     }
 
     /// <summary>
-    /// The nearest tile to the point that has floor and nothing solid on it
+    /// The nearest tile to the point somebody can stand on
     /// </summary>
     public Vector2i? FreeTile(Entity<MapGridComponent> grid, Vector2 local)
     {
@@ -180,13 +188,8 @@ public sealed partial class ST14SubsectorSystem : EntitySystem
                         continue;
 
                     var tile = start + new Vector2i(dx, dy);
-                    if (!ST14SectorGeometry.Contains((Vector2) tile + new Vector2(0.5f)) ||
-                        !_map.TryGetTileRef(grid, grid.Comp, tile, out var tileRef) || tileRef.Tile.IsEmpty || Blocked(grid, tile))
-                    {
-                        continue;
-                    }
-
-                    return tile;
+                    if (ST14SectorGeometry.Contains((Vector2) tile + new Vector2(0.5f)) && CanStand(grid, tile))
+                        return tile;
                 }
             }
         }
@@ -194,16 +197,22 @@ public sealed partial class ST14SubsectorSystem : EntitySystem
         return null;
     }
 
-    private bool Blocked(Entity<MapGridComponent> grid, Vector2i tile)
+    /// <summary>
+    /// Whether somebody may be put down on a tile: it has floor, nothing solid over it and no pit under it or right
+    /// beside it. Goes by the hitboxes: a rock or a pit stands on one tile and covers several
+    /// </summary>
+    public bool CanStand(Entity<MapGridComponent> grid, Vector2i tile)
     {
-        var anchored = _map.GetAnchoredEntitiesEnumerator(grid, grid.Comp, tile);
-        while (anchored.MoveNext(out var uid))
+        if (!_map.TryGetTileRef(grid, grid.Comp, tile, out var tileRef) || tileRef.Tile.IsEmpty ||
+            _turf.IsTileBlocked(tileRef, CollisionGroup.MobMask))
         {
-            if (TryComp<PhysicsComponent>(uid, out var physics) && physics is { CanCollide: true, Hard: true, BodyType: BodyType.Static })
-                return true;
+            return false;
         }
 
-        return false;
+        // not by component: with few pits about, that lookup goes by their middles and misses the rim of a wide one
+        _near.Clear();
+        _lookup.GetEntitiesInRange(_map.GridTileToLocal(grid, grid.Comp, tile), PitMargin, _near, LookupFlags.Static | LookupFlags.Sensors);
+        return !_near.Any(HasComp<ChasmComponent>);
     }
 
     #endregion

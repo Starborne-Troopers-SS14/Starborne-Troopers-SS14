@@ -15,36 +15,34 @@
   trashDecalTags: [ ST14BloodSplatter, ST14BloodDrip, ST14BloodPool, ST14BugBlood ]
   layers: ST14PlanetSector # four levels: -1 earth, 0 the sector, +1 roofs, +2 sky
 
-# One kind of ground per terrain of the galaxy map (index = terrain number from 0). Add the mappers' map files to each list.
+# One kind of ground per terrain of the galaxy map (index = terrain number from 0). A sector nobody has fought over yet gets
+# ground of its own from the generator, in the style with the same terrain number (styles.yml). A map a mapper drew goes
+# into maps, mapChance is how often a new sector takes one of them instead (0 never, 1 always, 0.5 when left out):
+#   maps: [ /Maps/_ST14/Sectors/canyons_1.yml ]
+#   mapChance: 0.5
 - type: st14SectorTerrain
   id: ST14SectorRockWastes
   index: 0
-  maps: [ /Maps/_ST14/Sectors/template.yml ]
 
 - type: st14SectorTerrain
   id: ST14SectorCanyons
   index: 1
-  maps: [ /Maps/_ST14/Sectors/template.yml ]
 
 - type: st14SectorTerrain
   id: ST14SectorHiveField
   index: 2
-  maps: [ /Maps/_ST14/Sectors/template.yml ]
 
 - type: st14SectorTerrain
   id: ST14SectorCraters
   index: 3
-  maps: [ /Maps/_ST14/Sectors/template.yml ]
 
 - type: st14SectorTerrain
   id: ST14SectorDunes
   index: 4
-  maps: [ /Maps/_ST14/Sectors/template.yml ]
 
 - type: st14SectorTerrain
   id: ST14SectorPlateau
   index: 5
-  maps: [ /Maps/_ST14/Sectors/template.yml ]
 
 # The game map of a sector round: a speck of ground that only makes the station, the sectors load on maps of their own
 - type: gameMap

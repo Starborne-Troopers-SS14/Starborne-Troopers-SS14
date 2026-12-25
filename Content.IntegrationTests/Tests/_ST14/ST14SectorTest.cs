@@ -3,12 +3,14 @@ using System.Numerics;
 using Content.IntegrationTests.Fixtures;
 using Content.Server._ST14.MainHub;
 using Content.Server._ST14.Sectors;
+using Content.Server._ST14.Sectors.Generator;
 using Content.Server.GameTicking;
 using Content.Shared._ST14.CCVar;
 using Content.Shared._ST14.MainHub;
 using Content.Shared._ST14.Sandstorm;
 using Content.Shared._ST14.Sectors;
 using Content.Shared.CCVar;
+using Content.Shared.Chasm;
 using Content.Shared.GameTicking;
 using Content.Shared.Maps;
 using Content.Shared.Parallax;
@@ -18,6 +20,8 @@ using Robust.Shared.EntitySerialization.Systems;
 using Robust.Shared.GameObjects;
 using Robust.Shared.Map;
 using Robust.Shared.Map.Components;
+using Robust.Shared.Maths;
+using Robust.Shared.Physics.Systems;
 using Robust.Shared.Prototypes;
 using Robust.Shared.Utility;
 
@@ -33,11 +37,14 @@ public sealed class ST14SectorTest : GameTest
     // the parallax of the sectors, a client prototype: the server only carries its id
     private const string SandstormSky = "ST14Sandstorm";
 
+    private static readonly ResPath Template = new("/Maps/_ST14/Sectors/template.yml");
+
     /// <summary>
-    /// Every terrain of the galaxy map has a sector map file and the war has a next battle
+    /// Every terrain of the galaxy map has ground for its sectors, the maps drawn for them exist, and the war has a next
+    /// battle
     /// </summary>
     [Test]
-    public async Task TerrainsHaveMapsTest()
+    public async Task TerrainsHaveGroundTest()
     {
         var server = Pair.Server;
         var protoMan = server.ProtoMan;
@@ -46,9 +53,11 @@ public sealed class ST14SectorTest : GameTest
         await server.WaitAssertion(() =>
         {
             var terrains = protoMan.EnumeratePrototypes<ST14SectorTerrainPrototype>().ToList();
+            var styles = protoMan.EnumeratePrototypes<ST14SectorStylePrototype>().ToList();
             for (var i = 0; i < ST14PlanetWar.TerrainKinds; i++)
             {
-                Assert.That(terrains.Any(t => t.Index == i && t.Maps.Count > 0), $"Terrain {i} has no sector map.");
+                Assert.That(terrains.Count(t => t.Index == i), Is.EqualTo(1), $"Terrain {i} is not described once.");
+                Assert.That(styles.Any(s => s.Terrain == i), $"No style of the sector generator is for terrain {i}.");
             }
 
             foreach (var file in terrains.SelectMany(t => t.Maps))
@@ -84,7 +93,7 @@ public sealed class ST14SectorTest : GameTest
 
         await server.WaitAssertion(() =>
         {
-            Assert.That(server.System<MapLoaderSystem>().TryLoadMap(new ResPath("/Maps/_ST14/Sectors/template.yml"), out var map, out _),
+            Assert.That(server.System<MapLoaderSystem>().TryLoadMap(Template, out var map, out _),
                 "The sector template does not load.");
 
             var mapId = entMan.GetComponent<TransformComponent>(map!.Value).MapID;
@@ -125,8 +134,7 @@ public sealed class ST14SectorTest : GameTest
 
         await server.WaitAssertion(() =>
         {
-            var paths = server.ProtoMan.EnumeratePrototypes<ST14SectorTerrainPrototype>().SelectMany(t => t.Maps).Distinct().ToList();
-            Assert.That(paths, Is.Not.Empty, "No sector maps.");
+            var paths = server.ProtoMan.EnumeratePrototypes<ST14SectorTerrainPrototype>().SelectMany(t => t.Maps).Append(Template).Distinct().ToList();
 
             foreach (var path in paths)
             {
@@ -151,8 +159,54 @@ public sealed class ST14SectorTest : GameTest
     }
 
     /// <summary>
+    /// Where somebody is put down, by a side landing or by crossing from the next sector, goes by the hitboxes: a rock
+    /// stands on one tile and covers several, and whoever is put into a pit is gone
+    /// </summary>
+    [Test]
+    public async Task NobodyIsPutIntoARockTest()
+    {
+        var server = Pair.Server;
+        var entMan = server.EntMan;
+        var subsectors = server.System<ST14SubsectorSystem>();
+
+        await server.WaitAssertion(() =>
+        {
+            var map = server.System<SharedMapSystem>().CreateMap();
+            server.System<ST14SectorGeneratorSystem>().BuildBlank(map);
+            var ground = SectorGrid(entMan, map);
+            var grid = new Entity<MapGridComponent>(ground, entMan.GetComponent<MapGridComponent>(ground));
+            var middle = ST14SectorLayout.Tile(ST14SectorGeometry.Center);
+
+            Assert.Multiple(() =>
+            {
+                Assert.That(subsectors.FreeTile(grid, ST14SectorGeometry.Center), Is.EqualTo(middle), "Open ground is not free.");
+
+                foreach (var id in new[] { "ST14RockFormation4", "ST14WallRockFaceFront", "ST14WallRockAngleL1", "ST14Pit4" })
+                {
+                    // the tiles a good part of its hitbox lies on
+                    var covered = ST14SectorShapes.Get(id).Solid.Cells
+                        .GroupBy(c => middle + new Vector2i((int) MathF.Floor(c.X / (float) ST14SectorShapes.CellsPerTile), (int) MathF.Floor(c.Y / (float) ST14SectorShapes.CellsPerTile)))
+                        .Where(t => t.Count() > ST14SectorShapes.CellsPerTile * ST14SectorShapes.CellsPerTile / 4)
+                        .Select(t => t.Key)
+                        .ToList();
+                    Assert.That(covered, Has.Count.GreaterThan(1), $"{id} covers one tile only, it tests nothing.");
+
+                    var thing = entMan.SpawnEntity(id, new EntityCoordinates(ground, (Vector2) middle + new Vector2(0.5f)));
+                    Assert.That(covered.Where(tile => subsectors.CanStand(grid, tile)), Is.Empty, $"Somebody may be put into {id}.");
+                    Assert.That(covered.Select(tile => subsectors.FreeTile(grid, (Vector2) tile + new Vector2(0.5f))), Has.All.Not.Null.And.All.Matches<Vector2i?>(tile => !covered.Contains(tile!.Value)),
+                        $"The tile found free beside {id} is under it.");
+                    entMan.DeleteEntity(thing);
+                }
+            });
+
+            entMan.DeleteEntity(map);
+        });
+    }
+
+    /// <summary>
     /// A war over two rounds: the round loads the target, what stands on its map is saved when the round ends and comes
-    /// back next round, the corpse does not, the next sector loads beside it, a passage leads there, and resetting the war wipes the saves
+    /// back next round, the corpse does not, the next sector loads beside it, the storm between them leads there, and
+    /// resetting the war wipes the saves
     /// </summary>
     [Test]
     public async Task RoundsKeepSectorsTest()
@@ -168,6 +222,8 @@ public sealed class ST14SectorTest : GameTest
 
         var planet = string.Empty;
         var first = -1;
+        var staging = -1;
+        var edge = -1;
         var builtAt = ST14SectorGeometry.Center + new Vector2(0.5f, 0.5f);
         var standsAt = ST14SectorGeometry.Center + new Vector2(-9.5f, -4.5f);
         await server.WaitAssertion(() =>
@@ -235,7 +291,7 @@ public sealed class ST14SectorTest : GameTest
         await server.WaitAssertion(() =>
         {
             Assert.That(ticker.RunLevel, Is.EqualTo(GameRunLevel.InRound));
-            var staging = war.StagingOf(planet);
+            staging = war.StagingOf(planet);
             Assert.That(staging, Is.GreaterThanOrEqualTo(0), "The bugs have no sector to gather in.");
             Assert.That(sectors.LoadedMaps.Keys, Is.EquivalentTo(new[] { first, staging }), "The saved sector and the staging sector should both load.");
             Assert.That(sectors.StartOf(ST14GalaxyFaction.Arachnid), Is.EqualTo(staging), "The bugs must start in their staging sector.");
@@ -270,7 +326,7 @@ public sealed class ST14SectorTest : GameTest
             }
 
             Assert.That(war.TryGetWar(planet, out var state, out _));
-            var edge = Array.IndexOf(state.Grid.Edges[first], staging);
+            edge = Array.IndexOf(state.Grid.Edges[first], staging);
             Assert.That(crossing.Leads(state, first, edge, false, out _), Is.EqualTo(staging), "The edge towards the loaded neighbour leads nowhere.");
 
             var closed = state.Grid.Edges[first].First(n => !sectors.LoadedMaps.ContainsKey(n));
@@ -283,11 +339,40 @@ public sealed class ST14SectorTest : GameTest
             var tangent = new Vector2(-normal.Y, normal.X);
             var foot = ST14SectorGeometry.Center + normal * (ST14SectorGeometry.Apothem - ST14SectorTemplateCommand.StormDepth - 2) + tangent * 10;
             var groundGrid = new Entity<MapGridComponent>(ground, entMan.GetComponent<MapGridComponent>(ground));
-            Assert.That(crossing.MountainAt(groundGrid, edge, 10), Is.False, "The template has a mountain by its edge.");
+            Assert.That(crossing.MountainAt(groundGrid, edge, 10), Is.False, "The ground of the sector has a mountain by its edge.");
             var mountain = entMan.SpawnEntity("ST14WallRockFaceFront", new EntityCoordinates(ground, foot));
             Assert.That(crossing.MountainAt(groundGrid, edge, 10), "A mountain by the edge does not close the crossing.");
             Assert.That(crossing.MountainAt(groundGrid, edge, 40), Is.False, "A mountain closes the crossing far along the edge from it.");
             entMan.DeleteEntity(mountain);
+
+            // a pit lies right where the body will come out on the other side
+            var back = Array.IndexOf(state.Grid.Edges[staging], first);
+            var exit = ST14SectorLayout.AlongEdge(back, 0.2f, -10);
+            entMan.SpawnEntity("ST14Pit4", new EntityCoordinates(SectorGrid(entMan, sectors.LoadedMaps[staging]), (Vector2) ST14SectorLayout.Tile(exit) + new Vector2(0.5f)));
+        });
+
+        // the body wades out into the storm until the crossing takes it
+        var walker = pair.Player!.AttachedEntity!.Value;
+        for (var i = 0; i < 30; i++)
+        {
+            await server.WaitPost(() =>
+            {
+                if (sectors.CellOf(entMan.GetComponent<TransformComponent>(walker).MapUid!.Value) != first)
+                    return;
+
+                server.System<SharedTransformSystem>().SetCoordinates(walker, new EntityCoordinates(SectorGrid(entMan, sectors.LoadedMaps[first]), ST14SectorLayout.AlongEdge(edge, -0.6f, 10)));
+                server.System<SharedPhysicsSystem>().SetLinearVelocity(walker, ST14SectorGeometry.EdgeNormal(edge) * 3);
+            });
+            await pair.RunTicksSync(1);
+        }
+
+        await server.WaitAssertion(() =>
+        {
+            var there = SectorGrid(entMan, sectors.LoadedMaps[staging]);
+            var at = entMan.GetComponent<TransformComponent>(walker);
+            Assert.That(at.GridUid, Is.EqualTo(there), "The storm did not lead into the sector behind it.");
+            Assert.That(entMan.HasComponent<ChasmFallingComponent>(walker), Is.False, "The body came out in a pit.");
+            Assert.That(server.System<ST14SubsectorSystem>().CanStand((there, entMan.GetComponent<MapGridComponent>(there)), ST14SectorLayout.Tile(at.LocalPosition)), "The body came out where nobody can stand.");
 
             war.Reset(planet);
             Assert.That(resources.UserData.Exists(new ResPath($"/st14_sectors/{planet}_{first}")), Is.False, "Resetting the war left the save.");

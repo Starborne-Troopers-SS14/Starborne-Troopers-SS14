@@ -150,6 +150,9 @@ st14-war-command-no-target = The planet has no target sector.
 st14-war-command-bad-target = This sector cannot be the target: it is not on the front line.
 st14-war-command-done = Done, the clients got the new state.
 st14-war-command-status = { $planet }: liberation { $liberation }%, target { $target } ({ $targetLiberation }%), sectors on the front: { $front }
+st14-war-command-ground = Sector { $code } is new, its ground: { $style }, seed { $seed }. To see it before the battle: st14_sector_generate 500 { $style } { $seed }
+st14-war-command-ground-map = Sector { $code } is new, its map: { $map }
+st14-war-command-ground-saved = Sector { $code } is saved from its last battle.
 
 st14-galaxy-command = High Command
 st14-galaxy-tool-attack = Attack arrow

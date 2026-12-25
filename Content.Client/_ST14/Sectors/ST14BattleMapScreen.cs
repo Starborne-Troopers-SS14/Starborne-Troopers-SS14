@@ -432,7 +432,7 @@ public sealed class ST14BattleMapScreen : ST14WarScreenBase
             AddLabel(_left, Loc.GetString("st14-battle-map-sector", ("code", hex.Code)).ToUpperInvariant(), ST14HubFont.Black, 30, ST14HubStyle.GoldLight, LeftX, y, InnerWidth, 44);
             y += 52;
             AddFact("st14-hq-fact-control", FactionName(hex.Faction), ST14GalaxyColors.Of(hex.Faction), ref y);
-            AddFact("st14-hq-fact-terrain", Loc.GetString($"st14-galaxy-terrain-{hex.Terrain}"), Color.White, ref y);
+            AddFact("st14-hq-fact-terrain", Loc.GetString($"st14-galaxy-terrain-{hex.Terrain + 1}"), Color.White, ref y);
             AddFact("st14-hq-fact-region", war.Cells[war.RegionCenters[hex.Region]].Code, Color.White, ref y);
             AddFact("st14-hq-fact-fights", Loc.GetString(hex.Initialized ? "st14-hq-fought" : "st14-hq-not-fought"), Color.White, ref y);
             // the dead three ways: in this sector, in its region, on the whole planet

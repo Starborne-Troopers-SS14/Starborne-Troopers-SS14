@@ -1,5 +1,6 @@
 using Content.Shared._ST14.MainHub;
 using System.Linq;
+using Content.Server._ST14.Sectors;
 using Content.Server.Administration;
 using Content.Shared.Administration;
 using Robust.Shared.Console;
@@ -48,6 +49,13 @@ public sealed partial class ST14WarCommand : IConsoleCommand
                     ("target", target >= 0 ? state.Cells[target].Code : "-"),
                     ("targetLiberation", target >= 0 ? state.Cells[target].Liberation : 0),
                     ("front", state.Cells.Count(c => c.Front))));
+
+                foreach (var next in new[] { target, war.StagingOf(planet) })
+                {
+                    if (next >= 0)
+                        shell.WriteLine(Ground(planet, next, state.Cells[next]));
+                }
+
                 return;
 
             case "win":
@@ -93,6 +101,21 @@ public sealed partial class ST14WarCommand : IConsoleCommand
                 shell.WriteError(Help);
                 return;
         }
+    }
+
+    /// <summary>
+    /// What a sector of the next battle is made of: the ground of a new one can be looked at before anybody fights there
+    /// </summary>
+    private string Ground(string planet, int index, ST14HexCell cell)
+    {
+        var sectors = _entMan.System<ST14SectorSystem>();
+        if (sectors.HasSave(planet, index))
+            return Loc.GetString("st14-war-command-ground-saved", ("code", cell.Code));
+
+        var (map, style, seed) = sectors.GroundOf(planet, index, cell.Terrain);
+        return map is { } file
+            ? Loc.GetString("st14-war-command-ground-map", ("code", cell.Code), ("map", file.ToString()))
+            : Loc.GetString("st14-war-command-ground", ("code", cell.Code), ("style", style?.ID ?? "-"), ("seed", seed));
     }
 
     public CompletionResult GetCompletion(IConsoleShell shell, string[] args)
