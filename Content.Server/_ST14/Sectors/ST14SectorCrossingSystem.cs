@@ -8,11 +8,9 @@ using Content.Shared.Mobs.Systems;
 using Content.Shared.Movement.Pulling.Components;
 using Content.Shared.NPC.Components;
 using Content.Shared.NPC.Systems;
-using Content.Shared.Physics;
 using Content.Shared.Popups;
 using Robust.Shared.Map;
 using Robust.Shared.Map.Components;
-using Robust.Shared.Physics;
 using Robust.Shared.Physics.Components;
 using Robust.Shared.Timing;
 
@@ -66,6 +64,7 @@ public sealed partial class ST14SectorCrossingSystem : EntitySystem
     [Dependency] private ST14GalaxyWarSystem _war = default!;
     [Dependency] private ST14SectorSystem _sectors = default!;
     [Dependency] private ST14SharedZLevelsSystem _zLevels = default!;
+    [Dependency] private ST14SubsectorSystem _subsectors = default!;
 
     private readonly Dictionary<EntityUid, TimeSpan> _crossed = new();
     private readonly Dictionary<EntityUid, TimeSpan> _lastPopup = new();
@@ -314,20 +313,7 @@ public sealed partial class ST14SectorCrossingSystem : EntitySystem
         if (!_map.TryGetTileRef(grid, grid.Comp, tile, out var tileRef) || tileRef.Tile.IsEmpty)
             return depth > 0; // up in the air a mob may come out over nothing, it falls as it would anywhere
 
-        var anchored = _map.GetAnchoredEntitiesEnumerator(grid, grid.Comp, tile);
-        while (anchored.MoveNext(out var uid))
-        {
-            if (!TryComp<FixturesComponent>(uid.Value, out var fixtures))
-                continue;
-
-            foreach (var fixture in fixtures.Fixtures.Values)
-            {
-                if (fixture.Hard && (fixture.CollisionLayer & (int) CollisionGroup.Impassable) != 0)
-                    return false;
-            }
-        }
-
-        return true;
+        return _subsectors.CanStand(grid, tile);
     }
 
     private void Tell(EntityUid mob, string message)

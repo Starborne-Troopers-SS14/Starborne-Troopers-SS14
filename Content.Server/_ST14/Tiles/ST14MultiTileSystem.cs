@@ -27,6 +27,7 @@ public sealed partial class ST14MultiTileSystem : EntitySystem
 
         SubscribeLocalEvent<TileChangedEvent>(OnTileChanged);
         SubscribeLocalEvent<PostGameMapLoad>(OnPostGameMapLoad);
+        SubscribeLocalEvent<GridStartupEvent>(OnGridStartup);
         SubscribeLocalEvent<PrototypesReloadedEventArgs>(OnPrototypesReloaded);
     }
 
@@ -77,6 +78,25 @@ public sealed partial class ST14MultiTileSystem : EntitySystem
         {
             FixGrid(grid);
         }
+    }
+
+    /// <summary>
+    /// A map opened for mapping shows its floor the way the round will: a file may hold any variant of it
+    /// </summary>
+    private void OnGridStartup(GridStartupEvent args)
+    {
+        FixGrid(args.EntityUid);
+    }
+
+    /// <summary>
+    /// The tile with the variant that belongs at a place of a grid, the tile itself when it is no multi-tile floor
+    /// </summary>
+    public Tile Fitted(Tile tile, Vector2i indices)
+    {
+        EnsureCache();
+        return _byTileId.TryGetValue(tile.TypeId, out var multi)
+            ? new Tile(tile.TypeId, tile.Flags, GetVariant(multi, indices))
+            : tile;
     }
 
     /// <summary>

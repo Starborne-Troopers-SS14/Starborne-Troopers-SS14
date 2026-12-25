@@ -255,10 +255,14 @@ public sealed partial class ST14SectorSystem : EntitySystem
                 cells.Add(i);
         }
 
+        // most of it is there since the lobby; what is not is thought out for all the new sectors at once
+        ThinkOut(planet, cells);
         foreach (var cell in cells)
         {
             LoadCell(planet, cell, war.Cells[cell].Terrain, station, war.Cells[cell].Faction == ST14GalaxyFaction.Arachnid);
         }
+
+        _plans.Clear();
 
         Log.Info($"Sector round on {planet}: battle for {target}, gathering in {_staging}, {_maps.Count} sectors loaded");
     }
@@ -303,17 +307,8 @@ public sealed partial class ST14SectorSystem : EntitySystem
 
         if (!saved)
         {
-            if (FreshMap(terrain) is not { } file)
-            {
-                Log.Error($"Terrain {terrain} has no sector map");
-                return;
-            }
-
-            if (!_mapLoader.TryLoadMap(file, out map, out grids, new DeserializationOptions { InitializeMaps = true }))
-            {
-                Log.Error($"The sector map {file} does not load");
-                return;
-            }
+            map = FreshMap(planet, cell, terrain);
+            grids = GridsOn(map.Value);
         }
 
         var comp = EnsureComp<ST14SectorMapComponent>(map!.Value);
@@ -412,16 +407,7 @@ public sealed partial class ST14SectorSystem : EntitySystem
     }
 
     /// <summary>
-    /// One of the maps made for the terrain, at random: once fought over the sector keeps it in its save
-    /// </summary>
-    private ResPath? FreshMap(int terrain)
-    {
-        var kind = _prototype.EnumeratePrototypes<ST14SectorTerrainPrototype>().FirstOrDefault(t => t.Index == terrain && t.Maps.Count > 0);
-        return kind == null ? null : _random.Pick(kind.Maps);
-    }
-
-    /// <summary>
-    /// A sector fresh from its map gets the landing zone and the hive on a random pair of opposite edges: the spawn
+    /// A new sector gets the landing zone and the hive on a random pair of opposite edges: the spawn
     /// points and the queen places all turn round the middle by the same sixth of a turn, so where the enemy comes from
     /// is not known before the round. What the mapper set between them (cover, resource points) stays where it is
     /// </summary>
@@ -539,33 +525,23 @@ public sealed partial class ST14SectorSystem : EntitySystem
                 _mind.ClearSavedMind((uid, container));
         }
 
-        ClearTrashDecals(mapId, settings);
+        ClearTrashDecals(map, settings);
     }
 
-    private void ClearTrashDecals(MapId mapId, ST14SectorSettingsPrototype settings)
+    private void ClearTrashDecals(EntityUid map, ST14SectorSettingsPrototype settings)
     {
-        var tags = settings.TrashDecalTags.ToHashSet();
-        var remove = new List<DecalIndex>();
+        var trash = _prototype.EnumeratePrototypes<DecalPrototype>()
+            .Where(d => d.Tags.Any(settings.TrashDecalTags.Contains))
+            .Select(d => d.ID)
+            .ToHashSet();
 
-        var grids = EntityQueryEnumerator<DecalGridComponent, TransformComponent>();
-        while (grids.MoveNext(out var grid, out var decals, out var xform))
+        foreach (var grid in GridsOn(map))
         {
-            if (xform.MapID != mapId)
-                continue;
-
-            remove.Clear();
-            foreach (var (index, chunk) in decals.ChunkCollection.ChunkCollection)
+            // a decal lies up to a tile past the floor it was laid on
+            foreach (var (index, decal) in _decals.GetDecalsIntersecting(grid, grid.Comp.LocalAABB.Enlarged(1f)))
             {
-                foreach (var (id, decal) in chunk.Decals)
-                {
-                    if (_prototype.TryIndex<DecalPrototype>(decal.Id, out var proto) && proto.Tags.Any(tags.Contains))
-                        remove.Add(new DecalIndex(index, id));
-                }
-            }
-
-            foreach (var index in remove)
-            {
-                _decals.RemoveDecal(grid, index);
+                if (trash.Contains(decal.Id))
+                    _decals.RemoveDecal(grid, index);
             }
         }
     }

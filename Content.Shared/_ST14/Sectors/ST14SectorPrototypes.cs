@@ -4,8 +4,9 @@ using Robust.Shared.Utility;
 namespace Content.Shared._ST14.Sectors;
 
 /// <summary>
-/// A kind of ground a sector of a war planet can have. The first time a sector of that kind is fought over one of these
-/// maps is picked at random, from then on the sector keeps it in its save
+/// A kind of ground a sector of a war planet can have. A sector nobody has fought over yet gets ground of its own from
+/// the generator, in the style made for its terrain (<see cref="ST14SectorStylePrototype.Terrain"/>), or now and then
+/// one of the maps mappers drew for it. From its first battle on it keeps that in its save
 /// </summary>
 [Prototype("st14SectorTerrain")]
 public sealed partial class ST14SectorTerrainPrototype : IPrototype
@@ -20,10 +21,16 @@ public sealed partial class ST14SectorTerrainPrototype : IPrototype
     public int Index;
 
     /// <summary>
-    /// Map files of the sectors of this kind
+    /// Map files mappers drew for the sectors of this kind
     /// </summary>
-    [DataField(required: true)]
+    [DataField]
     public List<ResPath> Maps = new();
+
+    /// <summary>
+    /// How often a new sector takes one of these maps instead of ground from the generator: 0 never, 1 always
+    /// </summary>
+    [DataField]
+    public float MapChance = 0.5f;
 }
 
 /// <summary>

@@ -48,6 +48,7 @@ public sealed partial class ST14SectorSystem
     public override void Update(float frameTime)
     {
         base.Update(frameTime);
+        LookAhead();
 
         if (_planet is not { } planet || _decided || _ticker.RunLevel != GameRunLevel.InRound || _timing.CurTime < _nextCheck)
             return;

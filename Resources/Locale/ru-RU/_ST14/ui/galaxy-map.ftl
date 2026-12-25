@@ -150,6 +150,9 @@ st14-war-command-no-target = У планеты нет целевого сект�
 st14-war-command-bad-target = Этот сектор нельзя сделать целью: он не на линии фронта.
 st14-war-command-done = Готово, клиенты получили новое состояние.
 st14-war-command-status = { $planet }: освобождение { $liberation }%, цель { $target } ({ $targetLiberation }%), секторов на фронте: { $front }
+st14-war-command-ground = Сектор { $code } новый, местность: { $style }, сид { $seed }. Посмотреть её до боя: st14_sector_generate 500 { $style } { $seed }
+st14-war-command-ground-map = Сектор { $code } новый, карта: { $map }
+st14-war-command-ground-saved = Сектор { $code } сохранён после прошлого боя.
 
 st14-galaxy-command = Высшее командование
 st14-galaxy-tool-attack = Стрелка атаки

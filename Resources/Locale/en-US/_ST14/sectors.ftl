@@ -7,6 +7,21 @@ st14-sector-template-command-no-tile = There is no tile { $tile }.
 st14-sector-template-command-failed = Could not save { $path }.
 st14-sector-template-command-done = Sector template saved: { $path }.
 
+st14-sector-generate-command-description = Makes the ground of a 350x350 sector: cliffs, rocks, pits, resource points, grass, stones and tracks. Opens it on a new map for mapping.
+st14-sector-generate-command-help = Usage: st14_sector_generate <map id> [style] [seed]. Styles: { $styles }. Without a seed the ground is new every time.
+st14-sector-generate-command-hint-map = id of the new map, 500 for example
+st14-sector-generate-command-hint-style = style of the ground
+st14-sector-generate-command-hint-seed = seed: the same one makes the same map
+st14-sector-generate-command-taken = Map { $map } exists already. Take another id or close it: rmmap { $map } (what is not saved is lost).
+st14-sector-generate-command-no-style = There is no style { $style }. There are: { $styles }.
+st14-sector-generate-command-no-seed = The seed has to be a whole number, not { $seed }.
+st14-sector-generate-command-start = Making the ground, style { $style }, seed { $seed }...
+st14-sector-generate-command-failed = The ground did not come out: { $error }
+st14-sector-generate-command-done = Done, map { $map }. Cliffs and hills: { $bluffs }, ridges: { $ridges }, rocks: { $rocks }, pits: { $pits }, resource points: { $points }, decals: { $decals }.
+st14-sector-generate-command-ways = From the edge to the nearest point { $near }-{ $far } tiles, opposite sides differ by { $uneven }%. Cover is never further than { $cover } tiles.
+st14-sector-generate-command-next = Save: savemap { $map } /name.yml
+    The same ground again: st14_sector_generate <map id> { $style } { $seed }
+
 st14-sector-gate-closed = The sector is shrouded in the storm, there is no way in.
 st14-sector-gate-rear = The hive cannot pass into the deep rear: there is no way in from the front.
 st14-sector-gate-solid = Solid ground on the other side, there is no way through.

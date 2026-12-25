@@ -11,8 +11,10 @@ using Content.Server._ST14.ZLevels.Core;
 using Robust.Shared.ContentPack;
 using Robust.Shared.EntitySerialization;
 using Robust.Shared.EntitySerialization.Systems;
+using Robust.Shared.GameStates;
 using Robust.Shared.Map;
 using Robust.Shared.Map.Components;
+using Robust.Shared.Map.Events;
 using Robust.Shared.Utility;
 
 namespace Content.Server._ST14.ZLevels.Layers;
@@ -31,9 +33,45 @@ public sealed partial class ST14ZNetworkSaveSystem : EntitySystem
     public const string ManifestName = "network.txt";
 
     [Dependency] private IResourceManager _resources = default!;
+    [Dependency] private ChunkEntitySystem _chunks = default!;
     [Dependency] private MapLoaderSystem _mapLoader = default!;
+    [Dependency] private SharedMapSystem _map = default!;
     [Dependency] private ST14ZLayerSystem _layers = default!;
     [Dependency] private ST14ZLevelsSystem _zLevels = default!;
+
+    /// <summary>
+    /// A network is being written right now
+    /// </summary>
+    private bool _saving;
+
+    public override void Initialize()
+    {
+        base.Initialize();
+
+        SubscribeLocalEvent<BeforeSerializationEvent>(OnBeforeSerialization);
+    }
+
+    /// <summary>
+    /// The decals of a grid lie on entities of their own outside of the map. The grid only refers to them, and a save
+    /// told to ignore what is outside of its map, as the one of a round is because of the minds of the players, would
+    /// lose them all
+    /// </summary>
+    private void OnBeforeSerialization(BeforeSerializationEvent ev)
+    {
+        if (!_saving)
+            return;
+
+        foreach (var mapId in ev.MapIds)
+        {
+            foreach (var grid in _map.GetAllGrids(mapId))
+            {
+                foreach (var chunk in _chunks.GetChunks(grid))
+                {
+                    ev.Entities.Add(chunk.Owner);
+                }
+            }
+        }
+    }
 
     public static string FileName(int depth)
     {
@@ -68,6 +106,7 @@ public sealed partial class ST14ZNetworkSaveSystem : EntitySystem
 
             var file = FileName(depth);
             bool saved;
+            _saving = true;
             try
             {
                 saved = options is { } opts
@@ -78,6 +117,10 @@ public sealed partial class ST14ZNetworkSaveSystem : EntitySystem
             {
                 Log.Error($"Could not save level {depth} of {ToPrettyString(map)}: {e}");
                 saved = false;
+            }
+            finally
+            {
+                _saving = false;
             }
 
             if (saved)
