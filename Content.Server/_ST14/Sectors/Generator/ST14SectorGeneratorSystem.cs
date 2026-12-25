@@ -43,7 +43,8 @@ public sealed partial class ST14SectorGeneratorSystem : EntitySystem
 
         foreach (var decal in plan.Decals)
         {
-            _decals.TryAddDecal(new Decal(decal.Position, decal.Id, null, Angle.Zero, decal.Layer, false), new EntityCoordinates(grid, decal.Position), out _);
+            var laid = new Decal(decal.Position, decal.Id, null, Angle.FromDegrees(90 * decal.Turn), decal.Layer, false);
+            _decals.TryAddDecal(laid, new EntityCoordinates(grid, decal.Position), out _);
         }
     }
 

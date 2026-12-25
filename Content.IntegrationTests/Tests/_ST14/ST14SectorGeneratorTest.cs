@@ -111,8 +111,8 @@ public sealed class ST14SectorGeneratorTest : GameTest
     }
 
     /// <summary>
-    /// Decals lie side by side: none covers another one or lies under a rock. Ferns grow out of the grass, so only they
-    /// may cover a part of it
+    /// Decals lie side by side: none covers another one or lies under a rock. Ferns grow out of the grass and the thin
+    /// ends of two cracks run into each other, only they may cover a part of what they belong to
     /// </summary>
     [Test]
     public async Task DecalsDoNotCoverEachOtherTest()
@@ -137,10 +137,12 @@ public sealed class ST14SectorGeneratorTest : GameTest
         var covered = new List<string>();
         foreach (var decal in plan.Decals)
         {
-            foreach (var (x, y) in ST14SectorShapes.Get(decal.Id).Drawn.Cells)
+            foreach (var (x, y) in ST14SectorShapes.Get(decal.Id, decal.Turn).Drawn.Cells)
             {
                 var cell = ((int) MathF.Round(decal.Position.X * PerTile) + x, (int) MathF.Round(decal.Position.Y * PerTile) + y);
-                if (taken.TryGetValue(cell, out var other) && !(decal.Id.Contains("Fern") && other.Contains("GrassPatch")))
+                if (taken.TryGetValue(cell, out var other) &&
+                    !(decal.Id.Contains("Fern") && other.Contains("GrassPatch")) &&
+                    !(decal.Id.Contains("Crack") && other.Contains("Crack")))
                 {
                     covered.Add($"{decal.Id} on {other} at {decal.Position}");
                     break;
@@ -151,6 +153,170 @@ public sealed class ST14SectorGeneratorTest : GameTest
         }
 
         Assert.That(covered, Is.Empty);
+    }
+
+    /// <summary>
+    /// What tells ground made by a machine from ground laid by hand: the same drawing twice side by side, bare spots and
+    /// the same mixture of everything from one storm to the other. And nobody dries up a river to put a rock in its bed
+    /// </summary>
+    [Test]
+    public async Task GroundLooksLaidByHandTest()
+    {
+        // on the map the generator learned from nothing is further than about 2.3 tiles from the next thing
+        const float barest = 3.5f;
+        const float bare = 2f;
+        const float bareShare = 0.002f;
+        const float bed = 1.2f;
+
+        // somebody passed here once: footprints wherever one looks are what a player is tired of first
+        const int footprints = 60;
+
+        var server = Pair.Server;
+        var styles = new List<ST14SectorStylePrototype>();
+        await server.WaitPost(() => styles.AddRange(server.ProtoMan.EnumeratePrototypes<ST14SectorStylePrototype>()));
+
+        var kinds = new[]
+        {
+            ST14SectorLooks.Dunes, ST14SectorLooks.Cracks, ST14SectorLooks.Tracks, ST14SectorLooks.Slabs, ST14SectorLooks.Flats,
+            ST14SectorLooks.Stones, ST14SectorLooks.Patches, ST14SectorLooks.Mounds, ST14SectorLooks.Tufts, ST14SectorLooks.Reeds,
+            ST14SectorLooks.Ferns, ST14SectorLooks.SmallFerns, ST14SectorLooks.Bushes,
+        };
+        var apart = kinds.SelectMany(kind => kind.Looks.Select(look => (look.Id, kind.Apart))).Distinct().ToDictionary(k => k.Id, k => k.Apart);
+
+        var grounds = await Task.WhenAll(styles.Select(style => Task.Run(() =>
+        {
+            var plan = ST14SectorGenerator.Generate(style, 5);
+            return (Plan: plan, Twins: Twins(plan, apart), Bare: BareGround(plan));
+        })));
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(grounds.Sum(g => g.Plan.Rivers.Count), Is.GreaterThan(0), "No sector has a dried up river.");
+
+            foreach (var (plan, twins, spots) in grounds)
+            {
+                Assert.That(twins, Is.Empty, $"{plan.Style}: the same drawing lies too near to itself.");
+                Assert.That(spots.Max(), Is.LessThan(barest), $"{plan.Style}: a large spot is bare.");
+                Assert.That(spots.Count(d => d > bare) / (float) spots.Count, Is.LessThan(bareShare), $"{plan.Style}: too much of the ground is bare.");
+                Assert.That(plan.Decals.Count(d => d.Id.Contains("Footprint")), Is.LessThan(footprints), $"{plan.Style}: too many footprints.");
+                Assert.That(plan.Stretches.Select(s => s.Kind).Distinct().Count(), Is.GreaterThanOrEqualTo(4), $"{plan.Style}: the sector looks the same everywhere.");
+
+                var solid = Cells(plan, true).Select(c => new Vector2(c.X + 0.5f, c.Y + 0.5f) / PerTile).ToLookup(c => ST14SectorLayout.Tile(c));
+                var blocked = plan.Rivers.SelectMany(r => r).Where(at => Around(ST14SectorLayout.Tile(at)).Any(t => solid[t].Any(c => (c - at).Length() < bed)));
+                Assert.That(blocked, Is.Empty, $"{plan.Style}: something stands in the bed of a river.");
+            }
+        });
+    }
+
+    private static IEnumerable<Vector2i> Around(Vector2i tile)
+    {
+        for (var x = -2; x <= 2; x++)
+        {
+            for (var y = -2; y <= 2; y++)
+            {
+                yield return tile + new Vector2i(x, y);
+            }
+        }
+    }
+
+    /// <summary>
+    /// Pairs of the same drawing, turned the same way, that lie nearer to each other than their kind allows
+    /// </summary>
+    private static List<string> Twins(ST14SectorPlan plan, Dictionary<string, float> apart)
+    {
+        var twins = new List<string>();
+        foreach (var same in plan.Decals.GroupBy(d => (d.Id, d.Turn)))
+        {
+            var least = apart[same.Key.Id] - 0.05f;
+            var at = same.Select(d => d.Position).OrderBy(p => p.X).ToList();
+            for (var i = 0; i < at.Count; i++)
+            {
+                for (var j = i + 1; j < at.Count && at[j].X - at[i].X < least; j++)
+                {
+                    if ((at[j] - at[i]).Length() < least)
+                        twins.Add($"{same.Key.Id} at {at[i]} and {at[j]}");
+                }
+            }
+        }
+
+        return twins;
+    }
+
+    /// <summary>
+    /// The way from every cell of open ground to the nearest thing on it, in tiles
+    /// </summary>
+    private static List<float> BareGround(ST14SectorPlan plan)
+    {
+        const int side = ST14SectorGeometry.Size * PerTile;
+        const float straight = 1f / PerTile;
+        const float slant = 1.41421f / PerTile;
+
+        var ways = new float[side * side];
+        for (var y = 0; y < side; y++)
+        {
+            for (var x = 0; x < side; x++)
+            {
+                ways[y * side + x] = ST14SectorLayout.EdgeDepth(x / PerTile, y / PerTile) < ST14SectorLayout.StormDepth ? 0f : float.MaxValue;
+            }
+        }
+
+        // the points are kept bare, whoever takes one builds there
+        var taken = Cells(plan, false).Concat(plan.Points.SelectMany(p => Around(p)).SelectMany(t =>
+            Enumerable.Range(0, PerTile * PerTile).Select(i => new Vector2i(t.X * PerTile + i % PerTile, t.Y * PerTile + i / PerTile))));
+        foreach (var cell in taken)
+        {
+            if ((uint) cell.X < side && (uint) cell.Y < side)
+                ways[cell.Y * side + cell.X] = 0f;
+        }
+
+        // two sweeps carry the distance over the ground
+        foreach (var way in new[] { 1, -1 })
+        {
+            for (var i = 0; i < side; i++)
+            {
+                for (var j = 0; j < side; j++)
+                {
+                    var (x, y) = way > 0 ? (j, i) : (side - 1 - j, side - 1 - i);
+                    foreach (var (dx, dy, step) in new[] { (-1, 0, straight), (0, -1, straight), (-1, -1, slant), (1, -1, slant) })
+                    {
+                        var (nx, ny) = (x + dx * way, y + dy * way);
+                        if ((uint) nx < side && (uint) ny < side)
+                            ways[y * side + x] = MathF.Min(ways[y * side + x], ways[ny * side + nx] + step);
+                    }
+                }
+            }
+        }
+
+        return ways.Where(w => w > 0f).ToList();
+    }
+
+    /// <summary>
+    /// The cells everything of a plan covers with its sprite, or only what stops a walker with its hitbox
+    /// </summary>
+    private static IEnumerable<Vector2i> Cells(ST14SectorPlan plan, bool solid)
+    {
+        foreach (var (id, tile) in plan.Entities)
+        {
+            if (plan.Points.Contains(tile))
+                continue;
+
+            var shape = ST14SectorShapes.Get(id);
+            foreach (var (x, y) in (solid ? shape.Solid : shape.Drawn).Cells)
+            {
+                yield return new Vector2i(tile.X * PerTile + x, tile.Y * PerTile + y);
+            }
+        }
+
+        if (solid)
+            yield break;
+
+        foreach (var decal in plan.Decals)
+        {
+            foreach (var (x, y) in ST14SectorShapes.Get(decal.Id, decal.Turn).Drawn.Cells)
+            {
+                yield return new Vector2i((int) MathF.Round(decal.Position.X * PerTile) + x, (int) MathF.Round(decal.Position.Y * PerTile) + y);
+            }
+        }
     }
 
     /// <summary>
@@ -582,6 +748,14 @@ public sealed class ST14SectorGeneratorTest : GameTest
         });
     }
 
+    /// <summary>
+    /// Quarter turns counter-clockwise
+    /// </summary>
+    private static int Turn(Angle angle)
+    {
+        return ((int) Math.Round(angle.Degrees / 90) % 4 + 4) % 4;
+    }
+
     private static void Check(Robust.UnitTesting.RobustIntegrationTest.ServerIntegrationInstance server, EntityUid map, ST14SectorPlan plan, string when)
     {
         var entMan = server.EntMan;
@@ -589,7 +763,7 @@ public sealed class ST14SectorGeneratorTest : GameTest
         var counts = Count(entMan, map);
 
         var ground = Ground(entMan, map);
-        var decals = server.System<DecalSystem>().GetDecalsIntersecting(ground, new Box2(0f, 0f, ST14SectorGeometry.Size, ST14SectorGeometry.Size)).Count;
+        var decals = server.System<DecalSystem>().GetDecalsIntersecting(ground, new Box2(0f, 0f, ST14SectorGeometry.Size, ST14SectorGeometry.Size));
 
         var storm = entMan.EntityQuery<ST14SandstormWallComponent, TransformComponent>(true).Count(x => x.Item2.MapID == mapId);
         var spawns = entMan.EntityQuery<SpawnPointComponent, TransformComponent>(true).Count(x => x.Item2.MapID == mapId);
@@ -602,7 +776,9 @@ public sealed class ST14SectorGeneratorTest : GameTest
                 Assert.That(counts.GetValueOrDefault(group.Key), Is.EqualTo(group.Count()), $"{when}: {group.Key}.");
             }
 
-            Assert.That(decals, Is.EqualTo(plan.Decals.Count), $"{when}: decals.");
+            Assert.That(decals, Has.Count.EqualTo(plan.Decals.Count), $"{when}: decals.");
+            Assert.That(decals.Select(d => (d.Decal.Id, d.Decal.Coordinates, Turn(d.Decal.Angle))).Except(plan.Decals.Select(d => (d.Id, d.Position, d.Turn))), Is.Empty,
+                $"{when}: decals that lie elsewhere or are turned another way than the generator laid them.");
             Assert.That(storm, Is.GreaterThan(1000), $"{when}: the storm does not run along the edges.");
             Assert.That(spawns, Is.GreaterThan(20), $"{when}: spawn points.");
             Assert.That(queens, Is.GreaterThanOrEqualTo(2), $"{when}: queen places.");

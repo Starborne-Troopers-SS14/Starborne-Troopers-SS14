@@ -93,9 +93,10 @@ public sealed class ST14ShapeMask
 /// What a prototype the sector generator places looks like on the ground
 /// </summary>
 /// <param name="Id">The entity or decal prototype</param>
+/// <param name="Turn">Quarter turns counter-clockwise it is drawn with, only decals without light and shadow have any</param>
 /// <param name="Drawn">Where its sprite is opaque</param>
 /// <param name="Solid">Where it stops a walker, empty for what can be walked over</param>
-public sealed record ST14SectorShape(string Id, ST14ShapeMask Drawn, ST14ShapeMask Solid);
+public sealed record ST14SectorShape(string Id, int Turn, ST14ShapeMask Drawn, ST14ShapeMask Solid);
 
 /// <summary>
 /// The outlines of everything the sector generator can put on a map. The table is written by a tool from the sprites and
@@ -108,19 +109,19 @@ public static partial class ST14SectorShapes
     /// </summary>
     public const int CellsPerTile = 8;
 
-    private static Dictionary<string, ST14SectorShape>? _byId;
+    private static Dictionary<(string Id, int Turn), ST14SectorShape>? _byId;
 
     /// <summary>
     /// Built on first use: the table is in another file of this class, so a static initializer could run before it
     /// </summary>
-    private static Dictionary<string, ST14SectorShape> ById => _byId ??= Table.ToDictionary(shape => shape.Id);
+    private static Dictionary<(string Id, int Turn), ST14SectorShape> ById => _byId ??= Table.ToDictionary(shape => (shape.Id, shape.Turn));
 
     public static IReadOnlyCollection<ST14SectorShape> All => ById.Values;
 
-    public static ST14SectorShape Get(string id)
+    public static ST14SectorShape Get(string id, int turn = 0)
     {
-        return ById.TryGetValue(id, out var shape)
+        return ById.TryGetValue((id, turn), out var shape)
             ? shape
-            : throw new ArgumentException($"{id} has no shape for the sector generator, add it to Tools/_ST14/gen_sector_shapes.py");
+            : throw new ArgumentException($"{id} turned {turn} times has no shape for the sector generator, add it to Tools/_ST14/gen_sector_shapes.py");
     }
 }

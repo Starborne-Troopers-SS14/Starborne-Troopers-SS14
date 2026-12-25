@@ -34,6 +34,9 @@ DECALS = [
 ]
 # thin drawings: what is between the lines belongs to them, nothing is laid there
 HOLLOW = ("Crack", "Footprint")
+# drawings without light and shadow look right turned round, that makes several out of one: which quarter turns
+# (counter-clockwise) each of them may get besides none at all
+TURNS = {"Crack": (1, 2, 3), "Footprint": (1, 2, 3), "Dune": (2,)}
 SKIP = ("ST14RockFormationLarge", "ST14RockFormationShort", "ST14RockFormation", "_ST14ShortRocksDecal")
 
 
@@ -113,6 +116,17 @@ def drawn_cells(im, left, bottom, hollow):
     return cells
 
 
+def turned(im, quarters):
+    """the picture after some quarter turns counter-clockwise, and the corner of its frame in pixels from the corner of
+    the frame as it was: a decal is turned round the middle of its frame. A frame with one odd and one even side would
+    come to lie between the pixels, the generator lays such a decal half a pixel further up and to the right"""
+    out = im.transpose({1: Image.Transpose.ROTATE_90, 2: Image.Transpose.ROTATE_180, 3: Image.Transpose.ROTATE_270}[quarters])
+    left, bottom = (im.width - out.width) / 2, (im.height - out.height) / 2
+    if left % 1:
+        left, bottom = left + 0.5, bottom + 0.5
+    return out, int(left), int(bottom)
+
+
 def solid_cells(block):
     """cells under the hitbox, from the anchor (the bottom left corner of the tile the thing stands on)"""
     cells = set()
@@ -133,6 +147,7 @@ def solid_cells(block):
 
 
 def shapes(root):
+    """(prototype, quarter turns, drawn, solid)"""
     table = []
     for path in ENTITIES:
         base = None
@@ -149,7 +164,7 @@ def shapes(root):
             ox, oy = (float(v) for v in offset.split(","))
             im = frame(root, sprite, state or "puddle")
             left, bottom = TILE / 2 + ox * TILE - im.width / 2, TILE / 2 + oy * TILE - im.height / 2
-            table.append((ident, mask(drawn_cells(im, left, bottom, False)), mask(solid_cells(block))))
+            table.append((ident, 0, mask(drawn_cells(im, left, bottom, False)), mask(solid_cells(block))))
 
     for path in DECALS:
         for block in blocks((root / path).read_text(encoding="utf-8-sig")):
@@ -158,7 +173,12 @@ def shapes(root):
                 continue
             sprite = re.search(r"sprite: (\S+\.rsi)", block).group(1)
             im = frame(root, sprite, field(block, "state"))
-            table.append((ident, mask(drawn_cells(im, 0, 0, any(h in ident for h in HOLLOW))), mask(set())))
+            hollow = any(h in ident for h in HOLLOW)
+            table.append((ident, 0, mask(drawn_cells(im, 0, 0, hollow)), mask(set())))
+            for name, turns in TURNS.items():
+                for turn in turns if name in ident else ():
+                    picture, left, bottom = turned(im, turn)
+                    table.append((ident, turn, mask(drawn_cells(picture, left, bottom, hollow)), mask(set())))
     return table
 
 
@@ -175,10 +195,10 @@ public static partial class ST14SectorShapes
     {
 """]
     count = 0
-    for ident, drawn, solid in shapes(root):
+    for ident, turn, drawn, solid in shapes(root):
         d = f'{drawn[0]}, {drawn[1]}, {drawn[2]}, {drawn[3]}, "{drawn[4]}"'
         s = f'{solid[0]}, {solid[1]}, {solid[2]}, {solid[3]}, "{solid[4]}"'
-        lines.append(f'        new("{ident}", new({d}), new({s})),\n')
+        lines.append(f'        new("{ident}", {turn}, new({d}), new({s})),\n')
         count += 1
     lines.append("    };\n}\n")
     text = "".join(lines)

@@ -1,8 +1,13 @@
 # What the sector generator makes of the ground: one style for each terrain of the galaxy map and a mixed one like the
 # maps laid by hand. In the war every new sector gets the style with the number of its terrain (of several with the same
 # number one at random), st14_sector_generate makes any of them for a mapper. A field left out has the value of the mixed
-# style. Densities (rocks, grass, dunes, cracks, scree, strewn) are per 100 tiles of open ground, belts, bluffs, hills,
-# ridges, pits, craters and trails are counts for the whole sector. See ST14SectorStylePrototype for every field.
+# style.
+#
+# Belts, bluffs, hills, ridges, pits, craters, rivers and trails are counts for the whole sector. Rocks, cacti, grass,
+# dunes, cracks, scree and reeds are measured against a map laid by hand: 1 is as much as there, 2 about twice as much, 0
+# next to none.
+# The small things also decide what the sector is made of: the more dunes, the more of it is a field of drifts, and so on.
+# See ST14SectorStylePrototype for every field.
 
 - type: st14SectorStyle
   id: Mixed
@@ -14,16 +19,16 @@
   belts: 6
   bluffs: 14
   ridges: 30
-  rocks: 1.7
+  rocks: 1.6
   cover: 7
-  cacti: 0.05
-  grass: 0.25
-  dunes: 1.1
-  cracks: 1.5
-  scree: 2.2
-  strewn: 10
+  cacti: 0.35
+  grass: 0.3
+  dunes: 0.5
+  cracks: 0.9
+  scree: 1.6
+  rivers: 2
 
-# One escarpment after another, narrow ways between them
+# One escarpment after another, narrow ways between them, more dried up rivers than anywhere
 - type: st14SectorStyle
   id: Canyons
   terrain: 1
@@ -31,18 +36,20 @@
   flats: 0.12
   bluffs: 26
   bluffMinWidth: 14
+  terraces: 0.7
   hills: 16
   ridges: 16
   pass: 7
   clefts: 0.34
   steps: 0.22
-  rocks: 0.9
-  grass: 0.5
-  dunes: 1.5
-  scree: 1.5
+  rocks: 0.85
+  grass: 0.55
+  dunes: 0.65
+  scree: 1.1
   pits: 12
+  rivers: 5
 
-# Trampled ground the hive has dug through: pits, tar and tracks everywhere, few cliffs
+# Ground the hive has dug through: pits, tar and cracks everywhere, few cliffs
 - type: st14SectorStyle
   id: HiveField
   terrain: 2
@@ -51,15 +58,14 @@
   bluffs: 12
   hills: 5
   ridges: 22
-  rocks: 0.85
-  cacti: 0.04
+  rocks: 0.8
+  cacti: 0.3
   pits: 46
   tarPits: 34
-  grass: 0.4
-  dunes: 1.2
-  cracks: 1.9
-  scree: 1.2
-  trails: 130
+  grass: 0.45
+  dunes: 0.6
+  scree: 0.9
+  rivers: 2
 
 # Shelled ground: rings of thrown up rock around cracked floors
 - type: st14SectorStyle
@@ -70,13 +76,14 @@
   bluffs: 12
   hills: 6
   ridges: 16
-  rocks: 0.75
+  rocks: 0.7
+  cacti: 0.6
   pits: 12
   craters: 58
-  grass: 0.4
-  dunes: 1.5
-  cracks: 1.5
-  scree: 1.4
+  grass: 0.45
+  dunes: 0.65
+  cracks: 0.9
+  rivers: 1
 
 # Open sand: long drifts, few cliffs and rocks, here and there an oasis
 - type: st14SectorStyle
@@ -87,16 +94,17 @@
   bluffs: 8
   hills: 4
   ridges: 20
-  rocks: 0.55
+  rocks: 0.5
   cover: 9.5
-  cacti: 0.22
+  cacti: 1.6
   pits: 10
-  grass: 0.55
-  dunes: 4.2
-  cracks: 0.5
-  scree: 0.45
-  strewn: 5
-  trails: 60
+  grass: 0.6
+  dunes: 1.75
+  cracks: 0.35
+  scree: 0.35
+  reeds: 0.6
+  stretch: 46
+  rivers: 1
 
 # Wide bluffs with green tops
 - type: st14SectorStyle
@@ -107,14 +115,16 @@
   bluffs: 10
   bluffMinWidth: 24
   bluffMaxWidth: 130
+  terraces: 0.7
   hills: 5
   ridges: 34
   pass: 7
   clefts: 0.16
   steps: 0.08
-  rocks: 0.9
-  cacti: 0.2
+  rocks: 0.85
+  cacti: 1.4
   pits: 10
   grass: 1.5
-  dunes: 1.4
-  cracks: 0.7
+  dunes: 0.6
+  cracks: 0.5
+  reeds: 1.3

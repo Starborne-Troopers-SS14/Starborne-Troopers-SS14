@@ -173,12 +173,48 @@ public sealed partial class ST14SectorGenerator
                         continue;
 
                     Build(cliff, at);
+                    if (Chance(_style.Terraces))
+                        PlaceTerrace(cliff, at);
+
                     return column + cliff.Right;
                 }
             }
         }
 
         return null;
+    }
+
+    /// <summary>
+    /// A second step on top of a wide bluff: a smaller one a little way behind its rim, winding the way the rim does
+    /// </summary>
+    private void PlaceTerrace(Cliff below, Vector2i at)
+    {
+        for (var tries = 0; tries < 14; tries++)
+        {
+            var width = (int) (below.Right * Between(0.35f, 0.75f));
+            if (width < _style.BluffMinWidth)
+                return;
+
+            var from = _random.Next(2, Math.Max(3, below.Right - width - 2));
+            var highest = int.MinValue;
+            for (var x = from - 2; x < from + width + 4; x++)
+            {
+                highest = Math.Max(highest, below.Rim.GetValueOrDefault(x, int.MinValue));
+            }
+
+            if (highest == int.MinValue)
+                continue;
+
+            var start = below.Rim.GetValueOrDefault(from, highest);
+            var cliff = DrawBluff(width, x => (below.Rim.GetValueOrDefault(from + (int) x, start) - start) * 0.5f);
+            var place = at + new Vector2i(from, highest + _style.Pass + _random.Next(2, 6));
+            if (cliff == null || !HasRoom(cliff, place))
+                continue;
+
+            Build(cliff, place);
+            _plan.Bluffs++;
+            return;
+        }
     }
 
     private bool IsFree(int x, int y)
@@ -380,15 +416,77 @@ public sealed partial class ST14SectorGenerator
     }
 
     /// <summary>
-    /// A ridge on its own: up, along with a step now and then, and down again
+    /// A ridge on its own. Ridges are what there is most of, so no two have the same outline: a long back, a roof, steps
+    /// up or down, a few teeth, a single slope that breaks off
     /// </summary>
     private Cliff DrawRidge()
     {
         var cliff = new Cliff();
         var (x, level) = RidgeUp(cliff, 0, 0);
-        (x, level) = RidgeAlong(cliff, x, level, _random.Next(3, 20));
+        switch (PickWeighted([0.3f, 0.2f, 0.22f, 0.16f, 0.12f]))
+        {
+            case 0:
+                (x, level) = RidgeAlong(cliff, x, level, _random.Next(3, 17));
+                break;
+            case 1:
+            {
+                // steep on one side, long on the other
+                var up = _random.Next(0, 4);
+                (x, level) = RidgeSlope(cliff, x, level, up);
+                (x, level) = RidgeSlope(cliff, x, level, -Math.Min(up + 1, _random.Next(1, 5)));
+                break;
+            }
+            case 2:
+            {
+                var rises = Chance(0.5f);
+                for (var i = _random.Next(2, 4); i > 0; i--)
+                {
+                    (x, level) = RidgeAlong(cliff, x, level, _random.Next(2, 7), 0f);
+                    if (rises || level >= 4)
+                        (x, level) = RidgeSlope(cliff, x, level, (rises ? 1 : -1) * _random.Next(1, 3));
+                }
+
+                break;
+            }
+            case 3:
+                for (var i = _random.Next(2, 4); i > 0; i--)
+                {
+                    var tooth = _random.Next(1, 3);
+                    (x, level) = RidgeSlope(cliff, x, level, tooth);
+                    (x, level) = RidgeSlope(cliff, x, level, -tooth);
+                    if (Chance(0.4f))
+                        (x, level) = RidgeAlong(cliff, x, level, 3, 0f);
+                }
+
+                break;
+            default:
+                (x, level) = RidgeSlope(cliff, x, level, _random.Next(1, 4));
+                (x, level) = RidgeAlong(cliff, x, level, _random.Next(1, 5), 0f);
+                cliff.Ends.Add(new Vector2i(x, level));
+                return cliff;
+        }
+
         RidgeDown(cliff, x, level);
         return cliff;
+    }
+
+    /// <summary>
+    /// So many steps of two tiles up, or down when negative
+    /// </summary>
+    private static (int X, int Level) RidgeSlope(Cliff cliff, int x, int level, int steps)
+    {
+        for (var i = 0; i < Math.Abs(steps); i++)
+        {
+            if (steps < 0)
+                level -= 2;
+
+            cliff.AddRidge(steps < 0 ? "TopDiagNwMid" : "TopDiagNeMid", x, level, 2);
+            x += 2;
+            if (steps > 0)
+                level += 2;
+        }
+
+        return (x, level);
     }
 
     /// <summary>
@@ -646,13 +744,13 @@ public sealed partial class ST14SectorGenerator
     /// <summary>
     /// A level stretch of ridge about <paramref name="length"/> long, sometimes with a step up or down in it
     /// </summary>
-    private (int X, int Level) RidgeAlong(Cliff cliff, int x, int level, int length)
+    private (int X, int Level) RidgeAlong(Cliff cliff, int x, int level, int length, float steps = 0.14f)
     {
         var end = x + length;
         var start = level;
         while (x < end)
         {
-            var step = PickWeighted([1f, level < start + 4 ? 0.14f : 0f, level > start - 2 ? 0.14f : 0f]);
+            var step = PickWeighted([1f, level < start + 4 ? steps : 0f, level > start - 2 ? steps : 0f]);
             if (step == 0)
             {
                 cliff.AddRidge("TopHorizontal", x, level, 3);

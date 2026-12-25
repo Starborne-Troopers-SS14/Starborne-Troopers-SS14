@@ -44,6 +44,11 @@ public enum ST14Ground : byte
     /// Kept bare: no decals
     /// </summary>
     Bare = 1 << 6,
+
+    /// <summary>
+    /// Cracked ground: the thin ends of two cracks may run into each other
+    /// </summary>
+    Cracked = 1 << 7,
 }
 
 /// <summary>

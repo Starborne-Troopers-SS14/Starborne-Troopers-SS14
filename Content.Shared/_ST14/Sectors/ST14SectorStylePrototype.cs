@@ -4,7 +4,9 @@ namespace Content.Shared._ST14.Sectors;
 
 /// <summary>
 /// The character of the ground the sector generator makes: how many cliffs, rocks, pits and how much of everything small.
-/// The defaults are read off a piece of ground a mapper laid by hand. Densities are per 100 tiles of open ground
+/// The defaults are read off a piece of ground a mapper laid by hand. Belts, bluffs, hills, ridges, pits, craters, rivers
+/// and trails are counts for the whole sector; rocks, grass, dunes and the other small things are measured against that
+/// piece of ground: 1 is as much as there, 2 twice as much
 /// </summary>
 [Prototype("st14SectorStyle")]
 public sealed partial class ST14SectorStylePrototype : IPrototype
@@ -47,6 +49,12 @@ public sealed partial class ST14SectorStylePrototype : IPrototype
     public int BluffMaxWidth = 90;
 
     /// <summary>
+    /// How often a wide bluff has a second, smaller one on top of it
+    /// </summary>
+    [DataField]
+    public float Terraces = 0.5f;
+
+    /// <summary>
     /// Steep hills closed off all round, nobody gets on top
     /// </summary>
     [DataField]
@@ -74,10 +82,10 @@ public sealed partial class ST14SectorStylePrototype : IPrototype
     public float Steps = 0.12f;
 
     /// <summary>
-    /// Groups of rocks per 100 tiles, and the largest number of rocks in one
+    /// How many groups of rocks, 1 is as many as on ground laid by hand, and the largest number of rocks in one
     /// </summary>
     [DataField]
-    public float Rocks = 1.05f;
+    public float Rocks = 1f;
 
     [DataField]
     public int RockGroup = 3;
@@ -89,7 +97,7 @@ public sealed partial class ST14SectorStylePrototype : IPrototype
     public float Cover = 8f;
 
     [DataField]
-    public float Cacti = 0.14f;
+    public float Cacti = 1f;
 
     [DataField]
     public int Pits = 22;
@@ -104,31 +112,48 @@ public sealed partial class ST14SectorStylePrototype : IPrototype
     public int Craters;
 
     /// <summary>
-    /// Groups of decals per 100 tiles
+    /// How much of everything small, 1 is as much as on ground laid by hand. Against each other they also say what the
+    /// stretches of the sector are: the more dunes, the more of it is a field of drifts
     /// </summary>
     [DataField]
-    public float Grass = 0.85f;
+    public float Grass = 1f;
 
     [DataField]
-    public float Dunes = 2.4f;
+    public float Dunes = 1f;
 
     [DataField]
-    public float Cracks = 1.6f;
-
-    [DataField]
-    public float Scree = 1.2f;
+    public float Cracks = 1f;
 
     /// <summary>
-    /// Single stones and tufts strewn between the groups, per 100 tiles
+    /// Bare rock showing through the sand, and rubble
     /// </summary>
     [DataField]
-    public float Strewn = 9f;
+    public float Scree = 1f;
 
     /// <summary>
-    /// Trails of bug tracks across the sector
+    /// Dry grass: reeds, tufts and mounds in loose bunches
     /// </summary>
     [DataField]
-    public int Trails = 70;
+    public float Reeds = 1f;
+
+    /// <summary>
+    /// How far across a stretch of ground with a face of its own is, in tiles: a field of drifts, a dried up pan, green
+    /// ground, bare rock, dry grass
+    /// </summary>
+    [DataField]
+    public float Stretch = 40f;
+
+    /// <summary>
+    /// Beds of dried up rivers winding across the sector
+    /// </summary>
+    [DataField]
+    public int Rivers = 3;
+
+    /// <summary>
+    /// Trails of footprints in the whole sector. Rare on purpose: somebody passed here once
+    /// </summary>
+    [DataField]
+    public int Trails = 4;
 
     /// <summary>
     /// The resource points: the first stands near the middle, the others around it, as far from every pair of sides

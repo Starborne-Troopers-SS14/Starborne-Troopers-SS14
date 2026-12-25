@@ -9,9 +9,10 @@ namespace Content.Server._ST14.Sectors.Generator;
 public readonly record struct ST14PlannedEntity(string Id, Vector2i Tile);
 
 /// <summary>
-/// A decal, its position is its bottom left corner
+/// A decal, its position is its bottom left corner. The game turns it round the middle of its frame
 /// </summary>
-public readonly record struct ST14PlannedDecal(string Id, Vector2 Position, int Layer);
+/// <param name="Turn">Quarter turns counter-clockwise</param>
+public readonly record struct ST14PlannedDecal(string Id, Vector2 Position, int Layer, int Turn = 0);
 
 /// <summary>
 /// Everything the generator puts on the blank hexagon of a sector, and how good the ground came out to fight on
@@ -33,6 +34,16 @@ public sealed class ST14SectorPlan
     /// The middles of the craters
     /// </summary>
     public readonly List<Vector2i> Craters = new();
+
+    /// <summary>
+    /// The middles of the stretches with a face of their own and what each of them is, see ST14SectorGenerator.Mood
+    /// </summary>
+    public readonly List<(Vector2i Middle, string Kind)> Stretches = new();
+
+    /// <summary>
+    /// The beds of dried up rivers, a point for every tile of the way
+    /// </summary>
+    public readonly List<List<Vector2>> Rivers = new();
 
     public int Bluffs;
     public int Hills;
