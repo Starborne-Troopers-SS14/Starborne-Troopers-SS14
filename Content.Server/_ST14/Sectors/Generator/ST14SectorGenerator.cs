@@ -9,12 +9,14 @@ namespace Content.Server._ST14.Sectors.Generator;
 /// <summary>
 /// Lays out the ground of a sector the way a mapper does it by hand: bluffs with their sheer face to the south and low
 /// ridges closing them from the north, rocks with bare stone and rubble around them, dunes, cracked flats, patches of
-/// grass and trails of bug tracks. It knows nothing of the engine: it returns a list of what to put where, the same one
-/// for the same seed.
+/// grass and, once in a while, somebody's footprints. It knows nothing of the engine: it returns a list of what to put
+/// where, the same one for the same seed.
 ///
 /// The order matters. First comes what the battle needs and nothing may stand on: the strips where either side may land,
-/// the resource points, the roads between them. Cliffs go into what is left, then rocks until there is cover everywhere,
-/// and last the small things, laid side by side by their real outline
+/// the resource points, the roads between them. Cliffs go into what is left. Then the ground is divided into stretches
+/// that each have a face of their own, dried up rivers find their way between the cliffs and rocks come until there is
+/// cover everywhere. Last the small things, laid side by side by their real outline: how much there is of each, what lies
+/// against what and how far a drawing keeps from its like is read off a map laid by hand
 /// </summary>
 public sealed partial class ST14SectorGenerator
 {
@@ -75,7 +77,9 @@ public sealed partial class ST14SectorGenerator
                 break;
         }
 
-        best!.PlaceRocks();
+        best!.DivideGround();
+        best.RunRivers();
+        best.PlaceRocks();
         best.OpenPockets();
         best.MeasureCover();
         best.Decorate();
@@ -95,7 +99,7 @@ public sealed partial class ST14SectorGenerator
     private readonly bool[] _noCliff = new bool[Size * Size];
 
     /// <summary>
-    /// The middle lines of the roads, a point about every tile. The trails of tracks follow them
+    /// The middle lines of the roads, a point about every tile. The footprints follow them
     /// </summary>
     private readonly List<List<Vector2>> _roads = new();
 

@@ -1,6 +1,7 @@
 using System.Linq;
 using System.Numerics;
 using Robust.Shared.Maths;
+using static Content.Server._ST14.Sectors.Generator.ST14SectorLooks;
 
 namespace Content.Server._ST14.Sectors.Generator;
 
@@ -9,7 +10,8 @@ namespace Content.Server._ST14.Sectors.Generator;
 /// </summary>
 public sealed partial class ST14SectorGenerator
 {
-    private const string Slabs = "ST14RockFormationShortRocks";
+    private const string ShortRocks = "ST14RockFormationShortRocks";
+    private const string TarPit = "ST14TarPit";
 
     /// <summary>
     /// The big ones and how often each is taken
@@ -32,7 +34,7 @@ public sealed partial class ST14SectorGenerator
         ("ST14RockFormation2Left", 1.6f),
         ("ST14RockFormation2Right", 1.6f),
         ("ST14RockFormation1", 2f),
-        (Slabs, 1.6f),
+        (ShortRocks, 1.6f),
     };
 
     private static readonly (string Id, float Weight)[] PitKinds =
@@ -49,6 +51,11 @@ public sealed partial class ST14SectorGenerator
     private const int WalkGap = 13;
 
     private const ST14Ground NoRocks = ST14Ground.Outside | ST14Ground.Thing | ST14Ground.Open;
+
+    /// <summary>
+    /// Groups of rocks per 100 tiles on ground laid by hand
+    /// </summary>
+    private const float RocksPer100 = 1.05f;
 
     private readonly List<ST14PlannedEntity> _rocks = new();
     private readonly List<ST14PlannedEntity> _pits = new();
@@ -78,10 +85,13 @@ public sealed partial class ST14SectorGenerator
 
         PlacePits();
 
-        var groups = Reached() / 100f * _style.Rocks;
+        var groups = Reached() / 100f * RocksPer100 * _style.Rocks;
         for (var i = 0; i < groups; i++)
         {
-            PlaceRockGroup();
+            if (Chance(0.18f))
+                PlaceSpine();
+            else
+                PlaceRockGroup();
         }
 
         FillOpenGround();
@@ -102,6 +112,35 @@ public sealed partial class ST14SectorGenerator
         }
 
         return kinds[PickWeighted(weights)].Id;
+    }
+
+    /// <summary>
+    /// A rock for a tile, unlike the ones around it: there are only a few drawings, so the same one twice on the screen is
+    /// seen at once
+    /// </summary>
+    private string PickRock((string Id, float Weight)[] kinds, Vector2i tile)
+    {
+        const float memory = 26f;
+        const float never = 9f;
+
+        Span<float> weights = stackalloc float[kinds.Length];
+        for (var i = 0; i < kinds.Length; i++)
+        {
+            var (id, weight) = kinds[i];
+            var (drawing, turn) = Mirror(id);
+            var twin = NearestTwin(drawing, Middle(tile), memory, turn);
+            weights[i] = twin < never ? 0.0001f : weight * twin / memory * twin / memory;
+        }
+
+        return kinds[PickWeighted(weights)].Id;
+    }
+
+    /// <summary>
+    /// Some rocks have a mirrored brother: not the same drawing, but like it
+    /// </summary>
+    private static (string Drawing, int Turn) Mirror(string id)
+    {
+        return id.EndsWith("Left") ? (id[..^4], 0) : id.EndsWith("Right") ? (id[..^5], 1) : (id, 0);
     }
 
     /// <summary>
@@ -127,6 +166,9 @@ public sealed partial class ST14SectorGenerator
         var thing = new ST14PlannedEntity(id, tile);
         list.Add(thing);
         _plan.Entities.Add(thing);
+
+        var (drawing, turn) = Mirror(id);
+        Remember(list == _pits ? Thing.Pit : id is SmallCactus or LargeCactus ? Thing.Cactus : Thing.Rock, drawing, Middle(tile), turn);
     }
 
     /// <summary>
@@ -134,7 +176,7 @@ public sealed partial class ST14SectorGenerator
     /// </summary>
     private void CoverEnd(Vector2i end)
     {
-        var id = Chance(0.35f) ? Slabs : PickKind(SmallRocks);
+        var id = Chance(0.35f) ? ShortRocks : PickRock(SmallRocks, end);
         var shape = ST14SectorShapes.Get(id);
         for (var dy = 0; dy >= -1; dy--)
         {
@@ -157,17 +199,53 @@ public sealed partial class ST14SectorGenerator
         {
             var x = _random.Next(Size);
             var y = _random.Next(Size);
-            if (!_reached[y * Size + x] || Field(x, y, 44f, 1) < Between(0.12f, 0.78f))
+            var tile = new Vector2i(x, y);
+            if (!_reached[y * Size + x] || !Chance(Suits(Thing.Rock, Middle(tile)) * 0.5f))
                 continue;
 
             // groups keep their distance, inside a group they stand close
-            if (_rocks.Any(r => (r.Tile - new Vector2i(x, y)).LengthSquared < 42) || !TryThing(PickKind(LargeRocks), new Vector2i(x, y), _rocks))
+            if (_things[(int) Thing.Rock].Nearest(Middle(tile), 6.5f) < 6.5f || !TryThing(PickRock(LargeRocks, tile), tile, _rocks))
                 continue;
 
             var more = _style.RockGroup <= 1 ? 0 : PickWeighted([0.5f, 0.32f, 0.18f]);
             for (var i = 0; i < Math.Min(more, _style.RockGroup - 1); i++)
             {
-                AddBeside(new Vector2i(x, y));
+                AddBeside(tile);
+            }
+
+            return;
+        }
+    }
+
+    /// <summary>
+    /// A vein of hard rock that weathered out of the ground: rocks in a line, the big ones in the middle, all veins of the
+    /// neighbourhood running about the same way
+    /// </summary>
+    private void PlaceSpine()
+    {
+        for (var tries = 0; tries < 24; tries++)
+        {
+            var middle = new Vector2(Between(0f, Size), Between(0f, Size));
+            var tile = ST14SectorLayout.Tile(middle);
+            if (!_reached[tile.Y * Size + tile.X] || !Chance(Suits(Thing.Rock, middle) * 0.5f) || _things[(int) Thing.Rock].Nearest(middle, 8f) < 8f)
+                continue;
+
+            if (!TryThing(PickRock(LargeRocks, tile), tile, _rocks))
+                continue;
+
+            var way = Direction(MathF.PI * Field(middle.X, middle.Y, 90f, 12) + Between(-0.25f, 0.25f));
+            foreach (var side in (ReadOnlySpan<int>) [-1, 1])
+            {
+                var at = middle;
+                for (var i = _random.Next(1, 4); i > 0; i--)
+                {
+                    at += way * side * Between(3.6f, 5.6f) + new Vector2(-way.Y, way.X) * Between(-0.9f, 0.9f);
+                    var next = ST14SectorLayout.Tile(at);
+                    if ((uint) next.X >= Size || (uint) next.Y >= Size || !_reached[next.Y * Size + next.X])
+                        break;
+
+                    TryThing(PickRock(i > 1 && Chance(0.5f) ? LargeRocks : SmallRocks, next), next, _rocks);
+                }
             }
 
             return;
@@ -179,45 +257,53 @@ public sealed partial class ST14SectorGenerator
         for (var tries = 0; tries < 14; tries++)
         {
             var offset = Direction(Between(0f, MathF.Tau)) * Between(3f, 6.5f);
-            if (TryThing(PickKind(SmallRocks), rock + new Vector2i((int) MathF.Round(offset.X), (int) MathF.Round(offset.Y)), _rocks))
+            var tile = rock + new Vector2i((int) MathF.Round(offset.X), (int) MathF.Round(offset.Y));
+            if (TryThing(PickRock(SmallRocks, tile), tile, _rocks))
                 return;
         }
     }
 
     /// <summary>
-    /// Wherever somebody would stand too far from any cover comes another rock
+    /// Wherever somebody would stand too far from any cover comes another rock. Where none fits right there, on a road or
+    /// in the bed of a river, the second round looks further around for a place
     /// </summary>
     private void FillOpenGround()
     {
-        MeasureClearance(ST14Ground.Solid);
-        var open = new PriorityQueue<Vector2i, float>();
-        for (var y = 0; y < Size; y += 2)
+        foreach (var (reach, tries) in (ReadOnlySpan<(int, int)>) [(2, 10), (6, 40)])
         {
-            for (var x = 0; x < Size; x += 2)
+            MeasureClearance(ST14Ground.Solid);
+            var open = new PriorityQueue<Vector2i, float>();
+            for (var y = 0; y < Size; y += 2)
             {
-                var far = ClearanceAt(x + 0.5f, y + 0.5f);
-                if (_reached[y * Size + x] && far > _style.Cover)
-                    open.Enqueue(new Vector2i(x, y), -far);
+                for (var x = 0; x < Size; x += 2)
+                {
+                    var far = ClearanceAt(x + 0.5f, y + 0.5f);
+                    if (_reached[y * Size + x] && far > _style.Cover)
+                        open.Enqueue(new Vector2i(x, y), -far);
+                }
+            }
+
+            while (open.TryDequeue(out var tile, out _))
+            {
+                if (ClearanceAt(tile.X + 0.5f, tile.Y + 0.5f) > _style.Cover)
+                    CoverSpot(tile, reach, tries);
             }
         }
+    }
 
-        while (open.TryDequeue(out var tile, out _))
+    private void CoverSpot(Vector2i tile, int reach, int tries)
+    {
+        for (var i = 0; i < tries; i++)
         {
-            if (ClearanceAt(tile.X + 0.5f, tile.Y + 0.5f) <= _style.Cover)
+            var at = tile + new Vector2i(_random.Next(-reach, reach + 1), _random.Next(-reach, reach + 1));
+            if (!TryThing(PickRock(Chance(0.6f) && i < 10 ? LargeRocks : SmallRocks, at), at, _rocks))
                 continue;
 
-            for (var tries = 0; tries < 10; tries++)
-            {
-                var at = tile + new Vector2i(_random.Next(-2, 3), _random.Next(-2, 3));
-                if (!TryThing(PickKind(Chance(0.5f) ? LargeRocks : SmallRocks), at, _rocks))
-                    continue;
+            if (Chance(0.35f))
+                AddBeside(at);
 
-                if (Chance(0.35f))
-                    AddBeside(at);
-
-                NoteCover(at);
-                break;
-            }
+            NoteCover(at);
+            return;
         }
     }
 
@@ -313,7 +399,8 @@ public sealed partial class ST14SectorGenerator
                     continue;
 
                 var at = Middle(tile) + Direction(turn + angle) * new Vector2(1f, 0.8f) * (radius + Between(-0.3f, 0.3f));
-                TryThing(Chance(0.5f) ? Slabs : PickKind(SmallRocks), ST14SectorLayout.Tile(at), _rocks, 4);
+                var stone = ST14SectorLayout.Tile(at);
+                TryThing(PickRock(SmallRocks, stone), stone, _rocks, 4);
             }
 
             // and its floor stays free of other rocks
@@ -327,7 +414,7 @@ public sealed partial class ST14SectorGenerator
     /// </summary>
     private void LeanSlab(Vector2i pit)
     {
-        var shape = ST14SectorShapes.Get(Slabs);
+        var shape = ST14SectorShapes.Get(ShortRocks);
         var spots = new List<Vector2i>();
         for (var dx = -3; dx <= 3; dx++)
         {
@@ -343,7 +430,7 @@ public sealed partial class ST14SectorGenerator
         }
 
         if (spots.Count > 0)
-            Put(Slabs, Pick(spots), _rocks);
+            Put(ShortRocks, Pick(spots), _rocks);
     }
 
     private void PlaceTarPits()
@@ -354,12 +441,12 @@ public sealed partial class ST14SectorGenerator
             {
                 var tile = new Vector2i(_random.Next(Size), _random.Next(Size));
                 if (!_reached[tile.Y * Size + tile.X] || Field(tile.X, tile.Y, 50f, 2) < Between(0.1f, 0.8f) ||
-                    !_canvas.Fits(ST14SectorShapes.Get("ST14TarPit").Drawn.Grown(6), tile.X * PerTile, tile.Y * PerTile, NoRocks))
+                    !_canvas.Fits(ST14SectorShapes.Get(TarPit).Drawn.Grown(6), tile.X * PerTile, tile.Y * PerTile, NoRocks))
                 {
                     continue;
                 }
 
-                Put("ST14TarPit", tile, _pits);
+                Put(TarPit, tile, _pits);
                 break;
             }
         }
