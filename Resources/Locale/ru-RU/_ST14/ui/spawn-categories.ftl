@@ -1,5 +1,6 @@
 st14-spawn-category-all = Звёздный десант: всё
 st14-spawn-category-terrain = Рельеф и природа
+st14-spawn-category-cave = Пещеры
 st14-spawn-category-structures = Постройки
 st14-spawn-category-markers = Точки и маркеры
 st14-spawn-category-hive = Жуки
@@ -11,4 +12,5 @@ st14-spawn-category-decals-sand = Песок и следы
 st14-spawn-category-decals-rocks = Камни
 st14-spawn-category-decals-cracks = Трещины и ямы
 st14-spawn-category-decals-plants = Растения
+st14-spawn-category-decals-cave = Пещеры
 st14-spawn-category-everything = Всё, включая SS14

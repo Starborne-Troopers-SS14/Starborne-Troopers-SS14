@@ -4,7 +4,9 @@ using Content.Shared.Actions;
 using Content.Shared.DoAfter;
 using Content.Shared.Hands.EntitySystems;
 using System.Linq;
+using Content.Server.Chat.Managers;
 using Content.Server.Inventory;
+using Content.Shared.GameTicking;
 using Content.Shared.Mobs.Components;
 using Content.Shared.Mobs.Systems;
 using Content.Shared.Popups;
@@ -17,6 +19,7 @@ namespace Content.Server._ST14.Hive;
 /// </summary>
 public sealed partial class ST14BugLarvaSystem : EntitySystem
 {
+    [Dependency] private IChatManager _chat = default!;
     [Dependency] private SharedActionsSystem _actions = default!;
     [Dependency] private SharedAudioSystem _audio = default!;
     [Dependency] private SharedDoAfterSystem _doAfter = default!;
@@ -35,6 +38,16 @@ public sealed partial class ST14BugLarvaSystem : EntitySystem
         SubscribeLocalEvent<ST14BiomassEaterComponent, ComponentShutdown>(OnEaterShutdown);
         SubscribeLocalEvent<ST14BiomassEaterComponent, ST14EatCorpseActionEvent>(OnEatAction);
         SubscribeLocalEvent<ST14BiomassEaterComponent, ST14EatCorpseDoAfterEvent>(OnEatDoAfter);
+        SubscribeLocalEvent<PlayerSpawnCompleteEvent>(OnPlayerSpawned);
+    }
+
+    /// <summary>
+    /// Whoever comes into the round as a larva has been fed by the queen, and is told so
+    /// </summary>
+    private void OnPlayerSpawned(PlayerSpawnCompleteEvent ev)
+    {
+        if (TryComp<ST14BugLarvaComponent>(ev.Mob, out var larva) && larva.Biomass >= larva.BiomassNeeded)
+            _chat.DispatchServerMessage(ev.Player, Loc.GetString("st14-hive-larva-fed"));
     }
 
     private void OnEaterMapInit(Entity<ST14BiomassEaterComponent> ent, ref MapInitEvent args)

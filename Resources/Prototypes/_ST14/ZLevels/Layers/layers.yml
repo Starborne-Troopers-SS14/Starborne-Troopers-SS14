@@ -2,9 +2,10 @@
 #  +2  sky            - open air, nothing stands there; flyers and drop pods pass through
 #  +1  roofs          - open air over the ground; roof tiles built here cover the building below
 #   0  main level     - the sector map itself: the surface the battle is fought on
-#  -1  earth          - dirt under the whole surface
-# The underground level is tiles only (no wall entities), with a ring of solid rock where the sandstorm of the
-# sector is, so nobody walks off it.
+#  -1  rock           - solid rock under the whole surface, with the caves of the hive (ST14CaveSystem) and the tunnels
+#                       between them (ST14TunnelSystem) cut out of it
+# Outside the caves the underground level is tiles only (no wall entities), with a ring of solid rock where the sandstorm
+# of the sector is, so nobody walks off it.
 
 - type: st14ZLayerSet
   id: ST14PlanetSector
@@ -12,7 +13,7 @@
   layers:
   - depth: -1
     name: st14-zlayer-earth
-    fill: FloorDirt
+    fill: ST14FloorCaveRock
     edge: ST14ZLayerEdge
   - depth: 1
     name: st14-zlayer-roofs

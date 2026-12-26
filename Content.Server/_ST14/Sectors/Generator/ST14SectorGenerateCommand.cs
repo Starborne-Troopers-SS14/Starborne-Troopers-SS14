@@ -128,6 +128,7 @@ public sealed partial class ST14SectorGenerateCommand : LocalizedEntityCommands
             ("ridges", plan.Ridges),
             ("rocks", plan.Rocks),
             ("pits", plan.Pits),
+            ("caves", plan.Caves.Count),
             ("points", plan.Points.Count),
             ("decals", plan.Decals.Count)));
         shell.WriteLine(Loc.GetString("st14-sector-generate-command-ways",
@@ -136,5 +137,7 @@ public sealed partial class ST14SectorGenerateCommand : LocalizedEntityCommands
             ("uneven", (int) MathF.Round(plan.Unevenness * 100f)),
             ("cover", (int) MathF.Ceiling(plan.Exposed))));
         shell.WriteLine(Loc.GetString("st14-sector-generate-command-next", ("map", map), ("style", plan.Style), ("seed", plan.Seed)));
+        if (plan.Caves.Count > 0)
+            shell.WriteLine(Loc.GetString("st14-sector-generate-command-caves", ("map", map), ("caves", map + 1)));
     }
 }

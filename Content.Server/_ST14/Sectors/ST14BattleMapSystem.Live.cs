@@ -113,15 +113,16 @@ public sealed partial class ST14BattleMapSystem
     }
 
     /// <summary>
-    /// The sector and the place in its tiles of something standing on a sector map
+    /// The sector and the place in its tiles of something standing on a sector map, or on another level of it: who is
+    /// in a cave shows at the place above it
     /// </summary>
     private (int Cell, Vector2 Position)? Place(TransformComponent xform)
     {
-        if (CompOrNull<ST14SectorMapComponent>(xform.MapUid) is not { Cell: >= 0 } sector || xform.GridUid is not { } grid)
+        if (xform.MapUid is not { } level || _sectors.CellOf(level) is not (>= 0 and var cell) || xform.GridUid is not { } grid)
             return null;
 
         var world = _transform.GetWorldPosition(xform);
-        return (sector.Cell, Vector2.Transform(world, _transform.GetInvWorldMatrix(grid)));
+        return (cell, Vector2.Transform(world, _transform.GetInvWorldMatrix(grid)));
     }
 
     private ST14SquadMate[] Mates(ICommonSession session)

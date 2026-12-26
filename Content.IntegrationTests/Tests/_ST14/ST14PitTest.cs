@@ -2,22 +2,21 @@ using Content.IntegrationTests.Tests.Movement;
 using Content.Shared._ST14.Terrain;
 using Content.Shared.Chasm;
 using Robust.Shared.Maths;
-using Robust.Shared.Prototypes;
 
 namespace Content.IntegrationTests.Tests._ST14;
 
 [TestOf(typeof(ST14PitComponent))]
 public sealed class ST14PitTest : MovementTest
 {
-    private readonly EntProtoId _pitProto = "ST14Pit1";
-
     /// <summary>
-    /// Standing at the rim is safe, walking into the hole makes the player fall and get deleted
+    /// Standing at the rim is safe, walking into the hole makes the player fall and get deleted. A chasm in a cave is no
+    /// different
     /// </summary>
-    [Test]
-    public async Task PitFallTest()
+    [TestCase("ST14Pit1")]
+    [TestCase("ST14CaveChasmDark")]
+    public async Task PitFallTest(string pit)
     {
-        await SpawnTarget(_pitProto);
+        await SpawnTarget(pit);
         Assert.That(Delta(), Is.GreaterThan(0.5), "Player did not spawn left of the pit.");
 
         // The player starts on the rim, outside the hole fixtures' inner area.

@@ -117,8 +117,8 @@ public sealed partial class ST14BattleMapSystem : EntitySystem
         }
 
         var here = -1;
-        if (session.AttachedEntity is { } body && CompOrNull<ST14SectorMapComponent>(Transform(body).MapUid) is { } sector)
-            here = sector.Cell;
+        if (session.AttachedEntity is { } body && Transform(body).MapUid is { } level)
+            here = _sectors.CellOf(level);
 
         // the region the battle is fought in, its seven sectors as the planet map shows them, and the loaded sectors
         // should one lie outside it. Without a region, the loaded sectors with all they lead to

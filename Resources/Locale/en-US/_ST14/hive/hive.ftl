@@ -30,6 +30,7 @@ st14-hive-evolved = A new bug joins the hive: {$caste}!
 st14-hive-eat-not-food = That is not something you can eat.
 st14-hive-eat-alive = It is still alive.
 st14-hive-eat-full = You are full. Choose what to grow into!
+st14-hive-larva-fed = You are a larva, waking up in a cave beside the queen. She has fed you already: open the evolution menu and grow into a warrior.
 st14-hive-eat-larva = Biomass {$biomass}/{$needed}
 st14-hive-corpse-eaten = Nothing is left but bones.
 
@@ -70,7 +71,7 @@ st14-emote-msg-bug-alarm = chitters
 st14-ui-options-bug-footsteps-volume = Bug footsteps:
 
 st14-job-name-bug = Bug
-st14-job-description-bug = A warrior of the hive. Hunt troopers, drag the live ones to the brain bug and evolve.
+st14-job-description-bug = A larva of the hive. You wake up in a cave beside the queen, already fed: open the evolution menu and grow into a warrior. Hunt troopers and drag the live ones to the brain bug.
 st14-job-supervisors-bug = the brain bug
 
 st14-alerts-bug-health-name = Carapace
@@ -119,3 +120,43 @@ st14-caste-larva-callsign = Larva
 st14-caste-brain-bug-callsign = Brain
 st14-caste-warrior-callsign = Warrior
 st14-caste-tiger-callsign = Tiger
+
+# Tunnels between the caves
+st14-tunnel-not-here = You can only dig under the ground, in the caves.
+st14-tunnel-start = Press against the rock and keep going. The nearest cave without a tunnel lies { $way }, { $distance } m.
+st14-tunnel-start-all = Press against the rock and keep going. All the caves are joined already.
+st14-tunnel-hard = This rock does not give way, go round it.
+st14-tunnel-edge = Nothing but solid rock from here on, the sector ends.
+st14-tunnel-hive-message = [color={ $color }]\[{ $channel }\] { $message }[/color]
+st14-tunnel-hive-digs = Workers are digging a tunnel from the { $from } cave to the { $to } one.
+st14-tunnel-joined = The tunnel is through: the { $first } and the { $second } cave are joined.
+st14-tunnel-joined-same = The tunnel is through: two more caves of the hive are joined.
+st14-tunnel-way-0 = to the east
+st14-tunnel-way-1 = to the north-east
+st14-tunnel-way-2 = to the north
+st14-tunnel-way-3 = to the north-west
+st14-tunnel-way-4 = to the west
+st14-tunnel-way-5 = to the south-west
+st14-tunnel-way-6 = to the south
+st14-tunnel-way-7 = to the south-east
+st14-tunnel-cave-0 = eastern
+st14-tunnel-cave-1 = north-eastern
+st14-tunnel-cave-2 = northern
+st14-tunnel-cave-3 = north-western
+st14-tunnel-cave-4 = western
+st14-tunnel-cave-5 = south-western
+st14-tunnel-cave-6 = southern
+st14-tunnel-cave-7 = south-eastern
+st14-tunnel-cave-of-0 = eastern
+st14-tunnel-cave-of-1 = north-eastern
+st14-tunnel-cave-of-2 = northern
+st14-tunnel-cave-of-3 = north-western
+st14-tunnel-cave-of-4 = western
+st14-tunnel-cave-of-5 = south-western
+st14-tunnel-cave-of-6 = southern
+st14-tunnel-cave-of-7 = south-eastern
+
+ent-ST14ActionBugDig = Dig a tunnel
+    .desc = Down in the caves only. While it is on, press against the rock and keep going, you dig your way through it. Press again to stop.
+ent-ST14MobBugWorker = worker bug
+    .desc = It digs the tunnels of the hive and thinks of nothing else. It bites whoever comes too near.

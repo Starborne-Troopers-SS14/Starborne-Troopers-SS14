@@ -114,7 +114,7 @@ public sealed partial class ST14SectorSystem
     /// The map of a sector nobody has fought over yet. There always is one: without ground of its own the sector is the
     /// blank hexagon, and the round goes on
     /// </summary>
-    private Entity<MapComponent> FreshMap(string planet, int cell, int terrain)
+    private (Entity<MapComponent> Map, ST14SectorPlan? Plan) FreshMap(string planet, int cell, int terrain)
     {
         var (file, style, seed) = GroundOf(planet, cell, terrain);
         if (file is { } path)
@@ -122,7 +122,7 @@ public sealed partial class ST14SectorSystem
             if (_mapLoader.TryLoadMap(path, out var drawn, out _, new DeserializationOptions { InitializeMaps = true }))
             {
                 Log.Info($"Sector {cell} of {planet} is new: the map {path}");
-                return drawn.Value;
+                return (drawn.Value, null);
             }
 
             Log.Error($"The sector map {path} does not load");
@@ -153,7 +153,7 @@ public sealed partial class ST14SectorSystem
             _generator.BuildBlank(map);
 
         _map.InitializeMap(id);
-        return (map, Comp<MapComponent>(map));
+        return ((map, Comp<MapComponent>(map)), plan);
     }
 
     /// <summary>

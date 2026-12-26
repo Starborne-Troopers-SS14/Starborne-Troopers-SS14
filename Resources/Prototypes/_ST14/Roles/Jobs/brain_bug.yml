@@ -1,5 +1,6 @@
-# Roles of the hive. Put ST14SpawnPointBug and ST14SpawnPointBrainBug on the map and give the station slots.
-# The brain bug is one per round and whitelisted.
+# Roles of the hive. Put ST14SpawnPointBug and ST14SpawnPointBrainBug on the map and give the station slots; on a sector
+# with caves the server puts them beside the queens itself (ST14SectorSystem.Hive).
+# A bug starts as a larva, fed by the queen: it can evolve at once. The brain bug is one per round and whitelisted.
 - type: job
   id: ST14Bug
   name: st14-job-name-bug
@@ -7,7 +8,7 @@
   playTimeTracker: JobST14Bug
   icon: JobIconST14Bug
   supervisors: st14-job-supervisors-bug
-  jobEntity: ST14MobBugWarrior
+  jobEntity: ST14MobBugLarvaFed
   jobPreviewEntity: ST14BugWarriorPreview
   applyTraits: false
 

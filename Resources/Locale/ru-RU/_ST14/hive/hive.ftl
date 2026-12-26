@@ -30,6 +30,7 @@ st14-hive-evolved = В улье новый жук: {$caste}!
 st14-hive-eat-not-food = Это нельзя съесть.
 st14-hive-eat-alive = Оно ещё живое.
 st14-hive-eat-full = Ты сыт. Выбери, во что вырасти!
+st14-hive-larva-fed = Ты личинка и просыпаешься в пещере рядом с королевой. Она тебя уже накормила: открой меню эволюции и вырасти в воина.
 st14-hive-eat-larva = Биомасса {$biomass}/{$needed}
 st14-hive-corpse-eaten = От тела остались одни кости.
 
@@ -59,6 +60,8 @@ st14-department-hive-description = Жуки Клендату.
 
 ent-ST14MobBugLarva = личинка жука
     .desc = Бледная личинка улья, голодная до мертвечины.
+ent-ST14MobBugLarvaFed = { ent-ST14MobBugLarva }
+    .desc = { ent-ST14MobBugLarva.desc }
 ent-ST14MobBrainBug = мозговой жук
     .desc = Раздутая пульсирующая туша с длинным хоботком. Им думает улей.
 ent-ST14MobBugQueen = королева улья
@@ -89,7 +92,7 @@ st14-emote-msg-bug-alarm = стрекочет
 st14-ui-options-bug-footsteps-volume = Шаги жуков:
 
 st14-job-name-bug = Жук
-st14-job-description-bug = Воин улья. Охоться на десантников, тащи живых к мозговому жуку и эволюционируй.
+st14-job-description-bug = Ты просыпаешься личинкой в пещере рядом с королевой. Она тебя уже накормила: открой меню эволюции и вырасти в воина. Охоться на десантников и тащи живых к мозговому жуку.
 st14-job-supervisors-bug = мозговому жуку
 ent-ST14SpawnPointBug = жук
 ent-ST14BugWarriorPreview = жук-воин
@@ -157,3 +160,43 @@ st14-caste-larva-callsign = Личинка
 st14-caste-brain-bug-callsign = Мозг
 st14-caste-warrior-callsign = Воин
 st14-caste-tiger-callsign = Тигр
+
+# Туннели между пещерами
+st14-tunnel-not-here = Копать можно только под землёй, в пещерах.
+st14-tunnel-start = Упрись в скалу и ползи. Ближайшая пещера без туннеля { $way }, { $distance } м.
+st14-tunnel-start-all = Упрись в скалу и ползи. Все пещеры уже соединены.
+st14-tunnel-hard = Эту породу не прокопать, обойди её.
+st14-tunnel-edge = Дальше сплошная скала, здесь сектор кончается.
+st14-tunnel-hive-message = [color={ $color }]\[{ $channel }\] { $message }[/color]
+st14-tunnel-hive-digs = Рабочие жуки роют туннель от { $from } пещеры к { $to }.
+st14-tunnel-joined = Туннель пробит: { $first } и { $second } пещеры теперь соединены.
+st14-tunnel-joined-same = Туннель пробит: ещё две пещеры улья соединены.
+st14-tunnel-way-0 = на востоке
+st14-tunnel-way-1 = на северо-востоке
+st14-tunnel-way-2 = на севере
+st14-tunnel-way-3 = на северо-западе
+st14-tunnel-way-4 = на западе
+st14-tunnel-way-5 = на юго-западе
+st14-tunnel-way-6 = на юге
+st14-tunnel-way-7 = на юго-востоке
+st14-tunnel-cave-0 = восточная
+st14-tunnel-cave-1 = северо-восточная
+st14-tunnel-cave-2 = северная
+st14-tunnel-cave-3 = северо-западная
+st14-tunnel-cave-4 = западная
+st14-tunnel-cave-5 = юго-западная
+st14-tunnel-cave-6 = южная
+st14-tunnel-cave-7 = юго-восточная
+st14-tunnel-cave-of-0 = восточной
+st14-tunnel-cave-of-1 = северо-восточной
+st14-tunnel-cave-of-2 = северной
+st14-tunnel-cave-of-3 = северо-западной
+st14-tunnel-cave-of-4 = западной
+st14-tunnel-cave-of-5 = юго-западной
+st14-tunnel-cave-of-6 = южной
+st14-tunnel-cave-of-7 = юго-восточной
+
+ent-ST14ActionBugDig = Рыть туннель
+    .desc = Только под землёй, в пещерах. Включи, упрись в скалу и ползи: ты прокопаешь ход, куда захочешь. Нажми ещё раз, чтобы перестать.
+ent-ST14MobBugWorker = рабочий жук
+    .desc = Роет туннели улья и больше ни о чём не думает. Кусает тех, кто подойдёт слишком близко.

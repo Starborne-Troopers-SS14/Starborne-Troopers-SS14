@@ -357,3 +357,31 @@
   files:
   - /Audio/_ST14/Mobs/Bugs/tiger_rend_1.ogg
   - /Audio/_ST14/Mobs/Bugs/tiger_rend_2.ogg
+
+- type: soundCollection
+  id: ST14BugDigScrape
+  files:
+  - /Audio/_ST14/Mobs/Bugs/dig_scrape_1.ogg
+  - /Audio/_ST14/Mobs/Bugs/dig_scrape_2.ogg
+  - /Audio/_ST14/Mobs/Bugs/dig_scrape_3.ogg
+
+- type: soundCollection
+  id: ST14BugDigCrumble
+  files:
+  - /Audio/_ST14/Mobs/Bugs/dig_crumble_1.ogg
+  - /Audio/_ST14/Mobs/Bugs/dig_crumble_2.ogg
+  - /Audio/_ST14/Mobs/Bugs/dig_crumble_3.ogg
+  - /Audio/_ST14/Mobs/Bugs/dig_crumble_4.ogg
+
+- type: soundCollection
+  id: ST14BugDigThrough
+  files:
+  - /Audio/_ST14/Mobs/Bugs/dig_through_1.ogg
+  - /Audio/_ST14/Mobs/Bugs/dig_through_2.ogg
+  - /Audio/_ST14/Mobs/Bugs/dig_through_3.ogg
+
+- type: soundCollection
+  id: ST14BugEmerge
+  files:
+  - /Audio/_ST14/Mobs/Bugs/emerge_1.ogg
+  - /Audio/_ST14/Mobs/Bugs/emerge_2.ogg

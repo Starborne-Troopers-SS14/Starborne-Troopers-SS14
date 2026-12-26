@@ -1,0 +1,33 @@
+# What flies when a bug digs through the rock. The client makes them for itself (ST14DigEffectsSystem)
+
+# One stone: the system picks which and throws it
+- type: entity
+  id: ST14DigStone
+  categories: [ HideSpawnMenu ]
+  save: false
+  components:
+  - type: Transform
+    anchored: false
+  - type: Sprite
+    sprite: _ST14/Structures/Cave/rubble.rsi
+    state: rubble_6
+    drawdepth: Effects
+    noRot: true
+  - type: AnimationPlayer
+  - type: TimedDespawn
+    lifetime: 1.4
+
+- type: entity
+  id: ST14DigDust
+  categories: [ HideSpawnMenu ]
+  save: false
+  components:
+  - type: Transform
+    anchored: false
+  - type: Sprite
+    sprite: _ST14/Effects/Weather/strike.rsi
+    state: dust
+    drawdepth: Effects
+    noRot: true
+  - type: TimedDespawn
+    lifetime: 0.72

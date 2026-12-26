@@ -82,6 +82,13 @@ public sealed partial class ST14SectorStylePrototype : IPrototype
     public float Steps = 0.12f;
 
     /// <summary>
+    /// Caves under the mountains, each with an arch in the face of one. The queens of the hive sit in them. There are
+    /// fewer when the mountains have no room for so many
+    /// </summary>
+    [DataField]
+    public int Caves = 4;
+
+    /// <summary>
     /// How many groups of rocks, 1 is as many as on ground laid by hand, and the largest number of rocks in one
     /// </summary>
     [DataField]

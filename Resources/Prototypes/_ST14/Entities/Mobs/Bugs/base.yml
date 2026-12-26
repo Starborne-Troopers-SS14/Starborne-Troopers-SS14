@@ -286,10 +286,11 @@
         layer:
         - MobLayer
 
-# The larva: weak, quick, taken by ghosts. Eats five units of biomass and evolves into its first caste.
+# The larva: weak and quick. Eats five units of biomass and evolves into its first caste.
 - type: entity
+  abstract: true
   parent: ST14MobBugBase
-  id: ST14MobBugLarva
+  id: ST14MobBugLarvaBase
   name: bug larva
   description: A pale grub of the hive. It is hungry for the dead.
   components:
@@ -353,12 +354,21 @@
         params: { volume: -8, pitch: 1.5 }
   - type: ST14BugLarva
   - type: ST14BiomassEater
+  - type: ST14TunnelDigger # gnaws, half as fast as a claw digs
+    swing: 0.7
+    swings: 8
   - type: ST14LarvaRide
     sound:
       collection: ST14BugWarriorTaunt
       params:
         volume: -6
         pitch: 1.6
+
+# Laid by a queen during the round, taken by ghosts
+- type: entity
+  parent: ST14MobBugLarvaBase
+  id: ST14MobBugLarva
+  components:
   - type: GhostRole
     allowMovement: true
     allowSpeech: true
@@ -369,6 +379,16 @@
     raffle:
       settings: short
   - type: GhostTakeoverAvailable
+
+# What the players of the hive come into the round as, in the caves beside the queens. There are no corpses to eat yet, so
+# the queen has fed them: they can grow into their first caste at once
+- type: entity
+  parent: ST14MobBugLarvaBase
+  id: ST14MobBugLarvaFed
+  suffix: Fed
+  components:
+  - type: ST14BugLarva
+    biomass: 5
 
 # The brain bug: the mind of the hive. Slow and fat, it sucks the brains of troopers the others drag to it.
 - type: entity

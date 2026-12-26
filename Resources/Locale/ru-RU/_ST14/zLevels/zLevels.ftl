@@ -1,7 +1,7 @@
 st14-zlevel-voice-from-up = {$name} (сверху)
 st14-zlevel-voice-from-down = {$name} (снизу)
 
-st14-zlayer-earth = толща земли
+st14-zlayer-earth = толща скалы и пещеры
 st14-zlayer-roofs = крыши
 st14-zlayer-sky = небо
 

@@ -7,7 +7,7 @@ st14-sector-template-command-no-tile = Нет тайла { $tile }.
 st14-sector-template-command-failed = Не удалось сохранить { $path }.
 st14-sector-template-command-done = Шаблон сектора сохранён: { $path }.
 
-st14-sector-generate-command-description = Создаёт готовую местность сектора 350×350: обрывы, скалы, ямы, точки ресурсов, трава, камни и следы. Открывает её на новой карте для маппинга.
+st14-sector-generate-command-description = Создаёт готовую местность сектора 350×350: обрывы с входами в пещеры, скалы, ямы, точки ресурсов, трава, камни и следы. Открывает её на новой карте для маппинга.
 st14-sector-generate-command-help = Использование: st14_sector_generate <номер карты> [стиль] [сид]. Стили: { $styles }. Без сида местность каждый раз новая.
 st14-sector-generate-command-hint-map = номер новой карты, например 500
 st14-sector-generate-command-hint-style = стиль местности
@@ -17,10 +17,21 @@ st14-sector-generate-command-no-style = Нет стиля { $style }. Есть: 
 st14-sector-generate-command-no-seed = Сид должен быть целым числом, а не { $seed }.
 st14-sector-generate-command-start = Создаю местность, стиль { $style }, сид { $seed }...
 st14-sector-generate-command-failed = Местность не получилась: { $error }
-st14-sector-generate-command-done = Готово, карта { $map }. Обрывов и холмов: { $bluffs }, гребней: { $ridges }, скал: { $rocks }, ям: { $pits }, точек ресурсов: { $points }, декалей: { $decals }.
+st14-sector-generate-command-done = Готово, карта { $map }. Обрывов и холмов: { $bluffs }, гребней: { $ridges }, скал: { $rocks }, ям: { $pits }, входов в пещеры: { $caves }, точек ресурсов: { $points }, декалей: { $decals }.
 st14-sector-generate-command-ways = От края до ближайшей точки { $near }–{ $far } тайлов, разница между противоположными сторонами { $uneven }%. До укрытия нигде не дальше { $cover } тайлов.
 st14-sector-generate-command-next = Сохранить: savemap { $map } /имя.yml
     Получить эту же местность снова: st14_sector_generate <номер карты> { $style } { $seed }
+st14-sector-generate-command-caves = Посмотреть, что за входами в пещеры: st14_sector_caves { $map } { $caves }
+
+st14-sector-caves-command-description = Показывает мапперу пещеры за входами его карты и туннели между ними: строит их на отдельной новой карте. Сама карта не меняется, в раунде пещеры строит сервер.
+st14-sector-caves-command-help = Использование: st14_sector_caves <id карты со входами> <id новой карты> [сид].
+st14-sector-caves-command-hint-map = карта, на которой стоят входы ST14CaveEntrance
+st14-sector-caves-command-hint-new = id новой карты для пещер
+st14-sector-caves-command-hint-seed = сид: с тем же сидом пещеры те же
+st14-sector-caves-command-no-map = Карты { $map } нет.
+st14-sector-caves-command-no-entrances = На карте { $map } нет входов в пещеры. Поставьте ST14CaveEntrance в стену горы вместо двух прямых кусков ST14WallRockFaceFront.
+st14-sector-caves-command-done = Пещеры построены на карте { $map }: { $caves }, входов в них: { $entrances }, туннелей: { $tunnels }. К началу боя открыты один или два туннеля, остальные роют жуки. Два входа на расстоянии от 17 до 46 тайлов ведут в одну пещеру.
+st14-sector-caves-command-shut = За этими входами пещеры нет, для неё не хватило места: { $entrances }. В раунде они никуда не ведут. Отодвиньте их от других входов и от северной грани.
 
 ent-ST14SpawnPointEngineer = инженер
 ent-ST14SectorQueenSlot = место королевы

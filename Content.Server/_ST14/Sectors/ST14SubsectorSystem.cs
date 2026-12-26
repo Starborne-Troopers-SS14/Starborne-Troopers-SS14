@@ -1,5 +1,6 @@
 using System.Linq;
 using System.Numerics;
+using Content.Server._ST14.Caves;
 using Content.Shared._ST14.MainHub;
 using Content.Shared._ST14.Sectors;
 using Content.Shared._ST14.ST14Resources.Components;
@@ -198,12 +199,13 @@ public sealed partial class ST14SubsectorSystem : EntitySystem
     }
 
     /// <summary>
-    /// Whether somebody may be put down on a tile: it has floor, nothing solid over it and no pit under it or right
-    /// beside it. Goes by the hitboxes: a rock or a pit stands on one tile and covers several
+    /// Whether somebody may be put down on a tile: it has floor and not the solid rock between the caves, nothing solid
+    /// over it and no pit under it or right beside it. Goes by the hitboxes: a rock or a pit stands on one tile and covers several
     /// </summary>
     public bool CanStand(Entity<MapGridComponent> grid, Vector2i tile)
     {
         if (!_map.TryGetTileRef(grid, grid.Comp, tile, out var tileRef) || tileRef.Tile.IsEmpty ||
+            _turf.GetContentTileDefinition(tileRef).ID == ST14CaveSystem.SolidRock.Id ||
             _turf.IsTileBlocked(tileRef, CollisionGroup.MobMask))
         {
             return false;

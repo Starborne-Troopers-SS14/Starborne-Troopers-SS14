@@ -638,8 +638,10 @@ public sealed class ST14SectorGeneratorTest : GameTest
         {
             Assert.That(points, Is.EquivalentTo(plan.Points), "The resource points are not where the generator put them.");
             Assert.That(nests, Is.EquivalentTo(points), "Not every resource point has its nest.");
-            Assert.That(places, Has.Count.GreaterThan(30), "The sides have no places to appear at.");
-            Assert.That(places.Where(solid.Contains), Is.Empty, "A side appears inside of a rock.");
+
+            // the hive has its own down in the caves, see ST14CaveTest
+            Assert.That(places, Has.Count.GreaterThan(20), "The troopers have no places to appear at.");
+            Assert.That(places.Where(solid.Contains), Is.Empty, "A trooper appears inside of a rock.");
         });
     }
 

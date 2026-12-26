@@ -15,6 +15,7 @@ public static class ST14SpawnCategories
     {
         All,
         "ST14Terrain",
+        "ST14Cave",
         "ST14Structures",
         "ST14Markers",
         "ST14Hive",
@@ -31,6 +32,7 @@ public static class ST14SpawnCategories
         "ST14DecalsRocks",
         "ST14DecalsCracks",
         "ST14DecalsPlants",
+        "ST14DecalsCave",
     };
 
     /// <summary>

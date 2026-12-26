@@ -1,0 +1,323 @@
+{
+  "version": 1,
+  "license": "All-Rights-Reserved",
+  "copyright": "(c) Starborne Troopers, Denlero. All rights reserved.",
+  "size": {
+    "x": 32,
+    "y": 32
+  },
+  "states": [
+    {
+      "name": "flower_white_1"
+    },
+    {
+      "name": "flower_orange_1"
+    },
+    {
+      "name": "flower_white_2"
+    },
+    {
+      "name": "flower_orange_2"
+    },
+    {
+      "name": "flower_white_3"
+    },
+    {
+      "name": "flower_orange_3"
+    },
+    {
+      "name": "flower_white_4"
+    },
+    {
+      "name": "flower_orange_4"
+    },
+    {
+      "name": "flower_white_5"
+    },
+    {
+      "name": "flower_orange_5"
+    },
+    {
+      "name": "flower_white_6"
+    },
+    {
+      "name": "flower_orange_6"
+    },
+    {
+      "name": "tuft_white"
+    },
+    {
+      "name": "tuft_orange"
+    },
+    {
+      "name": "reeds_red"
+    },
+    {
+      "name": "reeds_green"
+    },
+    {
+      "name": "stone_1"
+    },
+    {
+      "name": "stone_2"
+    },
+    {
+      "name": "stone_3"
+    },
+    {
+      "name": "stone_4"
+    },
+    {
+      "name": "stone_5"
+    },
+    {
+      "name": "stone_6"
+    },
+    {
+      "name": "stone_7"
+    },
+    {
+      "name": "stone_8"
+    },
+    {
+      "name": "stone_9"
+    },
+    {
+      "name": "stone_10"
+    },
+    {
+      "name": "stone_11"
+    },
+    {
+      "name": "stone_12"
+    },
+    {
+      "name": "stone_13"
+    },
+    {
+      "name": "stone_14"
+    },
+    {
+      "name": "stone_15"
+    },
+    {
+      "name": "stone_16"
+    },
+    {
+      "name": "stone_17"
+    },
+    {
+      "name": "stone_18"
+    },
+    {
+      "name": "stone_19"
+    },
+    {
+      "name": "stone_20"
+    },
+    {
+      "name": "mark_brown_1"
+    },
+    {
+      "name": "mark_brown_2"
+    },
+    {
+      "name": "mark_brown_3"
+    },
+    {
+      "name": "mark_brown_4"
+    },
+    {
+      "name": "mark_brown_5"
+    },
+    {
+      "name": "mark_brown_6"
+    },
+    {
+      "name": "mark_brown_7"
+    },
+    {
+      "name": "mark_brown_8"
+    },
+    {
+      "name": "mark_brown_9"
+    },
+    {
+      "name": "mark_brown_10"
+    },
+    {
+      "name": "mark_brown_11"
+    },
+    {
+      "name": "mark_brown_12"
+    },
+    {
+      "name": "mark_brown_13"
+    },
+    {
+      "name": "mark_brown_14"
+    },
+    {
+      "name": "mark_brown_15"
+    },
+    {
+      "name": "mark_brown_16"
+    },
+    {
+      "name": "mark_brown_17"
+    },
+    {
+      "name": "mark_brown_18"
+    },
+    {
+      "name": "mark_brown_19"
+    },
+    {
+      "name": "mark_brown_20"
+    },
+    {
+      "name": "mark_brown_21"
+    },
+    {
+      "name": "mark_brown_22"
+    },
+    {
+      "name": "mark_brown_23"
+    },
+    {
+      "name": "mark_brown_24"
+    },
+    {
+      "name": "mark_dark_1"
+    },
+    {
+      "name": "mark_dark_2"
+    },
+    {
+      "name": "mark_dark_3"
+    },
+    {
+      "name": "mark_dark_4"
+    },
+    {
+      "name": "mark_dark_5"
+    },
+    {
+      "name": "mark_dark_6"
+    },
+    {
+      "name": "mark_dark_7"
+    },
+    {
+      "name": "mark_dark_8"
+    },
+    {
+      "name": "mark_dark_9"
+    },
+    {
+      "name": "mark_dark_10"
+    },
+    {
+      "name": "mark_dark_11"
+    },
+    {
+      "name": "mark_dark_12"
+    },
+    {
+      "name": "mark_dark_13"
+    },
+    {
+      "name": "mark_dark_14"
+    },
+    {
+      "name": "mark_dark_15"
+    },
+    {
+      "name": "mark_dark_16"
+    },
+    {
+      "name": "mark_dark_17"
+    },
+    {
+      "name": "mark_dark_18"
+    },
+    {
+      "name": "mark_dark_19"
+    },
+    {
+      "name": "mark_dark_20"
+    },
+    {
+      "name": "mark_dark_21"
+    },
+    {
+      "name": "mark_dark_22"
+    },
+    {
+      "name": "mark_dark_23"
+    },
+    {
+      "name": "mark_dark_24"
+    },
+    {
+      "name": "rock_corner_nw"
+    },
+    {
+      "name": "rock_corner_ne"
+    },
+    {
+      "name": "rock_corner_sw"
+    },
+    {
+      "name": "rock_corner_se"
+    },
+    {
+      "name": "ledge_corner_nw"
+    },
+    {
+      "name": "ledge_corner_ne"
+    },
+    {
+      "name": "ledge_corner_sw"
+    },
+    {
+      "name": "ledge_corner_se"
+    },
+    {
+      "name": "chasm_corner_nw"
+    },
+    {
+      "name": "chasm_corner_ne"
+    },
+    {
+      "name": "chasm_corner_sw"
+    },
+    {
+      "name": "chasm_corner_se"
+    },
+    {
+      "name": "side_west_1"
+    },
+    {
+      "name": "side_west_2"
+    },
+    {
+      "name": "side_west_3"
+    },
+    {
+      "name": "side_west_4"
+    },
+    {
+      "name": "side_east_1"
+    },
+    {
+      "name": "side_east_2"
+    },
+    {
+      "name": "side_east_3"
+    },
+    {
+      "name": "side_east_4"
+    }
+  ]
+}

@@ -1,0 +1,23 @@
+{
+  "version": 1,
+  "license": "All-Rights-Reserved",
+  "copyright": "(c) Starborne Troopers, Denlero. All rights reserved.",
+  "size": {
+    "x": 32,
+    "y": 32
+  },
+  "states": [
+    {
+      "name": "big_1"
+    },
+    {
+      "name": "big_2"
+    },
+    {
+      "name": "small_1"
+    },
+    {
+      "name": "small_2"
+    }
+  ]
+}

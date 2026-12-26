@@ -1,0 +1,89 @@
+{
+  "version": 1,
+  "license": "All-Rights-Reserved",
+  "copyright": "(c) Starborne Troopers, Denlero. All rights reserved.",
+  "size": {
+    "x": 160,
+    "y": 144
+  },
+  "states": [
+    {
+      "name": "boulder_1"
+    },
+    {
+      "name": "boulder_2"
+    },
+    {
+      "name": "boulder_3"
+    },
+    {
+      "name": "boulder_4"
+    },
+    {
+      "name": "boulder_5"
+    },
+    {
+      "name": "boulder_6"
+    },
+    {
+      "name": "boulder_7"
+    },
+    {
+      "name": "boulder_8"
+    },
+    {
+      "name": "boulder_9"
+    },
+    {
+      "name": "boulder_10"
+    },
+    {
+      "name": "boulder_11"
+    },
+    {
+      "name": "boulder_12"
+    },
+    {
+      "name": "boulder_13"
+    },
+    {
+      "name": "boulder_14"
+    },
+    {
+      "name": "boulder_15"
+    },
+    {
+      "name": "boulder_16"
+    },
+    {
+      "name": "boulder_17"
+    },
+    {
+      "name": "boulder_18"
+    },
+    {
+      "name": "boulder_19"
+    },
+    {
+      "name": "boulder_20"
+    },
+    {
+      "name": "boulder_21"
+    },
+    {
+      "name": "boulder_22"
+    },
+    {
+      "name": "boulder_23"
+    },
+    {
+      "name": "boulder_24"
+    },
+    {
+      "name": "boulder_25"
+    },
+    {
+      "name": "boulder_26"
+    }
+  ]
+}
