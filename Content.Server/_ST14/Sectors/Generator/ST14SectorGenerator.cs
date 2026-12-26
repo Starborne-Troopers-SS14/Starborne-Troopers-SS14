@@ -77,7 +77,8 @@ public sealed partial class ST14SectorGenerator
                 break;
         }
 
-        best!.DivideGround();
+        best!.OpenCaves();
+        best.DivideGround();
         best.RunRivers();
         best.PlaceRocks();
         best.OpenPockets();

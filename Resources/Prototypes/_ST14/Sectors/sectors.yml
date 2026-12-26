@@ -4,16 +4,20 @@
 
 - type: st14SectorSettings
   id: Default
-  queens: 2
+  queens: 2 # each in a cave of her own; on a map without caves on the queen places (ST14SectorQueenSlot)
   queen: ST14MobBugQueen
+  leastTunnels: 1 # tunnels between the caves of a new sector that are there when the battle begins
+  mostTunnels: 2
+  tunnelWorkers: 2 # bugs of the hive that dig the others, one tunnel after another
+  tunnelDelay: 60 # seconds into the battle until they begin
   gracePeriod: 120
   checkInterval: 5
   holdTime: 900 # 15 minutes holding every point with the enemy driven out takes a sector
   drivenOutBelow: 3
-  trashComponents: [ Puddle ]
+  trashComponents: [ Puddle, ST14TunnelWorker ] # new workers come up next round
   unsaveableComponents: [ KillTracker ]
   trashDecalTags: [ ST14BloodSplatter, ST14BloodDrip, ST14BloodPool, ST14BugBlood ]
-  layers: ST14PlanetSector # four levels: -1 earth, 0 the sector, +1 roofs, +2 sky
+  layers: ST14PlanetSector # four levels: -1 rock with the caves in it, 0 the sector, +1 roofs, +2 sky
 
 # One kind of ground per terrain of the galaxy map (index = terrain number from 0). A sector nobody has fought over yet gets
 # ground of its own from the generator, in the style with the same terrain number (styles.yml). A map a mapper drew goes

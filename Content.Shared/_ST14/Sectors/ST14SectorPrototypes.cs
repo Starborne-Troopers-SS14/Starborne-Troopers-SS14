@@ -55,6 +55,25 @@ public sealed partial class ST14SectorSettingsPrototype : IPrototype
     public string? Queen;
 
     /// <summary>
+    /// How many of the tunnels between the caves of a new sector are there from the beginning, at least and at most. The
+    /// others the hive digs during the battle
+    /// </summary>
+    [DataField]
+    public int LeastTunnels = 1;
+
+    [DataField]
+    public int MostTunnels = 2;
+
+    /// <summary>
+    /// How many bugs of the hive dig at a tunnel, and how long into the battle they begin
+    /// </summary>
+    [DataField]
+    public int TunnelWorkers = 2;
+
+    [DataField]
+    public TimeSpan TunnelDelay = TimeSpan.FromSeconds(60);
+
+    /// <summary>
     /// Mobs of this faction are the hive: the round goes on while one of them lives
     /// </summary>
     [DataField]

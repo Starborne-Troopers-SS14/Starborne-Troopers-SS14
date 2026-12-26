@@ -1,5 +1,6 @@
 st14-spawn-category-all = Starborne Troopers: all
 st14-spawn-category-terrain = Terrain and nature
+st14-spawn-category-cave = Caves
 st14-spawn-category-structures = Structures
 st14-spawn-category-markers = Spawn points and markers
 st14-spawn-category-hive = Bugs
@@ -11,4 +12,5 @@ st14-spawn-category-decals-sand = Sand and tracks
 st14-spawn-category-decals-rocks = Rocks
 st14-spawn-category-decals-cracks = Cracks and holes
 st14-spawn-category-decals-plants = Plants
+st14-spawn-category-decals-cave = Caves
 st14-spawn-category-everything = Everything, SS14 too

@@ -10,6 +10,7 @@
   description: "The common soldier of the hive: four legs, a pair of claws and no fear."
   components:
   - type: ST14NestPlanter
+  - type: ST14TunnelDigger
   - type: MobThresholds
     thresholds:
       0: Alive
@@ -48,6 +49,8 @@
   description: "A striped killer, fast and terribly sharp."
   components:
   - type: ST14NestPlanter
+  - type: ST14TunnelDigger
+    swing: 0.5
   - type: ST14Venomous # its claws carry venom, see ST14BugVenom
   - type: MobThresholds
     thresholds:
@@ -84,6 +87,34 @@
         volume: 6
   - type: ST14HiveMember
     caste: ST14CasteTiger
+
+# Worker: digs the tunnels of the hive (ST14TunnelSystem.Workers). Nobody plays it. It looks like a warrior until it has
+# art of its own, only dusty from the rock
+- type: entity
+  parent: [ ST14MobBugSizeMedium, ST14MobBugBase, ST14MobBugWarriorLook ] # the size first: the first parent wins a clash
+  id: ST14MobBugWorker
+  name: worker bug
+  description: It digs the tunnels of the hive and thinks of nothing else. It bites whoever comes too near.
+  components:
+  - type: ST14TunnelWorker
+  - type: Sprite
+    color: "#B39F86"
+  - type: MobThresholds
+    thresholds:
+      0: Alive
+      150: Dead
+  - type: DamageVisuals
+    damageDivisor: 30
+  - type: MovementSpeedModifier
+    baseWalkSpeed: 2
+    baseSprintSpeed: 2.6
+  - type: MeleeWeapon
+    attackRate: 1
+    damage:
+      types:
+        Slash: 10
+  - type: ST14HiveMember
+    canEvolve: false
 
 # The tiger's plates turn bullets better than flame
 - type: damageModifierSet

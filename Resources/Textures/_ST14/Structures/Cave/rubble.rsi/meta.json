@@ -1,0 +1,71 @@
+{
+  "version": 1,
+  "license": "All-Rights-Reserved",
+  "copyright": "(c) Starborne Troopers, Denlero. All rights reserved.",
+  "size": {
+    "x": 96,
+    "y": 64
+  },
+  "states": [
+    {
+      "name": "rubble_1"
+    },
+    {
+      "name": "rubble_2"
+    },
+    {
+      "name": "rubble_3"
+    },
+    {
+      "name": "rubble_4"
+    },
+    {
+      "name": "rubble_5"
+    },
+    {
+      "name": "rubble_6"
+    },
+    {
+      "name": "rubble_7"
+    },
+    {
+      "name": "rubble_8"
+    },
+    {
+      "name": "rubble_9"
+    },
+    {
+      "name": "rubble_10"
+    },
+    {
+      "name": "rubble_11"
+    },
+    {
+      "name": "rubble_12"
+    },
+    {
+      "name": "rubble_13"
+    },
+    {
+      "name": "rubble_14"
+    },
+    {
+      "name": "rubble_15"
+    },
+    {
+      "name": "rubble_16"
+    },
+    {
+      "name": "rubble_17"
+    },
+    {
+      "name": "rubble_18"
+    },
+    {
+      "name": "rubble_19"
+    },
+    {
+      "name": "rubble_20"
+    }
+  ]
+}

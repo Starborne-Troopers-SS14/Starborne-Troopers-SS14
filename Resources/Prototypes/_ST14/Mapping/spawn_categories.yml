@@ -12,6 +12,10 @@
   name: st14-spawn-category-terrain
 
 - type: entityCategory
+  id: ST14Cave
+  name: st14-spawn-category-cave
+
+- type: entityCategory
   id: ST14Structures
   name: st14-spawn-category-structures
 
@@ -56,3 +60,7 @@
 - type: entityCategory
   id: ST14DecalsPlants
   name: st14-spawn-category-decals-plants
+
+- type: entityCategory
+  id: ST14DecalsCave
+  name: st14-spawn-category-decals-cave

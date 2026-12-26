@@ -26,18 +26,20 @@ ENTITIES = [
     f"{PROTO}/Entities/Structures/Terrain/cactus.yml",
     f"{PROTO}/Entities/Structures/Terrain/pits.yml",
     f"{PROTO}/Entities/Structures/Terrain/tar_pit.yml",
+    f"{PROTO}/Entities/Structures/Terrain/cave.yml",
 ]
 DECALS = [
     f"{PROTO}/Decals/FloorDecals.yml",
     f"{PROTO}/Decals/RocksDecals.yml",
     f"{PROTO}/Decals/VegetationDecals.yml",
+    f"{PROTO}/Decals/CaveDecals.yml",
 ]
 # thin drawings: what is between the lines belongs to them, nothing is laid there
 HOLLOW = ("Crack", "Footprint")
 # drawings without light and shadow look right turned round, that makes several out of one: which quarter turns
 # (counter-clockwise) each of them may get besides none at all
 TURNS = {"Crack": (1, 2, 3), "Footprint": (1, 2, 3), "Dune": (2,)}
-SKIP = ("ST14RockFormationLarge", "ST14RockFormationShort", "ST14RockFormation", "_ST14ShortRocksDecal")
+SKIP = ("ST14RockFormationLarge", "ST14RockFormationShort", "ST14RockFormation", "_ST14ShortRocksDecal", "ST14CaveExit")
 
 
 def blocks(text):
@@ -150,15 +152,16 @@ def shapes(root):
     """(prototype, quarter turns, drawn, solid)"""
     table = []
     for path in ENTITIES:
-        base = None
+        base, bases = None, {}
         for block in blocks((root / path).read_text(encoding="utf-8-sig")):
             ident, sprite, state = field(block, "id"), field(block, "sprite"), field(block, "state")
             offset = field(block, "offset")
             if "abstract: true" in block:
-                base = (sprite, offset)
+                base = bases[ident] = (sprite, offset)
                 continue
             if ident in SKIP:
                 continue
+            base = bases.get(field(block, "parent"), base)
             sprite = sprite if sprite and "/" in sprite else base[0]
             offset = offset or base[1] or "0, 0"
             ox, oy = (float(v) for v in offset.split(","))

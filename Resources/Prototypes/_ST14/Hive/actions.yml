@@ -194,3 +194,22 @@
     - state: recoverytower
   - type: InstantAction
     event: !type:ST14PlantNestActionEvent
+
+- type: entity
+  parent: BaseAction
+  id: ST14ActionBugDig
+  name: Dig a tunnel
+  description: Down in the caves only. While it is on, press against the rock and keep going, you dig your way through it. Press again to stop.
+  components:
+  - type: Action
+    itemIconStyle: BigAction
+  - type: Sprite
+    sprite: _ST14/Interface/Actions/bug_abilities.rsi
+    layers:
+    - state: dig
+      map: [ "enum.ActionVisuals.Icon" ]
+    - state: dig_on
+      map: [ "enum.ActionVisuals.IconToggled" ]
+      visible: false
+  - type: InstantAction
+    event: !type:ST14BugDigActionEvent

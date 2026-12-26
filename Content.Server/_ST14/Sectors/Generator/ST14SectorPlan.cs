@@ -1,4 +1,5 @@
 using System.Numerics;
+using Content.Server._ST14.Sectors.Generator.Caves;
 using Robust.Shared.Maths;
 
 namespace Content.Server._ST14.Sectors.Generator;
@@ -6,7 +7,13 @@ namespace Content.Server._ST14.Sectors.Generator;
 /// <summary>
 /// An entity on a tile of the sector
 /// </summary>
-public readonly record struct ST14PlannedEntity(string Id, Vector2i Tile);
+public readonly record struct ST14PlannedEntity(string Id, Vector2i Tile)
+{
+    /// <summary>
+    /// How far off the middle of the tile it is, for what does not have to stand on the grid
+    /// </summary>
+    public Vector2 Shift { get; init; }
+}
 
 /// <summary>
 /// A decal, its position is its bottom left corner. The game turns it round the middle of its frame
@@ -39,6 +46,16 @@ public sealed class ST14SectorPlan
     /// The middles of the stretches with a face of their own and what each of them is, see ST14SectorGenerator.Mood
     /// </summary>
     public readonly List<(Vector2i Middle, string Kind)> Stretches = new();
+
+    /// <summary>
+    /// The caves under the mountains, on the level below the sector
+    /// </summary>
+    public readonly List<ST14CavePlan> Caves = new();
+
+    /// <summary>
+    /// Where tunnels between the caves can go. Which of them are there when the battle begins, the server decides
+    /// </summary>
+    public ST14TunnelNetwork? Tunnels;
 
     /// <summary>
     /// The beds of dried up rivers, a point for every tile of the way

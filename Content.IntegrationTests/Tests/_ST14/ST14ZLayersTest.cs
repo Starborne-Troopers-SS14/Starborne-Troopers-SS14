@@ -125,7 +125,7 @@ public sealed class ST14ZLayersTest : GameTest
             }
 
             // underground: tiles under the open ground and the ring, nothing beyond; an edge entity on each ring tile
-            foreach (var (depth, fill) in new[] { (-1, "FloorDirt") })
+            foreach (var (depth, fill) in new[] { (-1, "ST14FloorCaveRock") })
             {
                 var level = levels[depth];
                 var grid = SComp<MapGridComponent>(level);

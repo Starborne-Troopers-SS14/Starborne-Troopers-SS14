@@ -6,6 +6,8 @@
 # Belts, bluffs, hills, ridges, pits, craters, rivers and trails are counts for the whole sector. Rocks, cacti, grass,
 # dunes, cracks, scree and reeds are measured against a map laid by hand: 1 is as much as there, 2 about twice as much, 0
 # next to none.
+# Caves are counted too, 4 when left out: they lie under the mountains, most of them with two ways in, and the queens of
+# the hive sit in those furthest from where the troopers land. There are fewer when the mountains have no room for them.
 # The small things also decide what the sector is made of: the more dunes, the more of it is a field of drifts, and so on.
 # See ST14SectorStylePrototype for every field.
 

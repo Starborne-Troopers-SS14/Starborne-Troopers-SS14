@@ -1,0 +1,143 @@
+{
+  "version": 1,
+  "license": "All-Rights-Reserved",
+  "copyright": "(c) Starborne Troopers, Denlero. All rights reserved.",
+  "size": {
+    "x": 64,
+    "y": 160
+  },
+  "states": [
+    {
+      "name": "dark"
+    },
+    {
+      "name": "north"
+    },
+    {
+      "name": "north_face"
+    },
+    {
+      "name": "north_west"
+    },
+    {
+      "name": "north_west_face"
+    },
+    {
+      "name": "north_east"
+    },
+    {
+      "name": "north_east_face"
+    },
+    {
+      "name": "west"
+    },
+    {
+      "name": "east"
+    },
+    {
+      "name": "south1_a"
+    },
+    {
+      "name": "south1_b"
+    },
+    {
+      "name": "south1_c"
+    },
+    {
+      "name": "south_west1"
+    },
+    {
+      "name": "south_east1_a"
+    },
+    {
+      "name": "south_east1_b"
+    },
+    {
+      "name": "south2_a"
+    },
+    {
+      "name": "south2_b"
+    },
+    {
+      "name": "south2_c"
+    },
+    {
+      "name": "south_west2"
+    },
+    {
+      "name": "south_east2_a"
+    },
+    {
+      "name": "south_east2_b"
+    },
+    {
+      "name": "south3_a"
+    },
+    {
+      "name": "south3_b"
+    },
+    {
+      "name": "south3_c"
+    },
+    {
+      "name": "south_west3"
+    },
+    {
+      "name": "south_east3_a"
+    },
+    {
+      "name": "south_east3_b"
+    },
+    {
+      "name": "south4_a"
+    },
+    {
+      "name": "south4_b"
+    },
+    {
+      "name": "south4_c"
+    },
+    {
+      "name": "south4_d"
+    },
+    {
+      "name": "south4_e"
+    },
+    {
+      "name": "south4_f"
+    },
+    {
+      "name": "south_west4"
+    },
+    {
+      "name": "south_east4_a"
+    },
+    {
+      "name": "south_east4_b"
+    },
+    {
+      "name": "side_west_1"
+    },
+    {
+      "name": "side_west_2"
+    },
+    {
+      "name": "side_west_3"
+    },
+    {
+      "name": "side_west_4"
+    },
+    {
+      "name": "side_east_1"
+    },
+    {
+      "name": "side_east_2"
+    },
+    {
+      "name": "side_east_3"
+    },
+    {
+      "name": "side_east_4"
+    }
+  ]
+}

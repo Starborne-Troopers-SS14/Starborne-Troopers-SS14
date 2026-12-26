@@ -1,3 +1,5 @@
+using Content.Server._ST14.Caves;
+using Content.Server._ST14.Sectors.Generator;
 using Content.Server._ST14.Tiles;
 using Content.Shared.Gravity;
 using Content.Server._ST14.ZLevels.Layers; // ST14: z-levels of the sectors
@@ -305,9 +307,10 @@ public sealed partial class ST14SectorSystem : EntitySystem
                 Log.Error($"The save of sector {cell} of {planet} does not load, the sector starts from a fresh map");
         }
 
+        ST14SectorPlan? plan = null;
         if (!saved)
         {
-            map = FreshMap(planet, cell, terrain);
+            (map, plan) = FreshMap(planet, cell, terrain);
             grids = GridsOn(map.Value);
         }
 
@@ -327,7 +330,7 @@ public sealed partial class ST14SectorSystem : EntitySystem
             _multiTile.FixGrid(grid);
         }
 
-        // ST14: the z-levels of the sector, from its save or built fresh: -1 earth, +1 roofs, +2 sky
+        // ST14: the z-levels of the sector, from its save or built fresh: -1 rock and caves, +1 roofs, +2 sky
         // (ST14ZLayerSystem gives every level the gravity of the sector map)
         var levels = Settings.Layers is { } layerSet
             ? _layers.EnsureLayers(map.Value, layerSet, savedLevels)
@@ -361,8 +364,11 @@ public sealed partial class ST14SectorSystem : EntitySystem
         else
         {
             TurnSides(grids!);
-            PlaceQueens(grids!);
+            SettleHive(map.Value, grids!, levels, plan, planet, cell);
         }
+
+        if (levels.TryGetValue(ST14CaveSystem.Depth, out var below))
+            _tunnels.Prepare(below);
 
         _subsectors.PreparePoints(map.Value, grids!, cell, hiveHeld, !saved);
     }
@@ -449,11 +455,13 @@ public sealed partial class ST14SectorSystem : EntitySystem
         }
     }
 
-    private void PlaceQueens(HashSet<Entity<MapGridComponent>> grids)
+    /// <summary>
+    /// Queens on the queen places of the surface: on a map without caves, or with too few of them
+    /// </summary>
+    private void PlaceQueens(HashSet<Entity<MapGridComponent>> grids, int count)
     {
-        var settings = Settings;
         // the queen comes with the hive, a server without it leaves the places empty
-        if (settings.Queen is not { } queen || !_prototype.HasIndex<EntityPrototype>(queen))
+        if (count <= 0 || Settings.Queen is not { } queen || !_prototype.HasIndex<EntityPrototype>(queen))
             return;
 
         var slots = new List<EntityCoordinates>();
@@ -465,7 +473,7 @@ public sealed partial class ST14SectorSystem : EntitySystem
         }
 
         _random.Shuffle(slots);
-        foreach (var slot in slots.Take(settings.Queens))
+        foreach (var slot in slots.Take(count))
         {
             Spawn(queen, slot);
         }

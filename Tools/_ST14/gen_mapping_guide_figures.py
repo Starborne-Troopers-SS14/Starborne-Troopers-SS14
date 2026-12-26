@@ -6,6 +6,8 @@ Usage: py gen_mapping_guide_figures.py <repo root>
   the spawn points and the queen places, with the hexagon of the old 200 tile sectors drawn over it for scale
 - rock_wall_pieces.png: every piece of the rock wall (wall.rsi) with its entity id, sprites untouched
 - dunes_multitile.png: the big dunes floor and how it is cut into 4x4 tiles
+- cave_entrance.png: the arch of a cave in the place of two straight pieces of a rock face
+cave.png and tunnels.png are not drawn here: they are caves of the generator, as st14_sector_caves shows them.
 Writes into docs/st14-mapping-guide/. Size and hexagon follow ST14SectorGeometry: change SIZE here with it.
 """
 import math
@@ -196,9 +198,47 @@ def dunes_multitile():
     area.convert("RGB").save(OUT / "dunes_multitile.png", optimize=True)
 
 
+def cave_entrance():
+    face = Image.open(ROOT / "Resources/Textures/_ST14/Structures/Terrain/wall.rsi/face_front.png").convert("RGBA")
+    arch = Image.open(ROOT / "Resources/Textures/_ST14/Structures/Cave/entrance.rsi/entrance.png").convert("RGBA")
+    dunes = Image.open(ROOT / "Resources/Textures/_ST14/Tiles/Dunes/dunes.png").convert("RGBA")
+    tiles, height, under, scale = 12, 7, 2, 2
+    size = (tiles * 32, (height + under) * 32)
+
+    def stretch(pieces, at=None):
+        img = Image.new("RGBA", size)
+        for y in range(height + under):
+            for x in range(tiles):
+                piece = (y % 4) * 4 + x % 4
+                img.paste(dunes.crop((piece * 32, 0, piece * 32 + 32, 32)), (x * 32, y * 32))
+        for x in pieces:
+            # the frame of a piece begins a tile to the left of the tile it stands on
+            img.alpha_composite(face, ((x - 1) * 32, height * 32 - face.height))
+        if at is not None:
+            img.alpha_composite(arch, (at * 32, height * 32 - arch.height))
+        return img.resize((size[0] * scale, size[1] * scale), Image.NEAREST)
+
+    pad, gap, title = 24, 40, 52
+    w, h = size[0] * scale, size[1] * scale
+    img = Image.new("RGB", (2 * w + gap + 2 * pad, h + title + pad), (244, 234, 216))
+    d = ImageDraw.Draw(img)
+    pictures = [("Прямая стена: пять кусков ST14WallRockFaceFront", stretch((1, 3, 5, 7, 9)), (3, 5)),
+                ("Два куска убраны, на их место встал ST14CaveEntrance", stretch((1, 7, 9), 3), (3,))]
+    for i, (text, picture, stands) in enumerate(pictures):
+        x0, y0 = pad + i * (w + gap), title
+        img.paste(picture.convert("RGB"), (x0, y0))
+        d.text((x0 + w / 2, title / 2), text, fill=(34, 32, 28), font=font(24, True), anchor="mm")
+        for x in stands:
+            # the tile the entity stands on: the bottom left one
+            left, top = x0 + x * 32 * scale, y0 + (height - 1) * 32 * scale
+            d.rectangle([left, top, left + 32 * scale - 1, top + 32 * scale - 1], outline=(47, 107, 58), width=5)
+    img.save(OUT / "cave_entrance.png", optimize=True)
+
+
 if __name__ == "__main__":
     OUT.mkdir(parents=True, exist_ok=True)
     sector_template()
     rock_wall_pieces()
     dunes_multitile()
+    cave_entrance()
     print("written to", OUT)

@@ -1,0 +1,137 @@
+{
+  "version": 1,
+  "license": "All-Rights-Reserved",
+  "copyright": "(c) Starborne Troopers, Denlero. All rights reserved.",
+  "size": {
+    "x": 64,
+    "y": 160
+  },
+  "states": [
+    {
+      "name": "north_a"
+    },
+    {
+      "name": "north_b"
+    },
+    {
+      "name": "north_west"
+    },
+    {
+      "name": "north_east"
+    },
+    {
+      "name": "west"
+    },
+    {
+      "name": "east"
+    },
+    {
+      "name": "south3_a"
+    },
+    {
+      "name": "south3_b"
+    },
+    {
+      "name": "south3_c"
+    },
+    {
+      "name": "south3_d"
+    },
+    {
+      "name": "south3_e"
+    },
+    {
+      "name": "south3_f"
+    },
+    {
+      "name": "south3_big_a"
+    },
+    {
+      "name": "south3_big_b"
+    },
+    {
+      "name": "south3_big_c"
+    },
+    {
+      "name": "south_west3"
+    },
+    {
+      "name": "south_east3_a"
+    },
+    {
+      "name": "south_east3_b"
+    },
+    {
+      "name": "south4_a"
+    },
+    {
+      "name": "south4_b"
+    },
+    {
+      "name": "south4_c"
+    },
+    {
+      "name": "south4_d"
+    },
+    {
+      "name": "south4_e"
+    },
+    {
+      "name": "south4_f"
+    },
+    {
+      "name": "south4_big_a"
+    },
+    {
+      "name": "south4_big_b"
+    },
+    {
+      "name": "south4_big_c"
+    },
+    {
+      "name": "south_west4"
+    },
+    {
+      "name": "south_east4_a"
+    },
+    {
+      "name": "south_east4_b"
+    },
+    {
+      "name": "south_cut2_a"
+    },
+    {
+      "name": "south_cut2_b"
+    },
+    {
+      "name": "south_cut2_c"
+    },
+    {
+      "name": "south_west_cut2"
+    },
+    {
+      "name": "south_east_cut2_a"
+    },
+    {
+      "name": "south_east_cut2_b"
+    },
+    {
+      "name": "south_cut3_a"
+    },
+    {
+      "name": "south_cut3_b"
+    },
+    {
+      "name": "south_cut3_c"
+    },
+    {
+      "name": "south_west_cut3"
+    },
+    {
+      "name": "south_east_cut3_a"
+    },
+    {
+      "name": "south_east_cut3_b"
+    }
+  ]
+}

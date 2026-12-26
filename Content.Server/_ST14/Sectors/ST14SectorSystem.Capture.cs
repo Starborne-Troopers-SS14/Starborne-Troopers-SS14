@@ -1,4 +1,5 @@
 using System.Linq;
+using Content.Server._ST14.Caves;
 using Content.Shared._ST14.MainHub;
 using Content.Shared._ST14.Sectors;
 using Content.Shared.Humanoid;
@@ -136,7 +137,7 @@ public sealed partial class ST14SectorSystem
 
     /// <summary>
     /// Live fighters of each side in each loaded sector, on all its levels: troopers are people with a player behind
-    /// them, the hive is every live mob of the hive's faction, players or not
+    /// them, the hive is every live mob of the hive's faction, players or not, but for the workers in its tunnels
     /// </summary>
     private Dictionary<(int Cell, ST14GalaxyFaction Side), int> CountFighters()
     {
@@ -146,7 +147,7 @@ public sealed partial class ST14SectorSystem
         var mobs = EntityQueryEnumerator<MobStateComponent, TransformComponent>();
         while (mobs.MoveNext(out var uid, out _, out var xform))
         {
-            if (xform.MapUid is not { } map || _mobState.IsDead(uid))
+            if (xform.MapUid is not { } map || _mobState.IsDead(uid) || HasComp<ST14TunnelWorkerComponent>(uid))
                 continue;
 
             var cell = CellOf(map);

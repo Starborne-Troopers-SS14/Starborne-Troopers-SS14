@@ -1,0 +1,71 @@
+{
+  "version": 1,
+  "license": "All-Rights-Reserved",
+  "copyright": "(c) Starborne Troopers, Denlero. All rights reserved.",
+  "size": {
+    "x": 64,
+    "y": 80
+  },
+  "states": [
+    {
+      "name": "stalagmite_1"
+    },
+    {
+      "name": "stalagmite_2"
+    },
+    {
+      "name": "stalagmite_3"
+    },
+    {
+      "name": "stalagmite_4"
+    },
+    {
+      "name": "stalagmite_5"
+    },
+    {
+      "name": "stalagmite_6"
+    },
+    {
+      "name": "stalagmite_7"
+    },
+    {
+      "name": "stalagmite_8"
+    },
+    {
+      "name": "stalagmite_9"
+    },
+    {
+      "name": "stalagmite_10"
+    },
+    {
+      "name": "stalagmite_11"
+    },
+    {
+      "name": "stalagmite_12"
+    },
+    {
+      "name": "stalagmite_13"
+    },
+    {
+      "name": "stalagmite_14"
+    },
+    {
+      "name": "stalagmite_15"
+    },
+    {
+      "name": "stalagmite_16"
+    },
+    {
+      "name": "stalagmite_17"
+    },
+    {
+      "name": "stalagmite_18"
+    },
+    {
+      "name": "stalagmite_19"
+    },
+    {
+      "name": "stalagmite_20"
+    }
+  ]
+}
