@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using System.Linq;
 using System.Numerics;
 using Content.IntegrationTests.Fixtures;
@@ -6,12 +7,15 @@ using Content.Server._ST14.Sectors;
 using Content.Server._ST14.Sectors.Generator;
 using Content.Server.GameTicking;
 using Content.Shared._ST14.CCVar;
+using Content.Shared._ST14.Hellwalls;
 using Content.Shared._ST14.MainHub;
 using Content.Shared._ST14.Sandstorm;
 using Content.Shared._ST14.Sectors;
 using Content.Shared._ST14.Supporter;
 using Content.Shared.CCVar;
 using Content.Shared.Chasm;
+using Content.Shared.Damage;
+using Content.Shared.Damage.Systems;
 using Content.Shared.GameTicking;
 using Content.Shared.Maps;
 using Content.Shared.Parallax;
@@ -44,6 +48,7 @@ public sealed class ST14SectorTest : GameTest
 
     private static readonly EntProtoId Figurine = "ST14Figurine";
     private static readonly EntProtoId Bag = "ST14ClothingBackpack";
+    private static readonly EntProtoId[] Breakable = { "ST14HellWall", "ST14HellStairs", "ST14HellGate" };
 
     /// <summary>
     /// Every terrain of the galaxy map has ground for its sectors, the maps drawn for them exist, and the war has a next
@@ -233,6 +238,7 @@ public sealed class ST14SectorTest : GameTest
         var builtAt = ST14SectorGeometry.Center + new Vector2(0.5f, 0.5f);
         var standsAt = ST14SectorGeometry.Center + new Vector2(-9.5f, -4.5f);
         var bagAt = ST14SectorGeometry.Center + new Vector2(-6.5f, 3.5f);
+        var brokenAt = ST14SectorGeometry.Center + new Vector2(6.5f, 9.5f);
         await server.WaitAssertion(() =>
         {
             server.CfgMan.SetCVar(ST14CVars.SectorRounds, true);
@@ -262,6 +268,17 @@ public sealed class ST14SectorTest : GameTest
                     $"Level {entMan.GetComponent<MetaDataComponent>(level).EntityName} opens onto space instead of the sandstorm.");
             }
             entMan.SpawnEntity("WallSolid", new EntityCoordinates(grid, builtAt));
+
+            // the bugs have begun to break a wall, stairs and a gate of the engineers
+            var bug = entMan.SpawnEntity("ST14MobBugWarrior", new EntityCoordinates(grid, brokenAt + new Vector2(0, -8)));
+            for (var i = 0; i < Breakable.Length; i++)
+            {
+                var broken = entMan.SpawnEntity(Breakable[i], new EntityCoordinates(grid, brokenAt + new Vector2(i * 4, 0)));
+                var damage = new DamageSpecifier { DamageDict = { ["Slash"] = 100 + i } };
+                Assert.That(server.System<DamageableSystem>().TryChangeDamage(broken, damage, ignoreResistances: true, origin: bug), $"{Breakable[i]} took no damage.");
+            }
+
+            entMan.DeleteEntity(bug);
             var corpse = entMan.SpawnEntity("MobHuman", new EntityCoordinates(grid, builtAt + new Vector2(2, 0)));
             server.System<Content.Shared.Mobs.Systems.MobStateSystem>().ChangeMobState(corpse, Content.Shared.Mobs.MobState.Dead);
 
@@ -327,6 +344,25 @@ public sealed class ST14SectorTest : GameTest
             }
 
             Assert.That(wall, "The wall built last round did not come back.");
+
+            // what the bugs had begun to break is as broken as it was, and the gate and the stairs have all their pieces
+            var damaged = new Dictionary<string, float>();
+            var pieces = 0;
+            var breakable = entMan.AllEntityQueryEnumerator<ST14BreakableWallComponent, MetaDataComponent, TransformComponent>();
+            while (breakable.MoveNext(out var uid, out var broken, out var meta, out var xform))
+            {
+                if (xform.MapID != mapId)
+                    continue;
+
+                Assert.That(broken.Wear, Is.GreaterThan(0f), $"{meta.EntityPrototype?.ID} came back sound.");
+                if (broken.Whole == null)
+                    damaged.Add(meta.EntityPrototype!.ID, server.System<DamageableSystem>().GetTotalDamage(uid).Float());
+                else
+                    pieces++;
+            }
+
+            Assert.That(damaged, Is.EquivalentTo(Breakable.Select((id, i) => KeyValuePair.Create(id.Id, 100f + i))));
+            Assert.That(pieces, Is.EqualTo(3 + 2), "The steps of the stairs or the sides of the gate did not come back.");
 
             // the bag came back empty: the figurines belong to the round they were handed out in
             var bags = entMan.AllEntityQueryEnumerator<StorageComponent, MetaDataComponent, TransformComponent>();

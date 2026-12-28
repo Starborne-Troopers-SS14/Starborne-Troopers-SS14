@@ -1,0 +1,56 @@
+# What is left of a wall the bugs broke down (ST14BreakableWallSystem). Swept away like blood when a saved sector is loaded
+# for the next round (trashDecalTags in sectors.yml), so debris a mapper lays stays for the first round only
+
+- type: decal
+  id: ST14WallDebris1
+  tags: ["ST14WallDebris"]
+  spawnCategory: ST14DecalsRocks
+  defaultCleanable: true
+  sprite:
+    sprite: _ST14/Structures/Walls/wall_debris.rsi
+    state: debris1
+
+- type: decal
+  id: ST14WallDebris2
+  tags: ["ST14WallDebris"]
+  spawnCategory: ST14DecalsRocks
+  defaultCleanable: true
+  sprite:
+    sprite: _ST14/Structures/Walls/wall_debris.rsi
+    state: debris2
+
+- type: decal
+  id: ST14WallDebris3
+  tags: ["ST14WallDebris"]
+  spawnCategory: ST14DecalsRocks
+  defaultCleanable: true
+  sprite:
+    sprite: _ST14/Structures/Walls/wall_debris.rsi
+    state: debris3
+
+- type: decal
+  id: ST14WallDebris4
+  tags: ["ST14WallDebris"]
+  spawnCategory: ST14DecalsRocks
+  defaultCleanable: true
+  sprite:
+    sprite: _ST14/Structures/Walls/wall_debris.rsi
+    state: debris4
+
+- type: decal
+  id: ST14WallDebris5
+  tags: ["ST14WallDebris"]
+  spawnCategory: ST14DecalsRocks
+  defaultCleanable: true
+  sprite:
+    sprite: _ST14/Structures/Walls/wall_debris.rsi
+    state: debris5
+
+- type: decal
+  id: ST14WallDebris6
+  tags: ["ST14WallDebris"]
+  spawnCategory: ST14DecalsRocks
+  defaultCleanable: true
+  sprite:
+    sprite: _ST14/Structures/Walls/wall_debris.rsi
+    state: debris6

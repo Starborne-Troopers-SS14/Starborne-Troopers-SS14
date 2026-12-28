@@ -1,6 +1,8 @@
+using Content.Server._ST14.Hellwalls;
 using Content.Shared._ST14.Construction;
 using Content.Shared._ST14.Construction.Components;
 using Content.Shared._ST14.Construction.EntitySystems;
+using Content.Shared.Damage.Systems;
 using Content.Shared.FixedPoint;
 using Robust.Shared.Audio.Systems;
 using Robust.Shared.Containers;
@@ -12,6 +14,8 @@ public sealed partial class ST14MultitoolSystem : SharedST14MultitoolSystem
 {
     [Dependency] private SharedAudioSystem _audio = default!;
     [Dependency] private SharedContainerSystem _container = default!;
+    [Dependency] private DamageableSystem _damageable = default!;
+    [Dependency] private ST14BreakableWallSystem _breakable = default!;
 
     private static readonly EntProtoId BlueprintId = "ST14Blueprint";
 
@@ -160,6 +164,9 @@ public sealed partial class ST14MultitoolSystem : SharedST14MultitoolSystem
         built.Paid = blueprint.Comp.Paid;
         Dirty(structure, built);
 
+        if (blueprint.Comp.Damage is { } damage)
+            _damageable.SetDamage(structure, damage);
+
         _audio.PlayPvs(blueprint.Comp.CompleteSound, structure);
         DeleteBlueprint(blueprint);
     }
@@ -184,9 +191,13 @@ public sealed partial class ST14MultitoolSystem : SharedST14MultitoolSystem
 
         var xform = Transform(structure);
 
-        foreach (var container in _container.GetAllContainers(structure))
+        // walls and pylons hold nothing: asking them for their containers is an error
+        if (TryComp<ContainerManagerComponent>(structure, out var containers))
         {
-            _container.EmptyContainer(container, true, xform.Coordinates);
+            foreach (var container in _container.GetAllContainers(structure, containers))
+            {
+                _container.EmptyContainer(container, true, xform.Coordinates);
+            }
         }
 
         var uid = SpawnAttachedTo(BlueprintId, xform.Coordinates, rotation: xform.LocalRotation);
@@ -194,6 +205,7 @@ public sealed partial class ST14MultitoolSystem : SharedST14MultitoolSystem
         comp.Buildable = id;
         comp.Progress = 1f;
         comp.Paid = structure.Comp.Paid;
+        comp.Damage = _breakable.GetDamage(structure);
         comp.LastUpdate = Timing.CurTime;
         Dirty(uid, comp);
 

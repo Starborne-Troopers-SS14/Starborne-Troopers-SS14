@@ -1,12 +1,14 @@
 using Content.IntegrationTests.Fixtures;
 using Content.IntegrationTests.Fixtures.Attributes;
 using Content.IntegrationTests.Utility;
+using Content.Shared._ST14.Hellwalls;
 using Content.Shared._ST14.Medicine;
 using Content.Shared.Damage;
 using Content.Shared.Damage.Components;
 using Content.Shared.Damage.Prototypes;
 using Content.Shared.Damage.Systems;
 using Content.Shared.FixedPoint;
+using Robust.Shared.GameObjects;
 
 namespace Content.IntegrationTests.Tests.Damageable;
 
@@ -31,6 +33,7 @@ public sealed class DamageAllPrototypesTest : GameTest
     public async Task TestInjurableComponentOwnersCanTakeDamage()
     {
         await CreateTestMap();
+        var bug = await Spawn("ST14MobBugWarrior"); // ST14
 
         try
         {
@@ -48,6 +51,9 @@ public sealed class DamageAllPrototypesTest : GameTest
                     if (SEntMan.HasComponent<ST14WoundsComponent>(entity))
                         continue;
 
+                    // ST14: the walls of the engineers take damage from the hive alone
+                    EntityUid? origin = SEntMan.HasComponent<ST14BreakableWallComponent>(entity) ? bug : null;
+
                     var canBeDamaged = false;
 
                     foreach (var type in SProtoMan.EnumeratePrototypes<DamageTypePrototype>())
@@ -61,7 +67,7 @@ public sealed class DamageAllPrototypesTest : GameTest
                         {
                             var damage = new DamageSpecifier(type, FixedPoint2.Epsilon);
                             var previousDamage = _damageableSystem.GetTotalDamage(entity);
-                            _damageableSystem.ChangeDamage(entity, damage, ignoreResistances: true);
+                            _damageableSystem.ChangeDamage(entity, damage, ignoreResistances: true, origin: origin);
                             Assert.That(
                                 _damageableSystem.GetTotalDamage(entity),
                                 Is.EqualTo(FixedPoint2.Epsilon + previousDamage),

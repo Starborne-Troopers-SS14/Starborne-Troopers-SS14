@@ -1,0 +1,47 @@
+{
+  "version": 1,
+  "license": "All-Rights-Reserved",
+  "copyright": "(c) Starborne Troopers. All rights reserved.",
+  "size": {
+    "x": 32,
+    "y": 32
+  },
+  "states": [
+    {
+      "name": "chip1"
+    },
+    {
+      "name": "chip2"
+    },
+    {
+      "name": "chip3"
+    },
+    {
+      "name": "chip4"
+    },
+    {
+      "name": "chip5"
+    },
+    {
+      "name": "chip6"
+    },
+    {
+      "name": "debris1"
+    },
+    {
+      "name": "debris2"
+    },
+    {
+      "name": "debris3"
+    },
+    {
+      "name": "debris4"
+    },
+    {
+      "name": "debris5"
+    },
+    {
+      "name": "debris6"
+    }
+  ]
+}

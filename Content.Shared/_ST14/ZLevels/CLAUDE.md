@@ -62,7 +62,8 @@ Filled levels are tiles only plus an `ST14ZLayerEdge` rock on the inner ring of 
   High ground (stairs) is never reused (`CachedGroundDynamic`). Invalidation: tile changes on a z-map or on a
   grid standing on a z-map (bodies on that level and on the level above), high ground MapInit/anchor/move (that
   tile), high ground shutdown, z-map add/remove/state and network edits (`InvalidateGroundCache`), tile changes
-  on any other grid (epoch bump). Anything new that changes what is under a body must invalidate too.
+  on any other grid (epoch bump). Anything new that changes what is under a body must invalidate too, and wake the
+  body (`RefreshBody`): one that has stood still for two seconds is asleep and would hang in the air.
 - **Active bodies.** `_activeBodiesSet` is the truth, `_activeBodies` is the order and is compacted
   lazily once per step. `ActiveBodies` exposes the set.
 - **Dirtying.** Velocity/LocalPosition changed during substeps are dirtied once per `Update`

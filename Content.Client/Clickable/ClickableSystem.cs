@@ -29,10 +29,11 @@ public sealed partial class ClickableSystem : EntitySystem
     /// <param name="drawDepth">
     /// The draw depth for the sprite that captured the click.
     /// </param>
+    /// <param name="needsClickable">ST14: false to ask about the picture of an entity that nobody can click</param>
     /// <returns>True if the click worked, false otherwise.</returns>
-    public bool CheckClick(Entity<ClickableComponent?, SpriteComponent, TransformComponent?, FadingSpriteComponent?> entity, Vector2 worldPos, IEye eye, bool excludeFaded, out int drawDepth, out uint renderOrder, out float bottom)
+    public bool CheckClick(Entity<ClickableComponent?, SpriteComponent, TransformComponent?, FadingSpriteComponent?> entity, Vector2 worldPos, IEye eye, bool excludeFaded, out int drawDepth, out uint renderOrder, out float bottom, bool needsClickable = true)
     {
-        if (!_clickableQuery.Resolve(entity.Owner, ref entity.Comp1, false))
+        if (!_clickableQuery.Resolve(entity.Owner, ref entity.Comp1, false) && needsClickable) // ST14
         {
             drawDepth = default;
             renderOrder = default;
@@ -85,7 +86,7 @@ public sealed partial class ClickableSystem : EntitySystem
         var localPos = Vector2.Transform(Vector2.Transform(worldPos, entityXform), invSpriteMatrix);
 
         // Check explicitly defined click-able bounds
-        if (CheckDirBound((entity.Owner, entity.Comp1, entity.Comp2), relativeRotation, localPos))
+        if (entity.Comp1 != null && CheckDirBound((entity.Owner, entity.Comp1, entity.Comp2), relativeRotation, localPos)) // ST14: may be null
             return true;
 
         // Next check each individual sprite layer using automatically computed click maps.

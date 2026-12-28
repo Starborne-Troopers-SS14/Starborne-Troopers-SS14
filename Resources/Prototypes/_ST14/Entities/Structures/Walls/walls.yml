@@ -1,4 +1,7 @@
+# how much they take from the bugs is in walls_durability.yml
+
 - type: entity
+  parent: ST14HellStrengthWall
   id: ST14HellWall
   categories: [ ST14All, ST14Structures ]
   name: wall
@@ -64,6 +67,7 @@
     offset: 0.01
 
 - type: entity
+  parent: ST14HellStrengthPiece
   id: ST14HellStairsStep
   name: stairs
   categories: [ HideSpawnMenu ]
@@ -71,6 +75,16 @@
   components:
   - type: Transform
     anchored: true
+  # stops nobody: only for the claws of the bugs to be measured to the edge of the step, as to a wall, not to its middle
+  - type: Physics
+    bodyType: Static
+  - type: Fixtures
+    fixtures:
+      fix1:
+        shape:
+          !type:PhysShapeAabb
+          bounds: "-0.5,-0.5,0.5,0.5"
+        hard: false
   - type: ST14ZLevelHighGround
     stick: true
   - type: ST14RailingSpawner
@@ -85,6 +99,8 @@
     state: flight
     drawdepth: Mobs
     noRot: true
+  - type: ST14BreakableWall
+    cracks: Flight
   - type: ST14DepthSort
     offset: -0.5
     extents:
@@ -112,6 +128,7 @@
   - type: ST14Railing
 
 - type: entity
+  parent: ST14HellStrengthGate
   id: ST14HellGate
   categories: [ ST14All, ST14Structures ]
   name: gate
@@ -148,7 +165,7 @@
         layer:
         - WallLayer
         density: 1000
-  - type: Door
+  - type: Door # it does not open to the bugs, see ST14HellGateOpeningSystem
     checkFixtureCollision: true
     openDrawDepth: Mobs
     closedDrawDepth: Mobs
@@ -167,6 +184,7 @@
     offset: -0.5
 
 - type: entity
+  parent: ST14HellStrengthPiece
   id: ST14HellGatePartNear
   name: gate
   categories: [ HideSpawnMenu ]

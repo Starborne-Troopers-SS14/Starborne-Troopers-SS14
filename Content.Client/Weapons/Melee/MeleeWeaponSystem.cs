@@ -1,4 +1,5 @@
 using System.Linq;
+using Content.Client._ST14.Hellwalls; // ST14
 using Content.Client.Gameplay;
 using Content.Shared.CCVar;
 using Content.Shared.Effects;
@@ -31,6 +32,7 @@ public sealed partial class MeleeWeaponSystem : SharedMeleeWeaponSystem
     [Dependency] private MapSystem _map = default!;
     [Dependency] private SpriteSystem _sprite = default!;
     [Dependency] private IConfigurationManager _cfg = default!;
+    [Dependency] private ST14WallStrikeSystem _wallStrikes = default!; // ST14
 
     private const string MeleeLungeKey = "melee-lunge";
 
@@ -190,6 +192,14 @@ public sealed partial class MeleeWeaponSystem : SharedMeleeWeaponSystem
         // Server will validate it with InRangeUnobstructed.
         var entities = GetNetEntitySet(ArcRayCast(userPos, direction.ToWorldAngle(), component.Angle, component.Range, userXform.MapID, user));
         entities = entities.Take(Math.Min(MaxTargets, entities.Count)).ToHashSet();
+
+        // ST14: a bug hits the wall it points at even if the line to the cursor does not go through its foot
+        if (entities.Count == 0 && GetStruckWall(user, targetMap, component) is { } wall)
+        {
+            entities.Add(GetNetEntity(wall));
+            coordinates = Transform(wall).Coordinates;
+        }
+
         RaisePredictiveEvent(new HeavyAttackEvent(GetNetEntity(meleeUid), entities, GetNetCoordinates(coordinates)));
     }
 
@@ -203,8 +213,23 @@ public sealed partial class MeleeWeaponSystem : SharedMeleeWeaponSystem
         RaisePredictiveEvent(new DisarmAttackEvent(GetNetEntity(target), GetNetCoordinates(coordinates)));
     }
 
+    // ST14-start
+    private EntityUid? GetStruckWall(EntityUid attacker, MapCoordinates mousePos, MeleeWeaponComponent weapon)
+    {
+        var clicked = _stateManager.CurrentState is GameplayStateBase screen ? screen.GetClickedEntity(mousePos) : null;
+        return _wallStrikes.GetTarget(attacker, mousePos, clicked, weapon.Range);
+    }
+    // ST14-end
+
     private void ClientLightAttack(EntityUid attacker, MapCoordinates mousePos, EntityCoordinates coordinates, EntityUid weaponUid, MeleeWeaponComponent meleeComponent)
     {
+        // ST14: most of the picture of a wall is out of reach of the claws at its foot, the blow counts all the same
+        if (GetStruckWall(attacker, mousePos, meleeComponent) is { } wall)
+        {
+            RaisePredictiveEvent(new LightAttackEvent(GetNetEntity(wall), GetNetEntity(weaponUid), GetNetCoordinates(Transform(wall).Coordinates)));
+            return;
+        }
+
         var attackerPos = TransformSystem.GetMapCoordinates(attacker);
 
         if (mousePos.MapId != attackerPos.MapId || (attackerPos.Position - mousePos.Position).Length() > meleeComponent.Range)

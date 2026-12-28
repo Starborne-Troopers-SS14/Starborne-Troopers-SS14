@@ -1,5 +1,6 @@
 using System.Diagnostics.CodeAnalysis;
 using System.Linq;
+using Content.Shared._ST14.Hellwalls; // ST14
 using Content.Shared.ActionBlocker;
 using Content.Shared.Administration.Logs;
 using Content.Shared.CCVar;
@@ -81,6 +82,7 @@ namespace Content.Shared.Interaction
         [Dependency] private EntityQuery<InteractionRelayComponent> _relayQuery = default!;
         [Dependency] private EntityQuery<CombatModeComponent> _combatQuery = default!;
         [Dependency] private EntityQuery<WallMountComponent> _wallMountQuery = default!;
+        [Dependency] private EntityQuery<ST14BreakableWallComponent> _breakableWallQuery = default!; // ST14
         [Dependency] private EntityQuery<UseDelayComponent> _delayQuery = default!;
         [Dependency] private EntityQuery<ActivatableUIComponent> _uiQuery = default!;
 
@@ -790,8 +792,14 @@ namespace Content.Shared.Interaction
                 var xfA = new Transform(worldPosA, worldRotA);
                 var xfB = new Transform(targetPos.Position, targetRot);
 
+                // ST14: the levels of a sector lie over one another in the same coordinates, or a bug on a wall would
+                // "overlap" with what is under it and reach it
+                if (origin.Comp.MapID != targetPos.MapId)
+                {
+                    inRange = false;
+                }
                 // Different map or the likes.
-                if (!_broadphase.TryGetNearest(
+                else if (!_broadphase.TryGetNearest(
                         origin,
                         other,
                         out _,
@@ -917,6 +925,15 @@ namespace Content.Shared.Interaction
             }
 
             Ignored combinedPredicate = e => e == target || (predicate?.Invoke(e) ?? false) || ignored.Contains(e);
+
+            // ST14-start: a gate is several things side by side, its pieces do not keep one another out of reach
+            if (_breakableWallQuery.TryComp(target, out var wall))
+            {
+                var whole = wall.Whole ?? target;
+                return e => combinedPredicate(e) || _breakableWallQuery.TryComp(e, out var piece) && (piece.Whole ?? e) == whole;
+            }
+            // ST14-end
+
             return combinedPredicate;
         }
 

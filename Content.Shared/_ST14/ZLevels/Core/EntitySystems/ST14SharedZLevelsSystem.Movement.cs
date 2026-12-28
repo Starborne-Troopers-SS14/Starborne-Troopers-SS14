@@ -164,7 +164,9 @@ public abstract partial class ST14SharedZLevelsSystem
     /// ST14: stairs and other high ground were placed, removed, anchored or turned. Bodies standing on that
     /// tile (and above it, over an opening) may have cached a flat floor there, so recompute them.
     /// </summary>
-    private void InvalidateGroundAt(EntityUid source)
+    /// <param name="wake">Whoever has stood there for a while is asleep: they wake, or they would hang in the air where
+    /// the wall under them was</param>
+    private void InvalidateGroundAt(EntityUid source, bool wake = true)
     {
         if (!_transformQuery.TryComp(source, out var xform) || xform.MapUid is not { } mapUid)
             return;
@@ -180,11 +182,25 @@ public abstract partial class ST14SharedZLevelsSystem
 
         foreach (var body in bodies)
         {
-            if (body.Owner != source && !TerminatingOrDeleted(body))
-                RequestCacheMovement(body);
+            if (body.Owner == source || TerminatingOrDeleted(body))
+                continue;
+
+            RequestCacheMovement(body);
+            if (wake)
+                RefreshBody(body);
         }
 
         bodies.Clear();
+    }
+
+    /// <summary>
+    /// ST14: whether there is no ground for the body on its own level: it falls to the one below. Worked out anew, the
+    /// cached ground may be of a moment ago
+    /// </summary>
+    [PublicAPI]
+    public bool StandsOverNothing(Entity<ST14ZPhysicsComponent> body)
+    {
+        return ComputeGroundHeightInternal((body.Owner, body.Comp), out _, out _) < 0f;
     }
 
     /// <summary>
@@ -269,7 +285,8 @@ public abstract partial class ST14SharedZLevelsSystem
     [SubscribeLocalEvent]
     private void OnHighGroundAnchor(Entity<ST14ZLevelHighGroundComponent> ent, ref AnchorStateChangedEvent args)
     {
-        InvalidateGroundAt(ent);
+        // a wall that only went out of the sight of this client still stands
+        InvalidateGroundAt(ent, wake: !args.Detaching || TerminatingOrDeleted(ent));
     }
 
     [SubscribeLocalEvent]
