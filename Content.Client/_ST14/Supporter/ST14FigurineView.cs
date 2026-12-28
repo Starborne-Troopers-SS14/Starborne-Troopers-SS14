@@ -1,4 +1,5 @@
 using System.Numerics;
+using Content.Client._ST14.MainHub.Support;
 using Content.Shared._ST14.Supporter;
 using Robust.Client.Graphics;
 using Robust.Client.ResourceManagement;
@@ -25,20 +26,27 @@ public sealed class ST14FigurineView : Control
     /// </summary>
     private static readonly UIBox2 Shadow = new(18, 45, 45, 50);
 
+    /// <summary>
+    /// The head and shoulders
+    /// </summary>
+    private static readonly UIBox2 Portrait = new(21, 14, 42, 35);
+
     private static readonly Color Lamp = Color.FromHex("#F7D68C");
 
+    private readonly IResourceCache _cache;
     private readonly IEntityManager _entMan;
     private readonly ShaderInstance _shader;
-    private readonly Texture _glow;
+    private readonly ShaderInstance _glow;
 
     private ST14FigurinePicture? _wanted;
     private ST14FigurinePicture? _shown;
 
     public ST14FigurineView(IResourceCache cache, IEntityManager entMan, IPrototypeManager protoMan)
     {
+        _cache = cache;
         _entMan = entMan;
         _shader = protoMan.Index(ST14FigurineSystem.PictureShader).Instance();
-        _glow = cache.GetResource<TextureResource>("/Textures/_ST14/Interface/Lobby/soft_glow.png").Texture;
+        _glow = ST14SupportArt.Glow(protoMan);
         RectClipContent = true;
     }
 
@@ -69,14 +77,29 @@ public sealed class ST14FigurineView : Control
 
         // the light of the lamp around the figurine
         var light = new Vector2(MathF.Min(size.X, size.Y) / 2);
-        handle.DrawTextureRect(_glow, new UIBox2(size / 2 - light, size / 2 + light), Lamp.WithAlpha(0.16f));
+        handle.DrawGlow(_glow, new UIBox2(size / 2 - light, size / 2 + light), Lamp.WithAlpha(0.15f));
 
         if (_shown?.Texture is not { } picture)
             return;
 
-        handle.DrawTextureRect(_glow, Place(Shadow), Color.Black.WithAlpha(0.6f));
+        handle.DrawShadow(_cache, Place(Shadow), 0.6f);
         handle.UseShader(_shader);
         handle.DrawTextureRect(picture, Place(UIBox2.FromDimensions(Vector2.Zero, ST14FigurineSystem.PictureSize)));
+        handle.UseShader(null);
+    }
+
+    /// <summary>
+    /// The head and shoulders in the middle of a box in pixels, nothing until the picture is there
+    /// </summary>
+    public static void DrawPortrait(DrawingHandleScreen handle, ShaderInstance shader, ST14FigurinePicture? picture, UIBox2 room)
+    {
+        if (picture?.Texture is not { } texture)
+            return;
+
+        var zoom = MathF.Max(1f, MathF.Floor(MathF.Min(room.Width / Portrait.Width, room.Height / Portrait.Height)));
+        var corner = (room.Center - Portrait.Size * zoom / 2).Rounded();
+        handle.UseShader(shader);
+        handle.DrawTextureRectRegion(texture, UIBox2.FromDimensions(corner, Portrait.Size * zoom), Portrait);
         handle.UseShader(null);
     }
 }

@@ -1,0 +1,13 @@
+// The soft lights of the support menu, see ST14SupportArt.DrawGlow: a round one, or one that fades out to the right.
+// The light is added to what is there and its colour gets darker towards the edge. Were it the opacity that fades, it would
+// go down in 255 steps, and in a menu this dark every one of them shows as a ring
+
+blend_mode add;
+
+uniform bool side;
+
+void fragment() {
+    highp vec2 off = (UV - vec2(0.5)) * 2.0;
+    highp float fall = side ? 1.0 - UV.x : max(1.0 - dot(off, off), 0.0);
+    COLOR = vec4(vec3(fall * fall * fall), 1.0);
+}

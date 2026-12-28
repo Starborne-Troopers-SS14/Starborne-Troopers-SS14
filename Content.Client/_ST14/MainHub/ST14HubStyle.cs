@@ -18,6 +18,13 @@ public enum ST14HubFont : byte
     Bold,
     Slogan,
     Black,
+
+    // Exo 2 alone, for running text: Latin words look like the rest of the line
+    Text,
+    TextMedium,
+    TextSemiBold,
+    TextBold,
+    TextBlack,
 }
 
 /// <summary>
@@ -49,6 +56,11 @@ public static class ST14HubStyle
         [ST14HubFont.Bold] = new[] { "/Fonts/_ST14/Orbitron/Orbitron-Bold.ttf", "/Fonts/_ST14/Exo2/Exo2-Bold.ttf", "/Fonts/NotoSansDisplay/NotoSansDisplay-Bold.ttf" },
         [ST14HubFont.Slogan] = new[] { "/Fonts/_ST14/Exo2/Exo2-BlackItalic.ttf", "/Fonts/NotoSansDisplay/NotoSansDisplay-BoldItalic.ttf" },
         [ST14HubFont.Black] = new[] { "/Fonts/_ST14/Orbitron/Orbitron-Black.ttf", "/Fonts/_ST14/Exo2/Exo2-Black.ttf", "/Fonts/NotoSansDisplay/NotoSansDisplay-Bold.ttf" },
+        [ST14HubFont.Text] = new[] { "/Fonts/_ST14/Exo2/Exo2-Regular.ttf", "/Fonts/NotoSansDisplay/NotoSansDisplay-Regular.ttf" },
+        [ST14HubFont.TextMedium] = new[] { "/Fonts/_ST14/Exo2/Exo2-Medium.ttf", "/Fonts/NotoSansDisplay/NotoSansDisplay-Regular.ttf" },
+        [ST14HubFont.TextSemiBold] = new[] { "/Fonts/_ST14/Exo2/Exo2-SemiBold.ttf", "/Fonts/NotoSansDisplay/NotoSansDisplay-Bold.ttf" },
+        [ST14HubFont.TextBold] = new[] { "/Fonts/_ST14/Exo2/Exo2-Bold.ttf", "/Fonts/NotoSansDisplay/NotoSansDisplay-Bold.ttf" },
+        [ST14HubFont.TextBlack] = new[] { "/Fonts/_ST14/Exo2/Exo2-Black.ttf", "/Fonts/NotoSansDisplay/NotoSansDisplay-Bold.ttf" },
     };
 
     // Keyed by the resource cache too: integration tests run several clients in one process at the same time,

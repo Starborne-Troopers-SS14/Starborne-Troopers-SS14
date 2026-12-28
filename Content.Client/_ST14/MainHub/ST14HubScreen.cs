@@ -7,6 +7,7 @@ using Content.Client.Lobby;
 using Content.Client.Lobby.UI;
 using Content.Client.UserInterface.Systems.EscapeMenu;
 using Content.Client._ST14.MainHub.Galaxy;
+using Content.Client._ST14.MainHub.Support;
 using Content.Shared._ST14.MainHub;
 using Content.Shared.CCVar;
 using Robust.Client;

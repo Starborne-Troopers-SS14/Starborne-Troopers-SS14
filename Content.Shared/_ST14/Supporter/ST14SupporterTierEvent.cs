@@ -22,6 +22,11 @@ public sealed class ST14PerkChoicesEvent(string oocColor, string ghostColor, str
     public const int MaxNickname = 24;
 
     /// <summary>
+    /// No markup, no line breaks and none of the quotes that go around the nickname
+    /// </summary>
+    public const string NotInNickname = "[]«»\"\n\r";
+
+    /// <summary>
     /// The figurine shows the character the player has selected, not a fixed one
     /// </summary>
     public const int SelectedCharacter = -1;

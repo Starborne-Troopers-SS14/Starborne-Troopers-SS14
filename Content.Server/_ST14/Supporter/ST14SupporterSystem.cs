@@ -96,9 +96,11 @@ public sealed partial class ST14SupporterSystem : EntitySystem
         if (_protoMan.TryIndex<EntityPrototype>(ev.Weapon, out var weapon) && weapon.Components.ContainsKey("Gun"))
             choices = choices with { Weapon = weapon.ID };
 
+        var before = _choices.GetValueOrDefault(args.SenderSession.UserId);
         _choices[args.SenderSession.UserId] = choices;
 
-        if (choices.Weapon != null && choices.Nickname != null)
+        // the client sends all of its choices with every change of one
+        if (choices.Weapon != null && choices.Nickname != null && (choices.Weapon != before?.Weapon || choices.Nickname != before.Nickname))
         {
             _adminLog.Add(LogType.Action, LogImpact.Low,
                 $"{args.SenderSession.Name} picked the supporter nickname \"{choices.Nickname}\" for {choices.Weapon}");
@@ -113,11 +115,11 @@ public sealed partial class ST14SupporterSystem : EntitySystem
     }
 
     /// <summary>
-    /// No markup, no line breaks, at most 24 characters
+    /// Without the signs that have no place in it, at most <see cref="ST14PerkChoicesEvent.MaxNickname"/> characters
     /// </summary>
     private static string? CleanNickname(string text)
     {
-        var clean = new string(text.Where(c => c is not ('[' or ']' or '\n' or '\r' or '«' or '»' or '"')).ToArray()).Trim();
+        var clean = new string(text.Where(c => !ST14PerkChoicesEvent.NotInNickname.Contains(c)).ToArray()).Trim();
         if (clean.Length > ST14PerkChoicesEvent.MaxNickname)
             clean = clean[..ST14PerkChoicesEvent.MaxNickname].Trim();
 
