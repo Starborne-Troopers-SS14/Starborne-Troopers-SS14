@@ -2,7 +2,9 @@ using System.Linq;
 using System.Numerics;
 using Content.Client.Decals;
 using Content.IntegrationTests.Tests.Interaction;
+using Content.Server._ST14.Medicine;
 using Content.Shared._ST14.Blood;
+using Content.Shared._ST14.Medicine;
 using Content.Shared.Body.Systems;
 using Content.Shared.Damage;
 using Content.Shared.Damage.Prototypes;
@@ -11,7 +13,8 @@ using Content.Shared.Decals;
 using Content.Shared.FixedPoint;
 using Content.Shared.Fluids.Components;
 using Content.Shared.Mobs;
-using Content.Shared.Mobs.Systems;
+using Content.Shared.Mobs.Components;
+using Robust.Shared.GameObjects;
 using Robust.Shared.Prototypes;
 
 namespace Content.IntegrationTests.Tests._ST14;
@@ -20,6 +23,7 @@ namespace Content.IntegrationTests.Tests._ST14;
 public sealed class ST14BloodDecalsTest : InteractionTest
 {
     private static readonly ProtoId<DamageTypePrototype> SlashDamageType = "Slash";
+    private static readonly ProtoId<DamageTypePrototype> BluntDamageType = "Blunt";
 
     /// <summary>
     /// A cut human splatters and drips blood as decals and never spills a puddle
@@ -57,14 +61,19 @@ public sealed class ST14BloodDecalsTest : InteractionTest
         await SpawnTarget("MobHuman");
         var human = STarget!.Value;
         var comp = SEntMan.GetComponent<ST14BloodDecalsComponent>(human);
+        var wounds = SEntMan.GetComponent<ST14WoundsComponent>(human);
 
-        var mobState = SEntMan.System<MobStateSystem>();
-        await Server.WaitPost(() => mobState.ChangeMobState(human, MobState.Critical));
-        await RunTicks(1);
+        // Down by trauma, as in the game. A healthy body that is only told to be critical is put back on its feet by the
+        // medicine at the next hit and starts its pools over, and with no air here the low pressure hits it every second
+        await SetTrauma(human, wounds.CritTrauma + 10);
         Assert.That(CountDecals(comp.PoolTag), Is.EqualTo(comp.CriticalPools));
 
-        await Server.WaitPost(() => mobState.ChangeMobState(human, MobState.Dead));
+        var scratch = new DamageSpecifier(Server.ProtoMan.Index(BluntDamageType), FixedPoint2.New(1));
+        await Server.WaitPost(() => SEntMan.System<DamageableSystem>().TryChangeDamage(human, scratch, ignoreResistances: true));
         await RunTicks(1);
+        Assert.That(SEntMan.GetComponent<MobStateComponent>(human).CurrentState, Is.EqualTo(MobState.Critical), "A scratch put the body back on its feet.");
+
+        await SetTrauma(human, wounds.DeadTrauma + 10);
         Assert.That(CountDecals(comp.PoolTag), Is.EqualTo(comp.DeathPools), "The pools of the critical condition were not counted.");
 
         await Server.WaitPost(() => SEntMan.System<BloodstreamSystem>().TryBleedOut(human, 200));
@@ -115,6 +124,12 @@ public sealed class ST14BloodDecalsTest : InteractionTest
                 await SetTile(Plating, SEntMan.GetNetCoordinates(MapData.GridCoords.Offset(new Vector2(x + 0.5f, y + 0.5f))), MapData.Grid);
             }
         }
+    }
+
+    private async Task SetTrauma(EntityUid uid, float amount)
+    {
+        await Server.WaitPost(() => SEntMan.System<ST14WoundSystem>().SetTrauma(uid, ST14BodyZone.Torso, amount));
+        await RunTicks(1);
     }
 
     private int CountDecals(string tag)
