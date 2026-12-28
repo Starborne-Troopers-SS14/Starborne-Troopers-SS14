@@ -1,4 +1,3 @@
-using Content.Client._ST14.MainHub;
 using Content.Shared._ST14.CCVar;
 using Content.Shared._ST14.Supporter;
 using Robust.Shared.Configuration;
@@ -6,12 +5,19 @@ using Robust.Shared.Configuration;
 namespace Content.Client._ST14.Supporter;
 
 /// <summary>
-/// Passes the supporter tier sent by the server to <see cref="ST14SupporterStatus"/> and sends back the perk choices
-/// saved in the client cvars. The server sends the tier on every connect, so the choices always reach it
+/// Knows the supporter tier of the local player, which the server sends, and sends back the perk choices saved in the
+/// client cvars. The server sends the tier on every connect, so the choices always reach it
 /// </summary>
 public sealed partial class ST14SupporterClientSystem : EntitySystem
 {
     [Dependency] private IConfigurationManager _cfg = default!;
+
+    /// <summary>
+    /// 0 is none and 1 to 4 are the Boosty sponsorships
+    /// </summary>
+    public int Tier { get; private set; }
+
+    public event Action? TierChanged;
 
     public override void Initialize()
     {
@@ -21,7 +27,8 @@ public sealed partial class ST14SupporterClientSystem : EntitySystem
 
     private void OnTier(ST14SupporterTierEvent ev)
     {
-        ST14SupporterStatus.Set(ev.Tier);
+        Tier = Math.Clamp(ev.Tier, 0, ST14SupporterTierEvent.MaxTier);
+        TierChanged?.Invoke();
         SendChoices();
     }
 
@@ -34,6 +41,7 @@ public sealed partial class ST14SupporterClientSystem : EntitySystem
             _cfg.GetCVar(ST14CVars.PerkOocColor),
             _cfg.GetCVar(ST14CVars.PerkGhostColor),
             _cfg.GetCVar(ST14CVars.PerkWeapon),
-            _cfg.GetCVar(ST14CVars.PerkNickname)));
+            _cfg.GetCVar(ST14CVars.PerkNickname),
+            _cfg.GetCVar(ST14CVars.PerkFigurine)));
     }
 }

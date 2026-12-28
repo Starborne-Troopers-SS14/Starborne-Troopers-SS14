@@ -370,15 +370,14 @@
       breathePeriod: 16
       phase: 0.4
 
-# Support screen: the fleet in orbit. A cold blue nebula over the stars, the line of a planet along the bottom, a
-# cruiser high on the right and a pair of dropships on the left, the Mobile Infantry emblem dim behind the cards.
-# Everything big stays at the edges and dark so the cards read; only slow drift and breathing.
+# Support screen: a dim sky with slowly drifting stars, nothing in it draws the eye off the cards. The lights over it are
+# drawn by the screen itself.
 - type: st14HubScene
   id: ST14SupportBackground
   layers:
   - id: space
     texture: /Textures/_ST14/Interface/Lobby/Backgrounds/space.png
-    color: "#B8C4D8FF"
+    color: "#5C6478FF"
     anchorMin: 0, 0
     anchorMax: 1, 1
     position: 0, 0
@@ -386,6 +385,7 @@
     pivot: 0.5, 0.5
   - id: stars
     texture: /Textures/_ST14/Interface/Lobby/Backgrounds/stars.png
+    color: "#FFFFFF90"
     anchorMin: 0.5, 0.5
     anchorMax: 0.5, 0.5
     position: 0, 0
@@ -394,62 +394,3 @@
     drift:
       offset: -10, 3
       offsetPeriod: 100
-  - id: nebula
-    texture: /Textures/_ST14/Interface/Lobby/Backgrounds/nebula.png
-    color: "#7FA6D850"
-    anchorMin: 0.5, 0.5
-    anchorMax: 0.5, 0.5
-    position: 0, -250
-    size: 2600, 642
-    pivot: 0.5, 0.5
-    drift:
-      breathe: 0.015
-      breathePeriod: 30
-      offset: -24, 0
-      offsetPeriod: 75
-  - id: atmosphere
-    texture: /Textures/_ST14/Interface/Lobby/Backgrounds/atmosphere.png
-    color: "#8CB0E0B0"
-    anchorMin: 0.5, 1
-    anchorMax: 0.5, 1
-    position: 0, 120
-    size: 2560, 713
-    pivot: 0.5, 0.5
-    drift:
-      breathe: 0.008
-      breathePeriod: 40
-  - id: cruiser
-    texture: /Textures/_ST14/Interface/Lobby/Backgrounds/cruiser.png
-    color: "#6E7890D0"
-    anchorMin: 1, 0
-    anchorMax: 1, 0
-    position: -330, 250
-    size: 980, 475
-    pivot: 0.5, 0.5
-    drift:
-      offset: -30, 6
-      offsetPeriod: 120
-      phase: 0.3
-  - id: dropships
-    texture: /Textures/_ST14/Interface/Lobby/Backgrounds/dropships.png
-    color: "#808AA0C0"
-    anchorMin: 0, 0
-    anchorMax: 0, 0
-    position: 260, 330
-    size: 330, 191
-    pivot: 0.5, 0.5
-    drift:
-      offset: 40, -8
-      offsetPeriod: 50
-      phase: 0.6
-  - id: emblem
-    texture: /Textures/_ST14/Interface/Lobby/Backgrounds/mi_logo.png
-    color: "#C8D4E81A"
-    anchorMin: 0.5, 0.5
-    anchorMax: 0.5, 0.5
-    position: 0, 40
-    size: 1700, 325
-    pivot: 0.5, 0.5
-    drift:
-      breathe: 0.012
-      breathePeriod: 24

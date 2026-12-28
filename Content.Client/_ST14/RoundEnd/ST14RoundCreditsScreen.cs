@@ -1,6 +1,7 @@
 using System.Linq;
 using System.Numerics;
 using Content.Client._ST14.MainHub;
+using Content.Client._ST14.MainHub.Support;
 using Content.Shared.GameTicking;
 using Robust.Client.Graphics;
 using Robust.Client.ResourceManagement;
@@ -91,7 +92,7 @@ public sealed class ST14RoundCreditsScreen : PanelContainer
 
         if (supporters.Count > 0)
         {
-            Add(Heading(cache, Loc.GetString("st14-credits-supporters"), ST14SupporterStatus.TierColors[4]), 60);
+            Add(Heading(cache, Loc.GetString("st14-credits-supporters"), ST14SupporterTiers.Colors[4]), 60);
             foreach (var player in supporters)
             {
                 Add(Line(cache, player), 4);
@@ -134,7 +135,7 @@ public sealed class ST14RoundCreditsScreen : PanelContainer
         var tier = Math.Clamp(player.ST14SupporterTier, 0, 4);
         var size = TierSizes[tier];
         var supporter = tier > 0;
-        var color = supporter ? ST14SupporterStatus.TierColors[tier] : Color.FromHex("#D8D8D8");
+        var color = supporter ? ST14SupporterTiers.Colors[tier] : Color.FromHex("#D8D8D8");
         var dim = supporter ? color.WithAlpha(0.75f) : Color.FromHex("#8E8E8E");
 
         var row = new BoxContainer
@@ -146,7 +147,16 @@ public sealed class ST14RoundCreditsScreen : PanelContainer
         if (supporter)
         {
             // the rank of the subscription in front, the glow is a wide outline of the tier colour
-            row.AddChild(ST14HubStyle.Label(cache, $"★ {ST14SupporterStatus.Numerals[tier]}", ST14HubFont.Bold, size, color, true));
+            // no font of the menus has a star, it is a picture
+            row.AddChild(new TextureRect
+            {
+                Texture = ST14SupportArt.Icon(cache, "mention", size),
+                Stretch = TextureRect.StretchMode.KeepAspectCentered,
+                SetSize = new Vector2(size * 1.2f),
+                ModulateSelfOverride = color,
+                VerticalAlignment = VAlignment.Center,
+            });
+            row.AddChild(ST14HubStyle.Label(cache, ST14SupporterTiers.Numerals[tier], ST14HubFont.Bold, size, color, true));
         }
 
         row.AddChild(ST14HubStyle.Label(cache, RoleName(player.Role), ST14HubFont.Regular, size, dim));

@@ -1,0 +1,22 @@
+{
+  "version": 1,
+  "license": "All-Rights-Reserved",
+  "copyright": "(c) Starborne Troopers. All rights reserved.",
+  "size": {
+    "x": 64,
+    "y": 64
+  },
+  "load": {
+    "srgb": false
+  },
+  "states": [
+    {
+      "name": "inhand-left",
+      "directions": 4
+    },
+    {
+      "name": "inhand-right",
+      "directions": 4
+    }
+  ]
+}

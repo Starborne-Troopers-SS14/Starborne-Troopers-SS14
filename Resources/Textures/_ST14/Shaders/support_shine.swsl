@@ -1,0 +1,11 @@
+// A band of light that runs over the metal of an emblem now and then, see ST14Emblem
+
+// where its middle is: 0 at the left edge of the picture, 1 at the right one
+uniform highp float at;
+
+void fragment() {
+    highp vec4 c = zTexture(UV);
+    highp float off = UV.x + (UV.y - 0.5) * 0.30 - at;
+    highp float band = exp(-off * off * 260.0) + 0.45 * exp(-(off + 0.09) * (off + 0.09) * 2600.0);
+    COLOR = vec4(mix(c.rgb, vec3(1.0, 0.97, 0.90), min(band * 0.62, 0.7)), c.a);
+}

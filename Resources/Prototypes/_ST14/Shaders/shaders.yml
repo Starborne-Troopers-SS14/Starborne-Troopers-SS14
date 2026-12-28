@@ -24,6 +24,36 @@
   kind: source
   path: "/Textures/_ST14/Shaders/light_sand.swsl"
 
+# the picture of a figurine at any zoom, see ST14FigurineSystem
+- type: shader
+  id: ST14Figurine
+  kind: source
+  path: "/Textures/_ST14/Shaders/figurine.swsl"
+
+# the same picture in somebody's hand
+- type: shader
+  id: ST14FigurineHeld
+  kind: source
+  path: "/Textures/_ST14/Shaders/figurine_held.swsl"
+
+# the light that runs over the emblems of the support menu, see ST14Emblem
+- type: shader
+  id: ST14SupportShine
+  kind: source
+  path: "/Textures/_ST14/Shaders/support_shine.swsl"
+
+# the soft lights in it, see ST14SupportArt.DrawGlow
+- type: shader
+  id: ST14SupportGlow
+  kind: source
+  path: "/Textures/_ST14/Shaders/support_glow.swsl"
+
+# its colour picker, see ST14ColorPicker
+- type: shader
+  id: ST14SupportColor
+  kind: source
+  path: "/Textures/_ST14/Shaders/support_color.swsl"
+
 # people walking, see ST14WalkAnimationSystem
 - type: shader
   id: ST14Walk
