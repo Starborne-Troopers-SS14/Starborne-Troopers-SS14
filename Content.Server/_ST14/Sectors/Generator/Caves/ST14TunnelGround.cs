@@ -69,6 +69,11 @@ public sealed class ST14DugOut
     /// The caves that were not joined before and are now, by their numbers
     /// </summary>
     public readonly List<int> Joined = new();
+
+    /// <summary>
+    /// The part of the level all of this lies in. Null when no rock gave way
+    /// </summary>
+    public Box2i? Part;
 }
 
 /// <summary>
@@ -235,6 +240,8 @@ public sealed partial class ST14TunnelGround
         _cave.CopyTo(copy._cave, 0);
         copy._joined.Clear();
         copy._joined.AddRange(_joined);
+        copy._holes.UnionWith(_holes);
+        copy._exits.UnionWith(_exits);
         return copy;
     }
 
@@ -258,6 +265,7 @@ public sealed partial class ST14TunnelGround
         else if (thing.Id == Exit)
         {
             Keep(x - 4, y - 5, x + 7, y + 6);
+            TakeExit(x, y);
         }
         else if (thing.Id.StartsWith(ST14CaveGenerator.LedgePiece, StringComparison.Ordinal))
         {
@@ -273,6 +281,7 @@ public sealed partial class ST14TunnelGround
         else if (thing.Id.StartsWith("ST14CavePit", StringComparison.Ordinal))
         {
             Stand(thing);
+            _holes.UnionWith(Under(thing));
         }
         else if (IsLoose(thing.Id))
         {
@@ -937,6 +946,7 @@ public sealed partial class ST14TunnelGround
     /// </summary>
     private void Keep(ST14DugOut dug, Box2i part)
     {
+        dug.Part = new Box2i(_now.Tile(part.Left - 4, part.Bottom - 4), _now.Tile(part.Right + 4, part.Top + 4));
         for (var y = part.Bottom - 4; y <= part.Top + 4; y++)
         {
             for (var x = part.Left - 4; x <= part.Right + 4; x++)

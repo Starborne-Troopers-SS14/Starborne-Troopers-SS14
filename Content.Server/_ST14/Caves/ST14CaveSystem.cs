@@ -6,6 +6,7 @@ using Content.Server._ST14.ZLevels.Core;
 using Content.Server._ST14.ZLevels.Roof;
 using Content.Server.Decals;
 using Content.Shared._ST14.Caves;
+using Content.Shared._ST14.Sectors;
 using Content.Shared._ST14.ZLevels.Core.EntitySystems;
 using Content.Shared._ST14.ZLevels.Core.Components;
 using Content.Shared.Decals;
@@ -38,7 +39,7 @@ public sealed partial class ST14CaveSystem : EntitySystem
     /// <summary>
     /// The level a cave lies on
     /// </summary>
-    public const int Depth = -1;
+    public const int Depth = ST14UndergroundSheet.Depth;
 
     /// <summary>
     /// The light of a cave where nothing glows: enough to tell a wall from the floor, no more

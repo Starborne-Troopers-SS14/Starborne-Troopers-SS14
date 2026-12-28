@@ -48,6 +48,16 @@ public sealed class ST14BattleMapScreen : ST14WarScreenBase
     private ST14GalaxyPlanetPrototype? _planet;
     private ST14PlanetWar? _planetWar;
     private bool _battleMode;
+
+    /// <summary>
+    /// The player is in the caves: the map shows those, and the panels speak of them
+    /// </summary>
+    private bool _below;
+
+    /// <summary>
+    /// The sector of the player the view was put on, and in the caves for which side
+    /// </summary>
+    private (int Here, ST14GalaxyFaction Side)? _framed;
     private int? _selected;
     private int? _hovered;
     private ST14WarMarkKind? _tool;
@@ -134,6 +144,8 @@ public sealed class ST14BattleMapScreen : ST14WarScreenBase
     {
         Visible = true;
         _battleMode = false;
+        _below = _system.Underground;
+        _framed = null;
         _selected = null;
         _hovered = null;
         _headerKey = _leftKey = _rightKey = string.Empty;
@@ -206,9 +218,43 @@ public sealed class ST14BattleMapScreen : ST14WarScreenBase
         _battleMode = true;
         _flat.Visible = true;
         _globe.Visible = false;
-        _flat.Focus(cell);
+        Frame(cell);
         _selected = cell;
         Refresh();
+    }
+
+    /// <summary>
+    /// Puts a sector in the middle, all of it. In the caves a trooper only knows the ground around them, so there the map
+    /// comes closer to where they stand
+    /// </summary>
+    private void Frame(int cell)
+    {
+        const float closer = 2f;
+        if (_below && _system.State is { } state && state.Side != ST14GalaxyFaction.Arachnid && state.Here == cell && _system.OwnPosition() is { } at)
+            _flat.Focus(cell, at, closer);
+        else
+            _flat.Focus(cell, ST14SectorGeometry.Center);
+    }
+
+    /// <summary>
+    /// Frames the map anew when the player has walked into the next sector, or when an admin in the caves looks at them with
+    /// the eyes of the other side
+    /// </summary>
+    private void Follow(ST14BattleMapStateEvent state)
+    {
+        var view = (state.Here, _below ? state.Side : default);
+        if (_framed == view)
+            return;
+
+        if (_framed is { } before)
+        {
+            if (_selected == before.Here)
+                _selected = state.Here;
+
+            Frame(state.Here);
+        }
+
+        _framed = view;
     }
 
     private void ShowPlanet(int? cell)
@@ -227,8 +273,8 @@ public sealed class ST14BattleMapScreen : ST14WarScreenBase
     {
         _tool = tool;
         _eraser = eraser;
-        _flat.Tool = _battleMode ? tool : null;
-        _flat.Eraser = _battleMode && eraser;
+        _flat.Tool = _battleMode && !_below ? tool : null;
+        _flat.Eraser = _battleMode && !_below && eraser;
         _globe.Tool = _battleMode ? null : tool;
         _globe.Eraser = !_battleMode && eraser;
         _rightKey = string.Empty;
@@ -251,6 +297,21 @@ public sealed class ST14BattleMapScreen : ST14WarScreenBase
         if (!Visible)
             return;
 
+        // they walked through the mouth of a cave: the map changes over by itself, a tool in the hand is for the other one
+        if (_below != _system.Underground)
+        {
+            _below = !_below;
+            _framed = null;
+            if (_battleMode && _system.State is { } passed)
+                Frame(passed.Here);
+
+            SetTool(null, false);
+            return;
+        }
+
+        if (_battleMode && _system.State is { Active: true, Here: >= 0 } now)
+            Follow(now);
+
         // straight to the region of the battle, around the player's sector, as soon as the state is known
         if (!_battleMode && _system.State is { Active: true } active)
         {
@@ -261,9 +322,14 @@ public sealed class ST14BattleMapScreen : ST14WarScreenBase
         var state = _system.State;
         var war = War();
         UpdateGlobe(state, war);
+        var shown = (_headerKey, _leftKey, _rightKey);
         BuildHeader(state, war);
         BuildLeft(state, war);
         BuildRight(state);
+
+        // new texts come in the size for a full window, by itself the canvas only scales them when the window changes
+        if (shown != (_headerKey, _leftKey, _rightKey) && Canvas.CanvasScale > 0)
+            ST14HubStyle.ScaleLabels(Canvas, Canvas.CanvasScale);
 
         _hint.Text = Loc.GetString(state is not { Active: true } ? "st14-battle-map-inactive"
             : _battleMode ? "st14-battle-map-hint-battle" : "st14-battle-map-hint-planet").ToUpperInvariant();
@@ -369,7 +435,7 @@ public sealed class ST14BattleMapScreen : ST14WarScreenBase
     {
         var side = state?.Side ?? ST14GalaxyFaction.Federation;
         var federation = war?.CountOf(ST14GalaxyFaction.Federation) ?? 0;
-        var key = $"{state?.Active}|{side}|{_battleMode}|{federation}|{war?.Cells.Length}";
+        var key = $"{state?.Active}|{side}|{_battleMode}|{_below}|{federation}|{war?.Cells.Length}";
         if (_planet != null && _war.TryGetState(_planet.ID, out var warState) && warState.BattleSecondsLeft != _clockSeconds)
         {
             // the server tells the time left now and then, the clock counts down from the last word
@@ -385,7 +451,7 @@ public sealed class ST14BattleMapScreen : ST14WarScreenBase
 
         var emblem = new ST14HqPortrait { Portrait = ST14HqArt.Tex(ResCache, side == ST14GalaxyFaction.Arachnid ? "emblem_hive.png" : "emblem_federation.png") };
         _header.AddAt(emblem, Vector2.Zero, new Vector2(40, 16), new Vector2(96, 96), Vector2.Zero);
-        AddLabel(_header, Loc.GetString("st14-battle-map-title").ToUpperInvariant(), ST14HubFont.Black, 40, ST14HubStyle.GoldLight, 148, 18, 620, 58);
+        AddLabel(_header, Loc.GetString(_below ? "st14-battle-map-title-below" : "st14-battle-map-title").ToUpperInvariant(), ST14HubFont.Black, 40, ST14HubStyle.GoldLight, 148, 18, 620, 58);
         // the line runs under the score, wide enough for the longest time left
         _clock = AddLabel(_header, string.Empty, ST14HubFont.Regular, 19, ST14HubStyle.Gold, 150, 74, 1100, 30);
         UpdateHeaderClock();
@@ -415,7 +481,8 @@ public sealed class ST14BattleMapScreen : ST14WarScreenBase
     {
         var shown = _hovered ?? _selected ?? (state?.Here >= 0 ? state.Here : null);
         var points = _system.Live?.Points.Where(p => p.Cell == shown).ToList() ?? new List<ST14SubsectorPoint>();
-        var key = $"{state?.Active}|{shown}|{_battleMode}|{(shown is { } c && war != null ? war.Cells[c].Faction : default)}|{string.Join(",", points.Select(p => p.Holder))}";
+        var chart = _below && shown is { } caves ? _system.Chart(caves) : null;
+        var key = $"{state?.Active}|{state?.Side}|{shown}|{_battleMode}|{_below}|{chart?.Exits.Count}|{chart?.Caves.Length}|{(shown is { } c && war != null ? war.Cells[c].Faction : default)}|{string.Join(",", points.Select(p => p.Holder))}";
         if (key == _leftKey)
             return;
 
@@ -442,20 +509,25 @@ public sealed class ST14BattleMapScreen : ST14WarScreenBase
             AddFact("st14-hq-fact-losses-planet", Loc.GetString("st14-hq-losses", ("bugs", war.BugsKilled), ("troopers", war.TroopersKilled)), Color.White, ref y);
 
             // the subsectors: whoever holds every point when the round ends takes the sector
-            if (points.Count > 0)
+            if (points.Count > 0 && !_below)
             {
                 AddFact("st14-battle-map-fact-points", Loc.GetString("st14-battle-map-points",
                     ("federation", points.Count(p => p.Holder == ST14GalaxyFaction.Federation)),
                     ("bugs", points.Count(p => p.Holder == ST14GalaxyFaction.Arachnid)), ("total", points.Count)), Color.White, ref y);
             }
 
-            y += 12;
             var loaded = IsLoaded(cell);
+            if (_below && loaded)
+                AddCaveFacts(state.Side, chart, ref y);
+
+            y += 12;
             AddLabel(_left, Loc.GetString(loaded ? "st14-battle-map-loaded-yes" : "st14-battle-map-loaded-no").ToUpperInvariant(),
                 ST14HubFont.SemiBold, 16, loaded ? Color.FromHex("#6FE08A") : ST14HqArt.Muted, LeftX, y, InnerWidth, 28);
             y += 36;
             if (loaded && !_battleMode)
                 AddPlate(_left, Loc.GetString("st14-battle-map-open-battle"), ST14HubStyle.Orange, LeftX, y, InnerWidth, 58, 16).OnPressed += _ => ShowBattle(cell);
+            else if (_below && loaded)
+                AddCaveNote(state.Side, y);
         }
         else
         {
@@ -466,28 +538,75 @@ public sealed class ST14BattleMapScreen : ST14WarScreenBase
         y = 690;
         AddLabel(_left, Loc.GetString("st14-battle-map-legend").ToUpperInvariant(), ST14HubFont.SemiBold, 15, ST14HubStyle.Gold, LeftX, y, InnerWidth, 26);
         y += 30;
-        var legend = new (Color Color, string Key)[]
-        {
-            (ST14GalaxyColors.Federation, "st14-galaxy-faction-federation"),
-            (ST14GalaxyColors.Arachnid, "st14-galaxy-faction-arachnid"),
-            (Color.FromHex("#6FE08A"), "st14-battle-map-legend-open"),
-            (Color.FromHex("#A8A49A"), "st14-battle-map-legend-closed"),
-            (Color.White, "st14-battle-map-legend-you"),
-            (Color.FromHex("#5CD6FF"), "st14-battle-map-legend-mate"),
-        };
+        var legend = _below ? CaveLegend(state.Side) : SurfaceLegend();
         for (var i = 0; i < legend.Length; i++)
         {
-            var (color, text) = legend[i];
+            var (sign, text) = legend[i];
             var x = LeftX + i % 2 * 200;
-            AddLabel(_left, "●", ST14HubFont.Bold, 16, color, x, y + i / 2 * 26, 20, 24);
+            _left.AddAt(sign, Vector2.Zero, new Vector2(x - 2, y + i / 2 * 26 + 3), new Vector2(18, 18), Vector2.Zero);
             AddLabel(_left, Loc.GetString(text).ToUpperInvariant(), ST14HubFont.Regular, 14, Color.White, x + 22, y + i / 2 * 26, 176, 24);
         }
+    }
+
+    private static (ST14BattleMapSign Sign, string Key)[] SurfaceLegend()
+    {
+        return new[]
+        {
+            (new ST14BattleMapSign(ST14GalaxyColors.Federation), "st14-galaxy-faction-federation"),
+            (new ST14BattleMapSign(ST14GalaxyColors.Arachnid), "st14-galaxy-faction-arachnid"),
+            (new ST14BattleMapSign(ST14BattleMapView.Open), "st14-battle-map-legend-open"),
+            (new ST14BattleMapSign(ST14BattleMapView.Closed), "st14-battle-map-legend-closed"),
+            (new ST14BattleMapSign(Color.White), "st14-battle-map-legend-you"),
+            (new ST14BattleMapSign(ST14BattleMapView.Mate), "st14-battle-map-legend-mate"),
+            (new ST14BattleMapSign(ST14BattleMapView.Mate.WithAlpha(ST14BattleMapView.Dimmed)), "st14-battle-map-legend-mate-below"),
+        };
+    }
+
+    private (ST14BattleMapSign Sign, string Key)[] CaveLegend(ST14GalaxyFaction side)
+    {
+        return new[]
+        {
+            (Ground(ST14UndergroundTile.Floor), "st14-battle-map-legend-cave-floor"),
+            (Ground(ST14UndergroundTile.Rock), "st14-battle-map-legend-cave-rock"),
+            (new ST14BattleMapSign(ST14BattleMapSign.Shape.Exit), "st14-battle-map-legend-cave-exit"),
+            (Ground(ST14UndergroundTile.Chasm), "st14-battle-map-legend-cave-chasm"),
+            side == ST14GalaxyFaction.Arachnid
+                ? (new ST14BattleMapSign(ST14BattleMapSign.Shape.Dig), "st14-battle-map-legend-cave-dig")
+                : (Ground(ST14UndergroundTile.Unknown), "st14-battle-map-unexplored"),
+            (new ST14BattleMapSign(Color.White), "st14-battle-map-legend-you"),
+            (new ST14BattleMapSign(ST14BattleMapView.Mate), "st14-battle-map-legend-mate"),
+            (new ST14BattleMapSign(ST14BattleMapView.Mate.WithAlpha(ST14BattleMapView.Dimmed)), "st14-battle-map-legend-mate-above"),
+        };
+
+        ST14BattleMapSign Ground(ST14UndergroundTile tile)
+        {
+            return new ST14BattleMapSign(_system.CaveSample(tile));
+        }
+    }
+
+    private void AddCaveFacts(ST14GalaxyFaction side, ST14UndergroundChart? chart, ref float y)
+    {
+        AddFact("st14-battle-map-fact-exits", $"{chart?.Exits.Count ?? 0}", Color.White, ref y);
+        if (side == ST14GalaxyFaction.Arachnid)
+            AddFact("st14-battle-map-fact-caves", $"{chart?.Caves.Length ?? 0}", Color.White, ref y);
+    }
+
+    /// <summary>
+    /// Why the map is empty, or why it is not
+    /// </summary>
+    private void AddCaveNote(ST14GalaxyFaction side, float y)
+    {
+        var text = Loc.GetString($"st14-battle-map-below-{SideKey(side)}").ToUpperInvariant();
+        var note = AddLabel(_left, text, ST14HubFont.Regular, 14, ST14HqArt.Muted, LeftX, y, InnerWidth, 66);
+        note.VAlign = Label.VAlignMode.Top;
+        if (note is ST14ScaledLabel scaled)
+            scaled.WrapSource = text;
     }
 
     private void BuildRight(ST14BattleMapStateEvent? state)
     {
         var commands = state?.Commands ?? Array.Empty<ST14GalaxyFaction>();
-        var key = $"{state?.Active}|{state?.Side}|{string.Join(',', commands)}|{_tool}|{_eraser}|{_battleMode}|{state?.Marks.Length}";
+        var key = $"{state?.Active}|{state?.Side}|{string.Join(',', commands)}|{_tool}|{_eraser}|{_battleMode}|{_below}|{state?.Marks.Length}";
         if (key == _rightKey)
             return;
 
@@ -523,6 +642,12 @@ public sealed class ST14BattleMapScreen : ST14WarScreenBase
             }
 
             y += 56;
+        }
+
+        if (_below)
+        {
+            AddLabel(_right, Loc.GetString("st14-battle-map-plan-surface").ToUpperInvariant(), ST14HubFont.Medium, 14, ST14HqArt.Muted, RightX, y, InnerWidth, 26);
+            return;
         }
 
         if (!commands.Contains(state.Side))

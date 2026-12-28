@@ -78,22 +78,32 @@ public sealed partial class ST14BattleMapSystem
     {
         base.Update(frameTime);
 
+        UpdateScouts();
+        UpdateUnderground();
         if (_open.Count == 0 || _timing.CurTime < _nextLive)
             return;
 
         _nextLive = _timing.CurTime + LiveInterval;
         var icons = Icons();
         var points = _subsectors.Points(_sectors.LoadedMaps).ToArray();
+        ST14UndergroundDig[]? digs = null;
         foreach (var session in _open.ToArray())
         {
-            if (session.Status == SessionStatus.Disconnected || !_viewers.TryGetValue(session, out var side))
+            if (session.Status == SessionStatus.Disconnected || !_viewers.TryGetValue(session, out var viewer))
             {
                 _open.Remove(session);
+                _sent.Remove(session);
                 continue;
             }
 
+            // since they opened it they may have walked into the next sector, or be in another body
+            var side = ViewedSide(session);
+            if (viewer != (side, HereOf(session)))
+                Send(session, side);
+
             var visible = icons.Where(i => i.Side == null || i.Side == side).Select(i => i.Info).ToArray();
-            RaiseNetworkEvent(new ST14BattleMapLiveEvent(_ticker.RoundId, visible, Mates(session), points), session);
+            var knowsDigs = side == ST14GalaxyFaction.Arachnid && session.AttachedEntity is { } body && CaveCellOf(body) != null;
+            RaiseNetworkEvent(new ST14BattleMapLiveEvent(_ticker.RoundId, visible, Mates(session), points, knowsDigs ? digs ??= Digs() : []), session);
         }
     }
 
@@ -106,7 +116,7 @@ public sealed partial class ST14BattleMapSystem
             if (meta.EntityPrototype is not { } proto || Place(xform) is not { } place)
                 continue;
 
-            icons.Add((icon.Side, new ST14MapIconInfo(place.Cell, place.Position, proto.ID)));
+            icons.Add((icon.Side, new ST14MapIconInfo(place.Cell, place.Position, proto.ID, place.Below)));
         }
 
         return icons;
@@ -114,15 +124,15 @@ public sealed partial class ST14BattleMapSystem
 
     /// <summary>
     /// The sector and the place in its tiles of something standing on a sector map, or on another level of it: who is
-    /// in a cave shows at the place above it
+    /// in a cave shows at the place above it. Below is true for those in the caves
     /// </summary>
-    private (int Cell, Vector2 Position)? Place(TransformComponent xform)
+    private (int Cell, Vector2 Position, bool Below)? Place(TransformComponent xform)
     {
         if (xform.MapUid is not { } level || _sectors.CellOf(level) is not (>= 0 and var cell) || xform.GridUid is not { } grid)
             return null;
 
         var world = _transform.GetWorldPosition(xform);
-        return (cell, Vector2.Transform(world, _transform.GetInvWorldMatrix(grid)));
+        return (cell, Vector2.Transform(world, _transform.GetInvWorldMatrix(grid)), level == CavesOf(cell));
     }
 
     private ST14SquadMate[] Mates(ICommonSession session)
@@ -149,7 +159,7 @@ public sealed partial class ST14BattleMapSystem
                 continue;
             }
 
-            mates.Add(new ST14SquadMate(mate.Name, place.Cell, place.Position, member == squad.Leader, member == session.UserId));
+            mates.Add(new ST14SquadMate(mate.Name, place.Cell, place.Position, member == squad.Leader, member == session.UserId, place.Below));
         }
 
         return mates.ToArray();

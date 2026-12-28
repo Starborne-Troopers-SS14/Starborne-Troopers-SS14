@@ -1,4 +1,5 @@
 st14-battle-map-title = Карта войны
+st14-battle-map-title-below = Подземная карта
 st14-battle-map-button-tooltip = Карта войны
 ui-options-function-open-battle-map = Открыть карту войны
 st14-battle-map-inactive = Карта работает только в бою за соту
@@ -21,6 +22,22 @@ st14-battle-map-legend-open = Проход открыт
 st14-battle-map-legend-closed = Проход закрыт
 st14-battle-map-legend-you = Вы
 st14-battle-map-legend-mate = Ваш отряд
+st14-battle-map-legend-mate-below = Отряд внизу
+
+# Карта пещер: её видит тот, кто под землёй
+st14-battle-map-unexplored = Не разведано
+st14-battle-map-below-federation = Карта прорисовывается там, где прошли бойцы
+st14-battle-map-below-bugs = Улей знает все свои пещеры и туннели
+st14-battle-map-fact-exits = Выходы наверх
+st14-battle-map-fact-caves = Пещеры
+st14-battle-map-plan-surface = План виден на карте поверхности
+st14-battle-map-legend-cave-floor = Пещеры и ходы
+st14-battle-map-legend-cave-rock = Скала
+st14-battle-map-legend-cave-exit = Выход наверх
+st14-battle-map-legend-cave-chasm = Провал
+st14-battle-map-legend-cave-dig = Улей роет
+st14-battle-map-legend-mate-above = Отряд наверху
+
 st14-battle-map-hint-planet = Колесо: масштаб, дальше колесом в район боя  ·  ЛКМ: выбрать соту  ·  зажать и вести: вращать  ·  M: закрыть
 st14-battle-map-hint-battle = Колесо: масштаб  ·  зажать и вести: двигать карту  ·  ЛКМ: выбрать сектор  ·  M или Esc: закрыть
 st14-battle-map-squad-title = Отряд

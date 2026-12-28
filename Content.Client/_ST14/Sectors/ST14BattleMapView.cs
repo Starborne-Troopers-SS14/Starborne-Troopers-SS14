@@ -25,9 +25,9 @@ public sealed partial class ST14BattleMapView : Control
 
     private static readonly Color Back = Color.FromHex("#0C0D0B");
     private static readonly Color Unknown = Color.FromHex("#14130F");
-    private static readonly Color Open = Color.FromHex("#6FE08A");
-    private static readonly Color Closed = Color.FromHex("#A8A49A");
-    private static readonly Color Mate = Color.FromHex("#5CD6FF");
+    internal static readonly Color Open = Color.FromHex("#6FE08A");
+    internal static readonly Color Closed = Color.FromHex("#A8A49A");
+    internal static readonly Color Mate = Color.FromHex("#5CD6FF");
 
     private readonly IResourceCache _cache;
     private readonly ST14BattleMapClientSystem _system;
@@ -203,24 +203,25 @@ public sealed partial class ST14BattleMapView : Control
     }
 
     /// <summary>
-    /// Puts a sector in the middle of the view, close enough to read its ground
+    /// Puts a place in the tiles of a sector in the middle of the view, close enough to read its ground: the whole sector
+    /// fits in, or so many times less
     /// </summary>
-    public void Focus(int cell)
+    public void Focus(int cell, Vector2 at, float closer = 1f)
     {
         // a hidden view has no size yet, the focus waits for the first frame it is drawn in
-        _pendingFocus = cell;
+        _pendingFocus = (cell, at, closer);
         _framed = true;
     }
 
-    private int? _pendingFocus;
+    private (int Cell, Vector2 At, float Closer)? _pendingFocus;
 
     private void ApplyFocus()
     {
-        if (_pendingFocus is not { } cell || PixelSize.X <= 0 || !_layout.TryGetValue(cell, out var place))
+        if (_pendingFocus is not { } focus || PixelSize.X <= 0 || ToWorld(focus.Cell, focus.At) is not { } middle)
             return;
 
-        _camera = place.Position;
-        _zoom = FitZoom();
+        _camera = middle;
+        _zoom = MathF.Min(MaxZoom, FitZoom() * focus.Closer);
         _pendingFocus = null;
     }
 
@@ -485,6 +486,7 @@ public sealed partial class ST14BattleMapView : Control
         if (_system.State is not { Active: true } state)
             return;
 
+        _below = _system.Underground;
         UpdateLayout(state);
         if (!_framed && _layout.Count > 0)
             FrameBattle();
@@ -507,7 +509,7 @@ public sealed partial class ST14BattleMapView : Control
         var hatch = _system.Hatch();
         foreach (var (cell, place) in _layout)
         {
-            if (Sector(cell) is { Loaded: true } && _system.Terrain(cell) != null)
+            if (Sector(cell) is { Loaded: true } && (_below || _system.Terrain(cell) != null))
                 continue;
 
             var size = new Vector2(ST14SectorGeometry.Size) * _zoom;
@@ -515,20 +517,35 @@ public sealed partial class ST14BattleMapView : Control
             handle.DrawTextureRect(hatch, UIBox2.FromDimensions(ToScreen(place.Position) - size / 2, size), tint.WithAlpha(0.6f));
         }
 
+        if (_below)
+            DrawUnseen(handle);
+
         DrawTerrain(handle);
         handle.DrawTextureRect(_system.Vignette(), new UIBox2(Vector2.Zero, PixelSize));
 
         _buffer.Clear();
-        AddSubsectors();
+        if (!_below)
+            AddSubsectors();
+
         foreach (var (cell, place) in _layout)
         {
             if (Sector(cell) is { } sector)
                 AddHexOutline(place.Position, sector.Loaded ? MathF.Max(2f, _zoom * 0.8f) : 1.5f, ST14GalaxyColors.Of(sector.Faction).WithAlpha(sector.Loaded ? 1f : 0.5f));
         }
 
-        AddPassages();
-        AddPointMarks();
-        AddMarks(state);
+        // the plan, the points and the ways into other sectors belong to the surface
+        if (_below)
+        {
+            AddDigs();
+            AddExits();
+        }
+        else
+        {
+            AddPassages();
+            AddPointMarks();
+            AddMarks(state);
+        }
+
         _buffer.Draw(handle, Texture.White);
 
         // things under the people, the people on top
@@ -537,7 +554,9 @@ public sealed partial class ST14BattleMapView : Control
         AddMates();
         AddPlayer(state);
         _buffer.Draw(handle, Texture.White);
-        DrawPointLetters(handle);
+        if (!_below)
+            DrawPointLetters(handle);
+
         DrawLabels(handle, state);
     }
 
@@ -546,7 +565,7 @@ public sealed partial class ST14BattleMapView : Control
         var old = handle.GetTransform();
         foreach (var (cell, place) in _layout)
         {
-            if (Sector(cell) is not { Loaded: true } || _system.Terrain(cell) is not { } terrain)
+            if (Sector(cell) is not { Loaded: true } || (_below ? _system.UndergroundPicture(cell) : _system.Terrain(cell)) is not { } terrain)
                 continue;
 
             var middle = ToScreen(place.Position);
@@ -640,10 +659,16 @@ public sealed partial class ST14BattleMapView : Control
             if (mate.Me || ToWorld(mate.Cell, mate.Position) is not { } world)
                 continue;
 
-            var at = ToScreen(world);
-            _buffer.Circle(at, DotSize * 0.95f, Color.Black, 16);
-            _buffer.Circle(at, DotSize * 0.7f, mate.Leader ? ST14HubStyle.GoldLight : Mate, 16);
+            // on the other map: above the one in the caves, or below the one on the surface
+            var alpha = mate.Below == _below ? 1f : Dimmed;
+            AddDot(_buffer, ToScreen(world), DotSize, mate.Leader ? ST14HubStyle.GoldLight : Mate, alpha);
         }
+    }
+
+    internal static void AddDot(ST14VertexBuffer buffer, Vector2 at, float size, Color color, float alpha)
+    {
+        buffer.Circle(at, size * 0.95f, Color.Black.WithAlpha(alpha), 16);
+        buffer.Circle(at, size * 0.7f, color.WithAlpha(alpha), 16);
     }
 
     private void AddPlayer(ST14BattleMapStateEvent state)
@@ -668,7 +693,7 @@ public sealed partial class ST14BattleMapView : Control
         var size = Math.Clamp(_zoom * 7f, 22f, 44f);
         foreach (var icon in live.Icons)
         {
-            if (ToWorld(icon.Cell, icon.Position) is not { } world)
+            if (_below && !icon.Below || ToWorld(icon.Cell, icon.Position) is not { } world)
                 continue;
 
             var at = ToScreen(world);
@@ -684,22 +709,34 @@ public sealed partial class ST14BattleMapView : Control
         var hexPixels = ST14SectorGeometry.Radius * _zoom;
         var codeFont = ST14HubStyle.Font(_cache, ST14HubFont.SemiBold, Math.Clamp((int) (hexPixels * 0.16f), 10, 26));
         var tagFont = ST14HubStyle.Font(_cache, ST14HubFont.Medium, Math.Clamp((int) (hexPixels * 0.09f), 9, 16));
+        _plates.Clear();
         foreach (var (cell, place) in _layout)
         {
             if (Sector(cell) is not { } sector)
                 continue;
 
-            // close up the code moves to the top of the sector, out of the way of the ground
-            var at = ToScreen(place.Position + new Vector2(0, hexPixels > 220 ? ST14SectorGeometry.Apothem * 0.82f : 0));
-            ST14HubStyle.DrawRotatedText(handle, codeFont, sector.Code, at, 0, sector.Loaded ? Color.White : Color.White.WithAlpha(0.6f), ST14HubStyle.TextShadow);
-
             var tag = cell == state.Here ? "st14-battle-map-tag-here"
                 : cell == state.Target ? "st14-battle-map-tag-target"
                 : cell == state.Staging ? "st14-battle-map-tag-staging"
                 : null;
+            if (_below && sector.Loaded && hexPixels > 150)
+            {
+                DrawCaveTitle(handle, tagFont, sector, place.Position, tag);
+                continue;
+            }
+
+            // close up the code moves to the top of the sector, out of the way of the ground
+            var at = ToScreen(place.Position + new Vector2(0, hexPixels > 220 ? ST14SectorGeometry.Apothem * 0.82f : 0));
+            ST14HubStyle.DrawRotatedText(handle, codeFont, sector.Code, at, 0, sector.Loaded ? Color.White : Color.White.WithAlpha(0.6f), ST14HubStyle.TextShadow);
             if (tag != null)
                 ST14HubStyle.DrawRotatedText(handle, tagFont, Loc.GetString(tag).ToUpperInvariant(), at + new Vector2(0, codeFont.GetLineHeight(1f)), 0, ST14HubStyle.GoldLight, ST14HubStyle.TextShadow);
+
+            if (_below && sector.Loaded && IsUnseen(cell))
+                DrawUnseenTitle(handle, tagFont, at + new Vector2(0, codeFont.GetLineHeight(1f) * (tag == null ? 1f : 1.7f)));
         }
+
+        if (_below)
+            DrawCaveNames(handle);
 
         var nameFont = ST14HubStyle.Font(_cache, ST14HubFont.Medium, 12);
         if (_system.Live is { } live)
@@ -707,7 +744,7 @@ public sealed partial class ST14BattleMapView : Control
             foreach (var mate in live.Mates)
             {
                 if (!mate.Me && ToWorld(mate.Cell, mate.Position) is { } world)
-                    ST14HubStyle.DrawRotatedText(handle, nameFont, mate.Name, ToScreen(world) + new Vector2(0, -DotSize * 2), 0, Color.White, ST14HubStyle.TextShadow);
+                    ST14HubStyle.DrawRotatedText(handle, nameFont, mate.Name, ToScreen(world) + new Vector2(0, -DotSize * 2), 0, Color.White.WithAlpha(mate.Below == _below ? 1f : Dimmed), ST14HubStyle.TextShadow);
             }
         }
 

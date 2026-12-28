@@ -1,4 +1,5 @@
 st14-battle-map-title = War map
+st14-battle-map-title-below = Cave map
 st14-battle-map-button-tooltip = War map
 ui-options-function-open-battle-map = Open the war map
 st14-battle-map-inactive = The map only works in a battle for a sector
@@ -21,6 +22,22 @@ st14-battle-map-legend-open = Passage open
 st14-battle-map-legend-closed = Passage closed
 st14-battle-map-legend-you = You
 st14-battle-map-legend-mate = Your squad
+st14-battle-map-legend-mate-below = Squad below
+
+# The map of the caves, for whoever is under the ground
+st14-battle-map-unexplored = Not scouted
+st14-battle-map-below-federation = The map fills in where soldiers have been
+st14-battle-map-below-bugs = The hive knows all of its caves and tunnels
+st14-battle-map-fact-exits = Ways up
+st14-battle-map-fact-caves = Caves
+st14-battle-map-plan-surface = The plan is on the surface
+st14-battle-map-legend-cave-floor = Open ground
+st14-battle-map-legend-cave-rock = Rock
+st14-battle-map-legend-cave-exit = Way up
+st14-battle-map-legend-cave-chasm = Chasm
+st14-battle-map-legend-cave-dig = Hive is digging
+st14-battle-map-legend-mate-above = Squad above
+
 st14-battle-map-hint-planet = Wheel: zoom, further in to the battle area  ·  LMB: pick a sector  ·  hold and drag: turn  ·  M: close
 st14-battle-map-hint-battle = Wheel: zoom  ·  hold and drag: move the map  ·  LMB: pick a sector  ·  M or Esc: close
 st14-battle-map-squad-title = Squad

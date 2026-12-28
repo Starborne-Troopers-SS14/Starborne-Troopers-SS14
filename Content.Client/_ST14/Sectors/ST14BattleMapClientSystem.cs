@@ -50,6 +50,7 @@ public sealed partial class ST14BattleMapClientSystem : EntitySystem
         SubscribeNetworkEvent<ST14BattleMapTerrainEvent>(OnTerrain);
         SubscribeNetworkEvent<ST14BattleMapLiveEvent>(OnLive);
         SubscribeNetworkEvent<ST14SquadStateEvent>(OnSquads);
+        InitializeUnderground();
     }
 
     public void Request(ST14GalaxyFaction? side = null)
@@ -147,6 +148,7 @@ public sealed partial class ST14BattleMapClientSystem : EntitySystem
             }
 
             _terrain.Clear();
+            ClearUnderground();
             Live = null;
         }
 
