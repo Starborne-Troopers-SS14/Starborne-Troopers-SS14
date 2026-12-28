@@ -126,7 +126,10 @@ public abstract partial class SharedContentEyeSystem : EntitySystem
 
     public void ResetZoom(EntityUid uid, ContentEyeComponent? component = null)
     {
-        _eye.SetPvsScale(uid, 1);
+        // ST14-start: back to the range of the player, not to the bare minimum
+        if (Resolve(uid, ref component, false) && TryComp<EyeComponent>(uid, out var eye))
+            UpdatePvsScale(uid, component, eye);
+        // ST14-end
         SetZoom(uid, DefaultZoom, eye: component);
     }
 

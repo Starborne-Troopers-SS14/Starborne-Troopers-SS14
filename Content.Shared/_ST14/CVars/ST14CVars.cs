@@ -1,3 +1,4 @@
+using Content.Shared._ST14.Camera;
 using Robust.Shared.Configuration;
 
 namespace Content.Shared._ST14.CCVar;
@@ -68,6 +69,19 @@ public static partial class ST14CVars
     /// </summary>
     public static readonly CVarDef<bool> HubOnConnect =
         CVarDef.Create("st14.hub_on_connect", true, CVar.CLIENTONLY);
+
+    /// <summary>
+    /// How far around the camera the world is loaded, an ST14WorldRangeLevel, set in the graphics options
+    /// </summary>
+    public static readonly CVarDef<int> WorldRange =
+        CVarDef.Create("st14.world_range", (int) ST14WorldRangeLevel.Normal, CVar.CLIENTONLY | CVar.ARCHIVE);
+
+    /// <summary>
+    /// The most the server loads around a player, in tiles from the camera to every side, whatever their options say. Less
+    /// takes load off the server and the network
+    /// </summary>
+    public static readonly CVarDef<float> WorldRangeFurthest =
+        CVarDef.Create("st14.world_range_furthest", 34f, CVar.SERVERONLY | CVar.ARCHIVE);
 
     /// <summary>
     /// Volume of bug footsteps, 0 to 1, set in the audio options
