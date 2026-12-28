@@ -1,0 +1,27 @@
+# The keepsake of Sponsorship III and IV: a small copy of the player's character. ST14FigurineSystem hands it out and says
+# whom it shows, every client draws that person into one picture and puts it in place of the dummy. Without a person it
+# means nothing, so it is not in the spawn menu. A sector save does keep it, without the person, and it is thrown out when
+# the sector loads (trashComponents in sectors.yml): with save: false two of them in one bag would both be written as a
+# missing item and the save of the whole sector would fail.
+# The picture has the pixels of a person's sprite at half their size: half as tall as a person, with every detail.
+- type: entity
+  parent: BaseItem
+  id: ST14Figurine
+  categories: [ HideSpawnMenu ]
+  name: figurine
+  description: A small copy of a trooper, painted by hand down to the last buckle.
+  components:
+  - type: ST14Figurine
+  - type: Sprite
+    noRot: true
+    scale: 0.5, 0.5
+    layers:
+    - map: [ "enum.ST14FigurineLayers.Figurine" ]
+      sprite: _ST14/Objects/Fun/figurine.rsi
+      state: dummy
+  - type: Clickable # the picture is made by the client, clicks go by a box a little larger than the figurine
+    bounds:
+      all: "-0.1875,-0.28125,0.1875,0.28125"
+  - type: Item
+    size: Small
+    sprite: _ST14/Objects/Fun/figurine_inhand.rsi # not a picture but a map of where the hand is, see figurine_held.swsl

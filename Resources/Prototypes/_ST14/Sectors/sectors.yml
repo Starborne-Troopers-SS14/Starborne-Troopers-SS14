@@ -14,7 +14,7 @@
   checkInterval: 5
   holdTime: 900 # 15 minutes holding every point with the enemy driven out takes a sector
   drivenOutBelow: 3
-  trashComponents: [ Puddle, ST14TunnelWorker ] # new workers come up next round
+  trashComponents: [ Puddle, ST14TunnelWorker, ST14Figurine ] # new workers come up next round, supporters get new figurines
   unsaveableComponents: [ KillTracker ]
   trashDecalTags: [ ST14BloodSplatter, ST14BloodDrip, ST14BloodPool, ST14BugBlood ]
   layers: ST14PlanetSector # four levels: -1 rock with the caves in it, 0 the sector, +1 roofs, +2 sky

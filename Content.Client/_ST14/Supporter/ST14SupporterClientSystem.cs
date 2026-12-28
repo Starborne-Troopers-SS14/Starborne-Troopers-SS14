@@ -34,6 +34,7 @@ public sealed partial class ST14SupporterClientSystem : EntitySystem
             _cfg.GetCVar(ST14CVars.PerkOocColor),
             _cfg.GetCVar(ST14CVars.PerkGhostColor),
             _cfg.GetCVar(ST14CVars.PerkWeapon),
-            _cfg.GetCVar(ST14CVars.PerkNickname)));
+            _cfg.GetCVar(ST14CVars.PerkNickname),
+            _cfg.GetCVar(ST14CVars.PerkFigurine)));
     }
 }

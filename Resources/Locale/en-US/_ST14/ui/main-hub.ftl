@@ -125,7 +125,7 @@ st14-support-nickname-placeholder = Enter a weapon nickname
 st14-support-nickname-default = Nickname
 st14-support-nickname-preview = { $weapon } "{ $nickname }"
 st14-support-nickname-text = Pick a weapon in the list and give it a name, it shows up on examine. This is only a preview, nothing changes in the game.
-st14-support-figurine-text = A figurine of your character: the one selected in the character editor right now, in the armour and clothes you gave them, on a wooden stand with a name plate. It can be placed in the game as a keepsake.
+st14-support-figurine-text = A small copy of your trooper: their face and hair, the uniform and armour from the character editor. It looks the same in the game as it does here.
 st14-support-example = Example: { $name }
 st14-support-skin-veteran = Mobile Infantry veteran
 st14-support-skin-heavy = Heavy trooper
@@ -149,7 +149,10 @@ st14-support-ooc-other-1 = OOC: Rico: Who's going to Klendathu?
 st14-support-ooc-other-2 = OOC: Dizzy: Service guarantees citizenship!
 st14-support-pick-colour = Pick a colour
 st14-support-weapons-header = Weapons
-st14-support-figurine-note = [color=#9A9488]The figurine follows your selected character and their clothes from the character editor.[/color]
+st14-support-figurine-pick = Whose figurine
+st14-support-figurine-selected = Selected now
+st14-support-figurine-note = [color=#9A9488]You start the round with the figurine in your backpack, or at your feet if the backpack is full. Carry it with you or put it on a table or on the ground, everyone sees the name on examine.[/color]
+st14-support-figurine-bug = [color=#9A9488]You have a bug selected right now, and figurines are only made of troopers. Pick a trooper in the list or in the character editor.[/color]
 st14-support-open-perks = Perks
 st14-support-tier-month = per month · + Discord chat
 st14-support-step-1 = Subscribe on Boosty

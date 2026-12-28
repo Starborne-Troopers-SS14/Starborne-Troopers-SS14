@@ -64,6 +64,12 @@ public static partial class ST14CVars
         CVarDef.Create("st14.perk_nickname", string.Empty, CVar.CLIENTONLY | CVar.ARCHIVE);
 
     /// <summary>
+    /// Slot of the character the figurine shows, -1 is the one selected at the time
+    /// </summary>
+    public static readonly CVarDef<int> PerkFigurine =
+        CVarDef.Create("st14.perk_figurine", -1, CVar.CLIENTONLY | CVar.ARCHIVE);
+
+    /// <summary>
     /// Show the main menu hub instead of the lobby after connecting. Integration tests turn it off to get the stock lobby flow
     /// </summary>
     public static readonly CVarDef<bool> HubOnConnect =

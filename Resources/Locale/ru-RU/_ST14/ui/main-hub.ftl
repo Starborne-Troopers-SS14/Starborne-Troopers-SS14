@@ -125,7 +125,7 @@ st14-support-nickname-placeholder = Введите кличку оружия
 st14-support-nickname-default = Кличка
 st14-support-nickname-preview = { $weapon } «{ $nickname }»
 st14-support-nickname-text = Выберите оружие в списке и дайте ему имя: оно будет видно при осмотре. Здесь только предпросмотр, в игре ничего не меняется.
-st14-support-figurine-text = Игровая фигурка вашего персонажа: тот, кого вы сейчас выбрали в персонализации, в той броне и одежде, что вы ему подобрали, на деревянной подставке с табличкой. Фигурку можно поставить в игре как сувенир.
+st14-support-figurine-text = Маленькая копия вашего бойца: его лицо и причёска, форма и броня из персонализации. В игре она выглядит так же, как здесь.
 st14-support-example = Пример: { $name }
 st14-support-skin-veteran = Ветеран Мобильной пехоты
 st14-support-skin-heavy = Тяжёлый пехотинец
@@ -149,7 +149,10 @@ st14-support-ooc-other-1 = OOC: Rico: Кто идёт на Клендату?
 st14-support-ooc-other-2 = OOC: Dizzy: Служба гарантирует гражданство!
 st14-support-pick-colour = Выберите цвет
 st14-support-weapons-header = Оружие
-st14-support-figurine-note = [color=#9A9488]Фигурка обновляется, когда вы меняете персонажа или его одежду в персонализации.[/color]
+st14-support-figurine-pick = Чья фигурка
+st14-support-figurine-selected = Выбранный сейчас
+st14-support-figurine-note = [color=#9A9488]В начале раунда фигурка лежит у вас в рюкзаке, а если он полон, стоит у ног. Её можно носить с собой, ставить на стол или на землю, имя видно всем при осмотре.[/color]
+st14-support-figurine-bug = [color=#9A9488]Сейчас у вас выбран жук, а фигурки делают только с солдат. Выберите солдата в списке или в персонализации.[/color]
 st14-support-open-perks = Привилегии
 st14-support-tier-month = в месяц · + чат в Discord
 st14-support-step-1 = Оформите подписку на Boosty

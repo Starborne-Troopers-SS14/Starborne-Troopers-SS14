@@ -9,12 +9,15 @@ using Content.Shared._ST14.CCVar;
 using Content.Shared._ST14.MainHub;
 using Content.Shared._ST14.Sandstorm;
 using Content.Shared._ST14.Sectors;
+using Content.Shared._ST14.Supporter;
 using Content.Shared.CCVar;
 using Content.Shared.Chasm;
 using Content.Shared.GameTicking;
 using Content.Shared.Maps;
 using Content.Shared.Parallax;
 using Content.Shared.Spawners.Components;
+using Content.Shared.Storage;
+using Content.Shared.Storage.EntitySystems;
 using Robust.Shared.ContentPack;
 using Robust.Shared.EntitySerialization.Systems;
 using Robust.Shared.GameObjects;
@@ -38,6 +41,9 @@ public sealed class ST14SectorTest : GameTest
     private const string SandstormSky = "ST14Sandstorm";
 
     private static readonly ResPath Template = new("/Maps/_ST14/Sectors/template.yml");
+
+    private static readonly EntProtoId Figurine = "ST14Figurine";
+    private static readonly EntProtoId Bag = "ST14ClothingBackpack";
 
     /// <summary>
     /// Every terrain of the galaxy map has ground for its sectors, the maps drawn for them exist, and the war has a next
@@ -226,6 +232,7 @@ public sealed class ST14SectorTest : GameTest
         var edge = -1;
         var builtAt = ST14SectorGeometry.Center + new Vector2(0.5f, 0.5f);
         var standsAt = ST14SectorGeometry.Center + new Vector2(-9.5f, -4.5f);
+        var bagAt = ST14SectorGeometry.Center + new Vector2(-6.5f, 3.5f);
         await server.WaitAssertion(() =>
         {
             server.CfgMan.SetCVar(ST14CVars.SectorRounds, true);
@@ -257,6 +264,15 @@ public sealed class ST14SectorTest : GameTest
             entMan.SpawnEntity("WallSolid", new EntityCoordinates(grid, builtAt));
             var corpse = entMan.SpawnEntity("MobHuman", new EntityCoordinates(grid, builtAt + new Vector2(2, 0)));
             server.System<Content.Shared.Mobs.Systems.MobStateSystem>().ChangeMobState(corpse, Content.Shared.Mobs.MobState.Dead);
+
+            // the figurines of supporters left behind: one in the open and two in one bag, neither may break the save
+            entMan.SpawnEntity(Figurine, new EntityCoordinates(grid, bagAt));
+            var bag = entMan.SpawnEntity(Bag, new EntityCoordinates(grid, bagAt));
+            for (var i = 0; i < 2; i++)
+            {
+                var figurine = entMan.SpawnEntity(Figurine, new EntityCoordinates(grid, bagAt));
+                Assert.That(server.System<SharedStorageSystem>().Insert(bag, figurine, out _, playSound: false), "The figurine does not fit into the bag.");
+            }
 
             // the player started in the sector of the battle and leaves their body at a place of their own
             Assert.That(pair.Player!.AttachedEntity, Is.Not.Null, "The player did not spawn.");
@@ -311,6 +327,19 @@ public sealed class ST14SectorTest : GameTest
             }
 
             Assert.That(wall, "The wall built last round did not come back.");
+
+            // the bag came back empty: the figurines belong to the round they were handed out in
+            var bags = entMan.AllEntityQueryEnumerator<StorageComponent, MetaDataComponent, TransformComponent>();
+            EntityUid? bag = null;
+            while (bags.MoveNext(out var uid, out _, out var meta, out var xform))
+            {
+                if (xform.MapID == mapId && meta.EntityPrototype?.ID == Bag && (xform.LocalPosition - bagAt).Length() < 0.1f)
+                    bag = uid;
+            }
+
+            Assert.That(bag, Is.Not.Null, "The bag left last round did not come back.");
+            Assert.That(entMan.GetComponent<StorageComponent>(bag!.Value).Container.ContainedEntities, Is.Empty, "The figurines came back in the bag.");
+            Assert.That(entMan.AllEntities<ST14FigurineComponent>(), Is.Empty, "The figurines of last round came back.");
 
             // the players are not kept: the body left last round did not come back with the save
             var player = pair.Player!.AttachedEntity;

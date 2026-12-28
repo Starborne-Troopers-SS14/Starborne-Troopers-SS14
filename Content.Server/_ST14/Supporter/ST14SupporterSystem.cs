@@ -35,6 +35,7 @@ public sealed partial class ST14SupporterSystem : EntitySystem
     public const int OocColorTier = 1;
     public const int GhostColorTier = 2;
     public const int NicknameTier = 2;
+    public const int FigurineTier = 3; // see ST14FigurineSystem
 
     private readonly Dictionary<NetUserId, int> _tiers = new();
     private readonly Dictionary<NetUserId, Choices> _choices = new();

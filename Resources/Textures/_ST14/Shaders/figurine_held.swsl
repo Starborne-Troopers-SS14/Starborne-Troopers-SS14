@@ -1,0 +1,30 @@
+// The figurine in somebody's hand, see ST14FigurineSystem. The sprite an item has in a hand is not a picture here but a
+// map of where the hand is, drawn for every side a person can be seen from: red and green are the column and the row of the
+// figurine's own picture seen at that place. So the very same figurine is held that stands on the table.
+// A pixel of the map takes up two by two pixels of the picture. The colours are taken as in figurine.swsl
+
+uniform sampler2D picture;
+
+const highp float SIZE = 64.0;
+
+void fragment() {
+    highp vec4 map = texture2D(TEXTURE, UV);
+    // how far into the pixel of the map, from its top left corner. The atlas is upside down
+    highp vec2 into = fract(UV / TEXTURE_PIXEL_SIZE);
+    highp vec2 pos = floor(map.rg * 255.0 + 0.5) + vec2(into.x, 1.0 - into.y) * 2.0;
+#ifdef HAS_DFDX
+    highp vec2 under = max(fwidth(pos), vec2(0.001));
+#else
+    highp vec2 under = vec2(1.0);
+#endif
+    highp vec2 zoom = 1.0 / under;
+    highp vec2 odd = abs(zoom - floor(zoom + 0.5));
+
+    highp vec2 whole = floor(pos + 0.01) + 0.5;
+    highp vec2 seam = floor(pos + 0.5);
+    highp vec2 shared = seam + clamp((pos - seam) * zoom, -0.5, 0.5);
+    highp vec2 at = max(odd.x, odd.y) < 0.02 ? whole : shared;
+
+    highp vec4 c = zTextureSpec(picture, vec2(at.x, SIZE - at.y) / SIZE);
+    COLOR = vec4(c.rgb / max(c.a, 0.001), c.a * map.a);
+}

@@ -3,8 +3,8 @@ using System.Numerics;
 using Content.Client._ST14.Lobby;
 using Content.Client._ST14.Supporter;
 using Content.Client.Lobby;
-using Content.Client.Lobby.UI.ProfileEditorControls;
 using Content.Shared._ST14.CCVar;
+using Content.Shared._ST14.Supporter;
 using Content.Shared.Preferences;
 using Robust.Client.Graphics;
 using Robust.Client.ResourceManagement;
@@ -51,7 +51,7 @@ public static class ST14SupporterStatus
 /// "Support" screen of the main menu and the lobby, built like the mode selection of the original: four tall service
 /// cards on a starfield, one per Boosty sponsorship, with rank chevrons, a slanted banner, the price and the perks, a metal
 /// plate under each card and the way to Boosty in the bottom bar. A card or its plate opens the perks of that tier:
-/// the ones that already work (OOC and ghost colour, weapon nickname) save the choice and send it to the server
+/// the ones that already work (OOC and ghost colour, weapon nickname, figurine) save the choice and send it to the server
 /// </summary>
 public sealed partial class ST14SupportScreen : ST14WarScreenBase
 {
@@ -100,8 +100,12 @@ public sealed partial class ST14SupportScreen : ST14WarScreenBase
 
     private Label _oocPreview = default!;
     private EntityPrototypeView _ghost = default!;
-    private ProfilePreviewSpriteView _figure = default!;
-    private ST14WoodenStand _stand = default!;
+    private ST14FigurineView _figurine = default!;
+    private ItemList _characterList = default!;
+    private Label _figurineName = default!;
+    private RichTextLabel _figurineNote = default!;
+    private readonly List<int> _characterSlots = new();
+    private bool _fillingCharacters;
     private EntityPrototypeView _weaponView = default!;
     private Label _weaponPreview = default!;
     private Label _mentionName = default!;
@@ -261,12 +265,12 @@ public sealed partial class ST14SupportScreen : ST14WarScreenBase
     {
         base.VisibilityChanged(newVisible);
 
-        // every visit starts at the cards; the figurine is the character the player has selected right now
+        // every visit starts at the cards; the characters may have changed since the last one
         if (!newVisible)
             return;
 
         ShowCards();
-        LoadFigure();
+        LoadCharacters();
     }
 
     /// <summary>
@@ -503,32 +507,45 @@ public sealed partial class ST14SupportScreen : ST14WarScreenBase
 
     private void BuildFigurine(BoxContainer main)
     {
-        // figurine of the selected character on a wooden stand
+        // on the left whose figurine it is and how the player gets it, on the right the figurine as it is in the game
         var figurine = Page("figurine", main);
         var figureRow = new BoxContainer { Orientation = BoxContainer.LayoutOrientation.Horizontal, SeparationOverride = 14, VerticalExpand = true };
-        var standCard = Card();
-        standCard.Root.HorizontalExpand = false;
-        standCard.Root.SetWidth = 380;
-        _stand = new ST14WoodenStand(ResCache) { VerticalExpand = true, HorizontalExpand = true, MinHeight = 400 };
-        _figure = new ProfilePreviewSpriteView
+        var side = new BoxContainer { Orientation = BoxContainer.LayoutOrientation.Vertical, SeparationOverride = 14, SetWidth = 420 };
+
+        var listCard = Card();
+        listCard.Body.AddChild(SectionTitle("st14-support-figurine-pick"));
+        _characterList = new ItemList { VerticalExpand = true, SelectMode = ItemList.ItemListSelectMode.Single };
+        _characterList.OnItemSelected += args =>
         {
-            Scale = new Vector2(5, 5),
-            HorizontalAlignment = HAlignment.Center,
-            VerticalAlignment = VAlignment.Bottom,
-            Margin = new Thickness(0, 0, 0, 92),
-            OverrideDirection = Direction.South,
+            if (_fillingCharacters)
+                return;
+
+            SaveChoice(ST14CVars.PerkFigurine, _characterSlots[args.ItemIndex]);
+            ShowFigurine();
         };
-        _stand.AddChild(_figure);
-        standCard.Body.AddChild(_stand);
-        figureRow.AddChild(standCard.Root);
+        listCard.Body.AddChild(_characterList);
+        side.AddChild(listCard.Root);
 
         var aboutCard = Card();
-        aboutCard.Body.AddChild(new Control { VerticalExpand = true });
+        aboutCard.Root.VerticalExpand = false;
         aboutCard.Body.AddChild(SectionTitle("st14-support-figurine-title"));
-        aboutCard.Body.AddChild(Text("st14-support-figurine-text", 700));
-        aboutCard.Body.AddChild(Text("st14-support-figurine-note", 700));
-        aboutCard.Body.AddChild(new Control { VerticalExpand = true });
-        figureRow.AddChild(aboutCard.Root);
+        // no cap from Text here: the column has a width of its own and the text wraps in it on any window
+        var about = new RichTextLabel { Margin = new Thickness(6, 4, 6, 4) };
+        about.SetMessage(FormattedMessage.FromMarkupOrThrow(Loc.GetString("st14-support-figurine-text")));
+        aboutCard.Body.AddChild(about);
+        _figurineNote = new RichTextLabel { Margin = new Thickness(6, 4, 6, 4) };
+        aboutCard.Body.AddChild(_figurineNote);
+        side.AddChild(aboutCard.Root);
+        figureRow.AddChild(side);
+
+        var figurineCard = Card();
+        _figurine = new ST14FigurineView(ResCache, _entMan, _protoMan) { VerticalExpand = true };
+        figurineCard.Body.AddChild(_figurine);
+        _figurineName = ST14HubStyle.Label(ResCache, string.Empty, ST14HubFont.SemiBold, 22, ST14HubStyle.Gold);
+        _figurineName.Align = Label.AlignMode.Center;
+        _figurineName.ClipText = true;
+        figurineCard.Body.AddChild(_figurineName);
+        figureRow.AddChild(figurineCard.Root);
         figurine.AddChild(figureRow);
     }
 
@@ -729,7 +746,7 @@ public sealed partial class ST14SupportScreen : ST14WarScreenBase
     /// <summary>
     /// Keeps a perk choice in the client cvars and sends all choices to the server, which uses them if the tier allows
     /// </summary>
-    private void SaveChoice(CVarDef<string> cvar, string value)
+    private void SaveChoice<T>(CVarDef<T> cvar, T value) where T : notnull
     {
         _cfg.SetCVar(cvar, value);
         _cfg.SaveToFile();
@@ -753,18 +770,55 @@ public sealed partial class ST14SupportScreen : ST14WarScreenBase
         _weaponPreview.Text = Loc.GetString("st14-support-nickname-preview", ("weapon", weapon), ("nickname", nick));
     }
 
-    private void LoadFigure()
+    /// <summary>
+    /// Fills the list of the figurine page: the character selected at the time first, then every trooper by name. The hive
+    /// has no figurines
+    /// </summary>
+    private void LoadCharacters()
     {
-        var name = _player.LocalSession?.Name ?? string.Empty;
-        if (_prefs.ServerDataLoaded && _prefs.Preferences?.SelectedCharacter is HumanoidCharacterProfile profile)
+        _mentionName.Text = (_player.LocalSession?.Name ?? string.Empty).ToUpperInvariant();
+
+        _fillingCharacters = true;
+        _characterList.Clear();
+        _characterSlots.Clear();
+
+        _characterList.AddItem(Loc.GetString("st14-support-figurine-selected"));
+        _characterSlots.Add(ST14PerkChoicesEvent.SelectedCharacter);
+
+        if (_prefs.ServerDataLoaded && _prefs.Preferences is { } preferences)
         {
-            _figure.LoadPreview(profile);
-            if (!string.IsNullOrWhiteSpace(profile.Name))
-                name = profile.Name;
+            foreach (var (slot, character) in preferences.Characters.OrderBy(c => c.Key))
+            {
+                if (!SharedST14FigurineSystem.CanShow(character))
+                    continue;
+
+                _characterList.AddItem(character.Name);
+                _characterSlots.Add(slot);
+            }
         }
 
-        _stand.Plate = name;
-        _mentionName.Text = (_player.LocalSession?.Name ?? name).ToUpperInvariant();
+        _characterList[Math.Max(0, _characterSlots.IndexOf(_cfg.GetCVar(ST14CVars.PerkFigurine)))].Selected = true;
+        _fillingCharacters = false;
+        ShowFigurine();
+    }
+
+    /// <summary>
+    /// Shows the figurine of the picked character, the one the server would hand out
+    /// </summary>
+    private void ShowFigurine()
+    {
+        HumanoidCharacterProfile? character = null;
+        if (_prefs.ServerDataLoaded && _prefs.Preferences is { } preferences)
+        {
+            if (!preferences.Characters.TryGetValue(_cfg.GetCVar(ST14CVars.PerkFigurine), out character) || !SharedST14FigurineSystem.CanShow(character))
+                character = preferences.SelectedCharacter;
+        }
+
+        var shown = character != null && SharedST14FigurineSystem.CanShow(character);
+        _figurine.SetLook(shown ? _entMan.System<ST14FigurineSystem>().GetLook(character!, _player.LocalSession) : null);
+        _figurineName.Text = shown ? character!.Name : string.Empty;
+        _figurineNote.SetMessage(FormattedMessage.FromMarkupOrThrow(
+            Loc.GetString(shown || character == null ? "st14-support-figurine-note" : "st14-support-figurine-bug")));
     }
 
     private void UpdatePerkSide()
@@ -1181,74 +1235,5 @@ public sealed class ST14StampControl : Control
         var size = PixelSize;
         var stamp = new Vector2(size.X * 0.9f, size.Y * 0.62f);
         ST14ClassifiedStamp.DrawStamp(handle, _cache, _text, size / 2, stamp, -6f, stamp.Y / 56f);
-    }
-}
-
-/// <summary>
-/// Wooden plinth for the character figurine: a soft spotlight from above, a shadow under the figure, a stepped wooden
-/// base with bevels and grain and a brass plate carrying the character name
-/// </summary>
-public sealed class ST14WoodenStand : Control
-{
-    private readonly IResourceCache _cache;
-    private readonly Texture _glow;
-
-    public string Plate = string.Empty;
-
-    public ST14WoodenStand(IResourceCache cache)
-    {
-        _cache = cache;
-        _glow = cache.GetResource<TextureResource>("/Textures/_ST14/Interface/Lobby/soft_glow.png").Texture;
-    }
-
-    protected override void Draw(DrawingHandleScreen handle)
-    {
-        base.Draw(handle);
-
-        var size = PixelSize;
-        var s = UIScale;
-        var top = size.Y - 100 * s;
-        var cx = size.X / 2;
-
-        // spotlight falling on the figure and its shadow on the top board
-        handle.DrawTextureRect(_glow, new UIBox2(cx - size.X * 0.45f, 0, cx + size.X * 0.45f, top + 10 * s),
-            Color.FromHex("#F7D68C").WithAlpha(0.16f));
-        handle.DrawTextureRect(_glow, new UIBox2(cx - 70 * s, top - 14 * s, cx + 70 * s, top + 10 * s), Color.Black.WithAlpha(0.55f));
-
-        void Board(float left, float right, float y, float height, Color face)
-        {
-            var box = new UIBox2(cx - left * s, y, cx + right * s, y + height * s);
-            handle.DrawRect(box, face);
-            // bevel: light top edge, dark bottom edge
-            handle.DrawRect(new UIBox2(box.Left, box.Top, box.Right, box.Top + 2 * s), Color.White.WithAlpha(0.18f));
-            handle.DrawRect(new UIBox2(box.Left, box.Bottom - 3 * s, box.Right, box.Bottom), Color.Black.WithAlpha(0.35f));
-            // grain
-            for (var i = 1; i < height / 7; i++)
-            {
-                var gy = y + i * 7 * s;
-                handle.DrawLine(new Vector2(box.Left + 6 * s, gy), new Vector2(box.Right - 6 * s, gy + (i % 2 == 0 ? 1 : -1) * s),
-                    Color.FromHex("#3A2210").WithAlpha(0.35f));
-            }
-        }
-
-        Board(118, 118, top, 16, Color.FromHex("#8C5A32"));
-        Board(100, 100, top + 16 * s, 56, Color.FromHex("#6E4526"));
-        Board(132, 132, top + 72 * s, 18, Color.FromHex("#7C4E2B"));
-
-        // brass name plate with screws
-        var plate = new UIBox2(cx - 82 * s, top + 30 * s, cx + 82 * s, top + 58 * s);
-        handle.DrawRect(plate, Color.FromHex("#C9A253"));
-        handle.DrawRect(new UIBox2(plate.Left, plate.Top, plate.Right, plate.Top + 2 * s), Color.FromHex("#F2D58A"));
-        handle.DrawRect(plate, Color.FromHex("#6B5226"), false);
-        handle.DrawCircle(new Vector2(plate.Left + 6 * s, plate.Center.Y), 2 * s, Color.FromHex("#6B5226"));
-        handle.DrawCircle(new Vector2(plate.Right - 6 * s, plate.Center.Y), 2 * s, Color.FromHex("#6B5226"));
-
-        if (string.IsNullOrEmpty(Plate))
-            return;
-
-        var font = ST14HubStyle.Font(_cache, ST14HubFont.Medium, Math.Max(8, (int) (13 * s)));
-        var text = Plate.Length > 22 ? Plate[..22] : Plate;
-        var dims = handle.GetDimensions(font, text, 1f);
-        handle.DrawString(font, plate.Center - dims / 2, text, 1f, Color.FromHex("#2A1A08"));
     }
 }

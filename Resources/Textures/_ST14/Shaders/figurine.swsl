@@ -1,0 +1,26 @@
+// The picture of a figurine, see ST14FigurineSystem. A person's sprite is drawn at half its size, so at the usual zoom a
+// pixel of the picture is a pixel of the screen, and wherever it takes a whole number of them it is drawn sharp as it is.
+// At any other zoom plain drawing makes some pixels wider than others or loses them and a face this small falls apart:
+// there a pixel of the screen that lies on two pixels of the picture takes its share of both.
+// The colours in the picture are multiplied by their opacity already, drawing into a texture leaves them so.
+
+void fragment() {
+    highp vec2 pos = UV / TEXTURE_PIXEL_SIZE;
+#ifdef HAS_DFDX
+    // pixels of the picture under one pixel of the screen
+    highp vec2 under = max(fwidth(pos), vec2(0.001));
+#else
+    highp vec2 under = vec2(1.0);
+#endif
+    highp vec2 zoom = 1.0 / under;
+    highp vec2 odd = abs(zoom - floor(zoom + 0.5));
+
+    // the little shift keeps all pixels on the same side when the middles of the screen's fall right between two
+    highp vec2 whole = floor(pos + 0.01) + 0.5;
+    highp vec2 seam = floor(pos + 0.5);
+    highp vec2 shared = seam + clamp((pos - seam) * zoom, -0.5, 0.5);
+    highp vec2 at = max(odd.x, odd.y) < 0.02 ? whole : shared;
+
+    highp vec4 c = zTexture(at * TEXTURE_PIXEL_SIZE);
+    COLOR = vec4(c.rgb / max(c.a, 0.001), c.a);
+}
