@@ -3,3 +3,5 @@
   id: ST14ZLevelEye
   save: false
   categories: [ HideSpawnMenu ]
+  components:
+  - type: Eye # how far the level is loaded around it, see ST14WorldRangeSystem

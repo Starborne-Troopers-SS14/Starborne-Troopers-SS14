@@ -209,14 +209,14 @@ public sealed partial class ST14SettingsScreen : Control
                 label.ClipText = true;
                 break;
             // name column of the option rows is 400 px wide, too much for the windows of the original
-            // a fixed column, so the sliders and drop downs of every row start at the same x; a cut name shows in full
-            // on hover
+            // a fixed column, so the sliders and drop downs of every row start at the same x; on hover a name shows the
+            // hint of its row, without one itself in full
             case Label { MinWidth: 400 } rowName:
                 rowName.MinWidth = 300;
                 rowName.SetWidth = 300;
                 rowName.ClipText = true;
                 rowName.Margin = new Thickness(0, 0, 12, 0);
-                rowName.ToolTip = rowName.Text;
+                rowName.ToolTip = rowName.Parent?.ToolTip ?? rowName.Parent?.Parent?.ToolTip ?? rowName.Text;
                 rowName.MouseFilter = MouseFilterMode.Pass;
                 break;
             case ScrollContainer scroll:

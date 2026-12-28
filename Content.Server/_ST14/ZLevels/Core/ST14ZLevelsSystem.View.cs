@@ -13,21 +13,23 @@ using Robust.Shared.Analyzers;
 using Robust.Shared.Map;
 using Robust.Shared.Player;
 using Robust.Shared.Prototypes;
-using Robust.Shared.Timing;
 
 namespace Content.Server._ST14.ZLevels.Core;
 
 public sealed partial class ST14ZLevelsSystem
 {
-    [Dependency] private IGameTiming _timing = default!;
     [Dependency] private SharedActionsSystem _actions = default!;
+    [Dependency] private SharedEyeSystem _eye = default!; // ST14
     [Dependency] private ViewSubscriberSystem _viewSubscriber = default!;
     [Dependency] private SharedPopupSystem _popup = default!;
 
     private readonly EntProtoId _zEyeProto = "ST14ZLevelEye";
 
-    private readonly TimeSpan _zLevelViewerUpdateRate = TimeSpan.FromSeconds(1f);
-    private TimeSpan _nextZLevelViewerUpdate = TimeSpan.Zero;
+    /// <summary>
+    /// ST14: tiles a viewer gets away from their eyes on the other levels before those follow. They used to follow once a
+    /// second, a runner was up to six tiles ahead of what was loaded there
+    /// </summary>
+    private const float EyeLag = 1f;
 
     private void InitView()
     {
@@ -54,10 +56,6 @@ public sealed partial class ST14ZLevelsSystem
 
     private void UpdateView(float frameTime)
     {
-        if (_timing.CurTime < _nextZLevelViewerUpdate)
-            return;
-        _nextZLevelViewerUpdate = _timing.CurTime + _zLevelViewerUpdateRate;
-
         var query = EntityQueryEnumerator<ST14ZLevelViewerComponent, TransformComponent>();
         while (query.MoveNext(out var uid, out var viewer, out var xform))
         {
@@ -68,7 +66,9 @@ public sealed partial class ST14ZLevelsSystem
                 if (TerminatingOrDeleted(eye))
                     continue;
 
-                _transform.SetWorldPosition(eye, worldPosition);
+                MatchRange(uid, eye);
+                if ((_transform.GetWorldPosition(eye) - worldPosition).LengthSquared() >= EyeLag * EyeLag)
+                    _transform.SetWorldPosition(eye, worldPosition);
             }
         }
     }
@@ -140,6 +140,7 @@ public sealed partial class ST14ZLevelsSystem
             var newEye = SpawnAtPosition(_zEyeProto, new EntityCoordinates(mapUidBelow, globalPos));
 
             Transform(newEye).GridTraversal = false;
+            MatchRange(ent, newEye);
             _viewSubscriber.AddViewSubscriber(newEye, actor.PlayerSession);
             eyes.Add(newEye);
         }
@@ -153,8 +154,18 @@ public sealed partial class ST14ZLevelsSystem
             var newEye = SpawnAtPosition(_zEyeProto, new EntityCoordinates(mapUidAbove, globalPos));
 
             Transform(newEye).GridTraversal = false;
+            MatchRange(ent, newEye);
             _viewSubscriber.AddViewSubscriber(newEye, actor.PlayerSession);
             eyes.Add(newEye);
         }
+    }
+
+    /// <summary>
+    /// ST14: the other levels are loaded as far around the viewer as their own one
+    /// </summary>
+    private void MatchRange(EntityUid viewer, EntityUid eye)
+    {
+        if (TryComp<EyeComponent>(viewer, out var own))
+            _eye.SetPvsScale(eye, own.PvsScale);
     }
 }
