@@ -1,4 +1,5 @@
 using System.Linq;
+using Content.Shared._ST14.Hellwalls;
 using Content.Shared._ST14.Hive;
 using Content.Shared._ST14.Hive.Components;
 using Content.Shared._ST14.MainHub;
@@ -121,7 +122,8 @@ public sealed partial class ST14HiveSystem : EntitySystem
             if (hit == ent.Owner || HasComp<ST14HiveMemberComponent>(hit) || HasComp<ST14HiveQueenComponent>(hit))
                 continue;
 
-            damage += args.BaseDamage.GetTotal().Float();
+            var share = TryComp<ST14BreakableWallComponent>(hit, out var wall) ? wall.EvolutionShare : 1f;
+            damage += args.BaseDamage.GetTotal().Float() * share;
         }
 
         AddEvolutionPoints(ent.AsNullable(), damage * ent.Comp.PointsPerDamage);

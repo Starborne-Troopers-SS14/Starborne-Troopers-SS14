@@ -1,3 +1,4 @@
+using Content.Server._ST14.ZLevels.Core;
 using Content.Shared._ST14.ZLevels.Core.Components;
 using Content.Shared._ST14.Hellwalls;
 using Robust.Shared.Map.Components;
@@ -7,6 +8,7 @@ namespace Content.Server._ST14.Hellwalls;
 public sealed partial class ST14HellStairsSystem : EntitySystem
 {
     [Dependency] private SharedMapSystem _map = default!;
+    [Dependency] private ST14BreakableWallSystem _breakable = default!;
 
     public override void Initialize()
     {
@@ -16,6 +18,20 @@ public sealed partial class ST14HellStairsSystem : EntitySystem
         SubscribeLocalEvent<ST14HellStairsComponent, MoveEvent>(OnMove);
         SubscribeLocalEvent<ST14HellStairsComponent, AnchorStateChangedEvent>(OnAnchorChanged);
         SubscribeLocalEvent<ST14HellStairsComponent, ComponentShutdown>(OnShutdown);
+        SubscribeLocalEvent<ST14ZLevelMapNetworkUpdatedEvent>(OnNetworkUpdated);
+    }
+
+    /// <summary>
+    /// A saved sector comes without the steps, and nothing is initialised anew on it
+    /// </summary>
+    private void OnNetworkUpdated(ST14ZLevelMapNetworkUpdatedEvent args)
+    {
+        var query = AllEntityQuery<ST14HellStairsComponent>();
+        while (query.MoveNext(out var uid, out var stairs))
+        {
+            if (stairs.Spawned.Count == 0 && LifeStage(uid) >= EntityLifeStage.MapInitialized)
+                Rebuild((uid, stairs));
+        }
     }
 
     private void OnMapInit(Entity<ST14HellStairsComponent> ent, ref MapInitEvent args)
@@ -74,6 +90,7 @@ public sealed partial class ST14HellStairsSystem : EntitySystem
             Dirty(step, ground);
 
             ent.Comp.Spawned.Add(step);
+            _breakable.AddPiece(ent, step);
         }
     }
 

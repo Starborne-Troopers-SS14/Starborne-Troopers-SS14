@@ -1,3 +1,4 @@
+using Content.Server._ST14.ZLevels.Core;
 using Content.Shared._ST14.Hellwalls;
 using Robust.Shared.Map.Components;
 
@@ -6,6 +7,7 @@ namespace Content.Server._ST14.Hellwalls;
 public sealed partial class ST14HellGateSystem : EntitySystem
 {
     [Dependency] private SharedMapSystem _map = default!;
+    [Dependency] private ST14BreakableWallSystem _breakable = default!;
 
     public override void Initialize()
     {
@@ -15,6 +17,20 @@ public sealed partial class ST14HellGateSystem : EntitySystem
         SubscribeLocalEvent<ST14HellGateComponent, MoveEvent>(OnMove);
         SubscribeLocalEvent<ST14HellGateComponent, AnchorStateChangedEvent>(OnAnchorChanged);
         SubscribeLocalEvent<ST14HellGateComponent, ComponentShutdown>(OnShutdown);
+        SubscribeLocalEvent<ST14ZLevelMapNetworkUpdatedEvent>(OnNetworkUpdated);
+    }
+
+    /// <summary>
+    /// A saved sector comes without the parts, and nothing is initialised anew on it
+    /// </summary>
+    private void OnNetworkUpdated(ST14ZLevelMapNetworkUpdatedEvent args)
+    {
+        var query = AllEntityQuery<ST14HellGateComponent>();
+        while (query.MoveNext(out var uid, out var gate))
+        {
+            if (gate.Spawned.Count == 0 && LifeStage(uid) >= EntityLifeStage.MapInitialized)
+                Rebuild((uid, gate));
+        }
     }
 
     private void OnMapInit(Entity<ST14HellGateComponent> ent, ref MapInitEvent args)
@@ -60,7 +76,9 @@ public sealed partial class ST14HellGateSystem : EntitySystem
         for (var i = 0; i < ent.Comp.Parts.Count; i++)
         {
             var coords = _map.GridTileToLocal(gridUid, grid, origin + side * i);
-            ent.Comp.Spawned.Add(SpawnAttachedTo(ent.Comp.Parts[i], coords, rotation: facing.ToAngle()));
+            var part = SpawnAttachedTo(ent.Comp.Parts[i], coords, rotation: facing.ToAngle());
+            ent.Comp.Spawned.Add(part);
+            _breakable.AddPiece(ent, part);
         }
     }
 

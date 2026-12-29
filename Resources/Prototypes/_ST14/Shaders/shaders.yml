@@ -54,6 +54,12 @@
   kind: source
   path: "/Textures/_ST14/Shaders/support_color.swsl"
 
+# cracks of a wall the bugs are breaking down, see ST14WallCracksSystem
+- type: shader
+  id: ST14WallCracks
+  kind: source
+  path: "/Textures/_ST14/Shaders/wall_cracks.swsl"
+
 # people walking, see ST14WalkAnimationSystem
 - type: shader
   id: ST14Walk

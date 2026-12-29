@@ -16,7 +16,7 @@
   drivenOutBelow: 3
   trashComponents: [ Puddle, ST14TunnelWorker, ST14Figurine ] # new workers come up next round, supporters get new figurines
   unsaveableComponents: [ KillTracker ]
-  trashDecalTags: [ ST14BloodSplatter, ST14BloodDrip, ST14BloodPool, ST14BugBlood ]
+  trashDecalTags: [ ST14BloodSplatter, ST14BloodDrip, ST14BloodPool, ST14BugBlood, ST14WallDebris ]
   layers: ST14PlanetSector # four levels: -1 rock with the caves in it, 0 the sector, +1 roofs, +2 sky
 
 # One kind of ground per terrain of the galaxy map (index = terrain number from 0). A sector nobody has fought over yet gets

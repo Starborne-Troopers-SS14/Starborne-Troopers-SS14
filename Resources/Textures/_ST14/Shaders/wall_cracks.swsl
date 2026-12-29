@@ -1,0 +1,60 @@
+// The cracks, dents and holes in a wall the bugs are at, see ST14WallCracksSystem. The picture of the wall itself is made
+// darker and lighter where the sheet of cracks says so (Tools/_ST14/gen_wall_cracks.py tells what is in it). So whichever
+// of the hundreds of pieces the wall is put together from, nothing is ever drawn past its edge.
+// Places are pixels, x to the right, y up.
+
+uniform sampler2D cracks;
+// how much of the strength of the wall is gone, 0 to 1
+uniform highp float wear;
+// the size of the frame, and the place in it of the middle of the tile the wall stands on
+uniform highp vec2 frame;
+uniform highp vec2 middle;
+// which cell of the sheet, 1 to turn it over from left to right
+uniform highp float cell;
+uniform highp float mirror;
+// 1 for the cell without an end
+uniform highp float endless;
+// for the leaves of a gate: how far each has gone to its side
+uniform highp float slide;
+
+varying highp vec2 localUV;
+
+const highp vec2 SHEET = vec2(384.0, 96.0);
+const highp vec2 CELL = vec2(64.0, 96.0);
+// the middle of the tile in a cell
+const highp vec2 CELL_MIDDLE = vec2(32.0, 16.0);
+const highp float FIELD = 64.0;
+
+void vertex() {
+    localUV = tCoord2;
+}
+
+void fragment() {
+    COLOR = zTexture(UV);
+
+    highp vec2 p = floor(localUV * frame) - middle;
+
+    // what is between two leaves that went apart is no leaf
+    highp float there = 1.0;
+    if (slide > 0.0) {
+        p.x += p.x < 0.0 ? slide : -slide;
+        there = localUV.x * frame.x - middle.x < 0.0 ? step(p.x, -0.5) : step(-0.5, p.x);
+    }
+
+    if (mirror > 0.5)
+        p.x = -1.0 - p.x;
+
+    highp vec2 t;
+    if (endless > 0.5) {
+        highp float storey = floor(p.y / FIELD);
+        t = vec2(mod(p.x + 32.0 * storey, FIELD), CELL.y - FIELD + p.y - storey * FIELD);
+    } else {
+        t = p + CELL_MIDDLE;
+        there *= step(-0.5, t.x) * step(t.x, CELL.x - 0.5) * step(-0.5, t.y) * step(t.y, CELL.y - 0.5);
+    }
+
+    // red: darker, green: lighter, blue: from which wear on
+    highp vec4 mark = texture2D(cracks, (vec2(cell * CELL.x, 0.0) + clamp(t, vec2(0.0), CELL - 1.0) + 0.5) / SHEET);
+    there *= step(mark.b, wear);
+    COLOR.rgb = COLOR.rgb * (1.0 - 0.88 * mark.r * there) + 0.055 * mark.g * there;
+}

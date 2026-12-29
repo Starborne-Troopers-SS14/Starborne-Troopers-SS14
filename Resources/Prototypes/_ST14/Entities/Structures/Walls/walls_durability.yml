@@ -1,0 +1,140 @@
+# How much the walls, stairs and gates of the engineers take before the bugs are through. All the numbers are in this file.
+# Only the hive hurts them (ST14BreakableWall): bullets, blasts and the weapons of the troopers do nothing.
+#
+# A warrior alone is to need three minutes for a wall and a tiger alone two. With blows that never stop it is this long, in
+# minutes and seconds (SiegeTest in ST14WallDamageTest measures it):
+#
+#                 a blow      from one       3610, wall    4510, gate
+#                 takes off   to the next    and stairs
+#   warrior       14 + 2      0.80 s         3:00          3:45
+#   tiger         24 + 2      0.87 s         2:00          2:30
+#   brain bug     15          1.03 s         4:08          5:10
+#   4 warriors    they spur each other on    0:38          0:48
+#   larva         nothing                    never         never
+#
+# time = (strength / what a blow takes off - 1) * from one to the next. A blow falls on a whole tick, there are 30 a second.
+# The cracks on the picture go by the share of the strength that is gone, so nothing else has to change with it.
+
+# The claws of a tiger do 1.6 times the damage of those of a warrior in the same time, and it is to be 1.5 times as fast
+# here: two more for every slash of either make up for it
+- type: damageModifierSet
+  id: ST14HellStrength
+  flatReductions:
+    Slash: -2
+    Piercing: 5 # the teeth of a larva
+
+# What a whole thing and the pieces of it have in common. A piece keeps no damage, it passes the blow on
+- type: entity
+  abstract: true
+  id: ST14HellStrengthPiece
+  components:
+  - type: ST14BreakableWall
+    evolutionShare: 0.08 # some 50 points for a wall, as for a pylon. With all of them a warrior would be a tiger in half a minute
+  - type: Damageable
+    damageModifierSet: ST14HellStrength
+  - type: MeleeSound
+    soundGroups:
+      Brute:
+        collection: ST14WallHit
+
+- type: entity
+  abstract: true
+  parent: ST14HellStrengthPiece
+  id: ST14HellStrengthWall
+  components:
+  - type: Injurable
+    damageContainer: StructuralInorganic
+  - type: Destructible
+    generateOverkillThreshold: false # it would be written into the saves of the sectors with today's numbers
+    thresholds:
+    - trigger:
+        !type:DamageTrigger
+        damage: 3610
+      behaviors:
+      - !type:PlaySoundBehavior
+        sound:
+          collection: ST14WallBreak
+      - !type:DoActsBehavior
+        acts: [ "Destruction" ]
+
+- type: entity
+  abstract: true
+  parent: ST14HellStrengthPiece
+  id: ST14HellStrengthGate
+  components:
+  - type: ST14BreakableWall
+    cracks: Gate
+  - type: Injurable
+    damageContainer: StructuralInorganic
+  - type: Destructible
+    generateOverkillThreshold: false
+    thresholds:
+    - trigger:
+        !type:DamageTrigger
+        damage: 4510
+      behaviors:
+      - !type:PlaySoundBehavior
+        sound:
+          collection: ST14WallBreak
+      - !type:DoActsBehavior
+        acts: [ "Destruction" ]
+
+- type: soundCollection
+  id: ST14WallHit
+  files:
+  - /Audio/_ST14/Structures/Walls/hit_1.ogg
+  - /Audio/_ST14/Structures/Walls/hit_2.ogg
+  - /Audio/_ST14/Structures/Walls/hit_3.ogg
+  - /Audio/_ST14/Structures/Walls/hit_4.ogg
+  - /Audio/_ST14/Structures/Walls/hit_5.ogg
+
+- type: soundCollection
+  id: ST14WallBreak
+  files:
+  - /Audio/_ST14/Structures/Walls/collapse_1.ogg
+  - /Audio/_ST14/Structures/Walls/collapse_2.ogg
+  - /Audio/_ST14/Structures/Walls/collapse_3.ogg
+
+# The server puts one on every tile of a wall that comes down, each client throws the dust and the bits there for itself
+# (ST14WallCollapseSystem)
+- type: entity
+  id: ST14WallCollapse
+  categories: [ HideSpawnMenu ]
+  save: false
+  components:
+  - type: Transform
+    anchored: false
+  - type: ST14WallCollapse
+  - type: TimedDespawn
+    lifetime: 0.5
+
+- type: entity
+  id: ST14WallChip
+  categories: [ HideSpawnMenu ]
+  save: false
+  components:
+  - type: Transform
+    anchored: false
+  - type: Sprite
+    sprite: _ST14/Structures/Walls/wall_debris.rsi
+    state: chip1
+    drawdepth: Effects
+    noRot: true
+  - type: AnimationPlayer
+  - type: TimedDespawn
+    lifetime: 1.6
+
+- type: entity
+  id: ST14WallDust
+  categories: [ HideSpawnMenu ]
+  save: false
+  components:
+  - type: Transform
+    anchored: false
+  - type: Sprite
+    sprite: _ST14/Structures/Walls/wall_dust.rsi
+    state: dust1
+    drawdepth: Effects
+    noRot: true
+  - type: TimedDespawn
+    lifetime: 0.88 # its nine frames take 0.9 s and would begin anew
