@@ -2,7 +2,6 @@ using System.Numerics;
 using Content.Shared._ST14.Sectors;
 using Content.Shared._ST14.ZLevels.Core.Components;
 using Robust.Client.Graphics;
-using SixLabors.ImageSharp.PixelFormats;
 
 namespace Content.Client._ST14.Sectors;
 
@@ -29,37 +28,19 @@ public sealed class ST14UndergroundChart
     public bool Blank = true;
 
     /// <summary>
-    /// What is drawn of it so far, see <see cref="ST14BattleMapClientSystem.UndergroundPicture"/>
+    /// What is drawn of it so far, null as long as there is nothing on it
     /// </summary>
-    internal OwnedTexture? Picture;
-
-    /// <summary>
-    /// The squares of the picture that have to be painted anew, each once
-    /// </summary>
-    internal readonly Queue<int> Stale = new();
-    internal readonly bool[] IsStale = new bool[ST14BattleMapClientSystem.Patches * ST14BattleMapClientSystem.Patches];
+    internal ST14MapPicture? Picture;
 }
 
 /// <summary>
-/// Keeps the maps of the caves and paints them square by square, only where something has changed. So the map can be
-/// drawn while somebody walks, and a frame never takes longer for it
+/// Keeps the maps of the caves. They can be drawn while somebody walks: only what has changed is painted anew
 /// </summary>
 public sealed partial class ST14BattleMapClientSystem
 {
-    /// <summary>
-    /// Tiles along the side of a square that is painted at once, and how many squares a level is across
-    /// </summary>
-    private const int Patch = 16;
-    internal const int Patches = (ST14UndergroundSheet.Size + Patch - 1) / Patch;
-
-    private const int PatchesPerFrame = 40;
-
-    [Dependency] private IClyde _clyde = default!;
-
     private readonly Dictionary<int, ST14UndergroundChart> _charts = new();
     private readonly List<int> _news = new();
     private bool _wasUnderground;
-    private readonly Rgba32[] _patch = new Rgba32[Patch * CaveScale * Patch * CaveScale];
 
     /// <summary>
     /// The player is in the caves under a sector of the battle: the map shows those, not the ground above
@@ -91,11 +72,12 @@ public sealed partial class ST14BattleMapClientSystem
     }
 
     /// <summary>
-    /// The picture of the caves under a sector, see-through where nobody has been. Null without anything on it
+    /// The caves under a sector for a map that shows a tile <paramref name="zoom"/> pixels wide, see-through where nobody
+    /// has been. Null without anything on it
     /// </summary>
-    public Texture? UndergroundPicture(int cell)
+    public Texture? UndergroundPicture(int cell, float zoom)
     {
-        return _charts.TryGetValue(cell, out var chart) ? chart.Picture : null;
+        return _charts.TryGetValue(cell, out var chart) ? chart.Picture?.For(zoom) : null;
     }
 
     private void OnUnderground(ST14UndergroundMapEvent ev)
@@ -112,17 +94,15 @@ public sealed partial class ST14BattleMapClientSystem
             chart.Sheet.Clear();
             chart.Caves = ev.Caves;
             chart.Blank = true;
-            for (var i = 0; chart.Picture != null && i < chart.IsStale.Length; i++)
-            {
-                Outdate(chart, i);
-            }
+            chart.Picture?.OutdateAll();
         }
 
         chart.Sheet.Unpack(ev.Runs, _news);
         chart.Blank &= _news.Count == 0;
         foreach (var at in _news)
         {
-            Outdate(chart, at % ST14UndergroundSheet.Size, at / ST14UndergroundSheet.Size);
+            chart.Picture ??= CavePicture(chart.Sheet, ev.Cell);
+            chart.Picture.Outdate(at % ST14UndergroundSheet.Size, at / ST14UndergroundSheet.Size, CaveReach);
         }
 
         // they never go away again
@@ -130,6 +110,12 @@ public sealed partial class ST14BattleMapClientSystem
             FindExits(chart);
 
         Changed?.Invoke();
+    }
+
+    private ST14MapPicture CavePicture(ST14UndergroundSheet sheet, int cell)
+    {
+        return new ST14MapPicture(_clyde, $"st14-battle-map-caves-{cell}",
+            (left, bottom, size, pixels) => PaintCaves(sheet, cell, left, bottom, size, pixels));
     }
 
     /// <summary>
@@ -151,26 +137,6 @@ public sealed partial class ST14BattleMapClientSystem
         }
     }
 
-    private static void Outdate(ST14UndergroundChart chart, int x, int y)
-    {
-        for (var py = Math.Max(0, y - CaveReach) / Patch; py <= Math.Min(ST14UndergroundSheet.Size - 1, y + CaveReach) / Patch; py++)
-        {
-            for (var px = Math.Max(0, x - CaveReach) / Patch; px <= Math.Min(ST14UndergroundSheet.Size - 1, x + CaveReach) / Patch; px++)
-            {
-                Outdate(chart, py * Patches + px);
-            }
-        }
-    }
-
-    private static void Outdate(ST14UndergroundChart chart, int patch)
-    {
-        if (chart.IsStale[patch])
-            return;
-
-        chart.IsStale[patch] = true;
-        chart.Stale.Enqueue(patch);
-    }
-
     public override void Update(float frameTime)
     {
         base.Update(frameTime);
@@ -180,44 +146,5 @@ public sealed partial class ST14BattleMapClientSystem
 
         _wasUnderground = !_wasUnderground;
         Changed?.Invoke();
-    }
-
-    public override void FrameUpdate(float frameTime)
-    {
-        base.FrameUpdate(frameTime);
-
-        var left = PatchesPerFrame;
-        foreach (var (cell, chart) in _charts)
-        {
-            while (left > 0 && chart.Stale.TryDequeue(out var patch))
-            {
-                left--;
-                chart.IsStale[patch] = false;
-                chart.Picture ??= EmptyPicture(cell);
-                Paint(chart, cell, patch);
-            }
-        }
-    }
-
-    private OwnedTexture EmptyPicture(int cell)
-    {
-        var size = new Vector2i(ST14UndergroundSheet.Size, ST14UndergroundSheet.Size) * CaveScale;
-        var picture = _clyde.CreateBlankTexture<Rgba32>(size, $"st14-battle-map-caves-{cell}", Smooth);
-
-        // it comes with whatever was in the memory before
-        picture.SetSubImage(Vector2i.Zero, size, new ReadOnlySpan<Rgba32>(new Rgba32[size.X * size.Y]));
-        return picture;
-    }
-
-    private void Paint(ST14UndergroundChart chart, int cell, int patch)
-    {
-        var left = patch % Patches * Patch;
-        var bottom = patch / Patches * Patch;
-        var size = new Vector2i(Math.Min(Patch, ST14UndergroundSheet.Size - left), Math.Min(Patch, ST14UndergroundSheet.Size - bottom));
-        PaintCaves(chart.Sheet, cell, left, bottom, size, _patch);
-
-        // rows of a picture go down, rows of a map go up
-        var corner = new Vector2i(left, ST14UndergroundSheet.Size - bottom - size.Y) * CaveScale;
-        chart.Picture!.SetSubImage(corner, size * CaveScale, new ReadOnlySpan<Rgba32>(_patch, 0, size.X * size.Y * CaveScale * CaveScale));
     }
 }

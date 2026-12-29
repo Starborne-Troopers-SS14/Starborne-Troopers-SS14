@@ -15,19 +15,9 @@ namespace Content.Client._ST14.Sectors;
 public sealed partial class ST14BattleMapClientSystem
 {
     /// <summary>
-    /// Pixels of the picture along the side of a tile: a tunnel is only a few tiles wide
-    /// </summary>
-    internal const int CaveScale = 2;
-
-    /// <summary>
     /// How far from a tile the picture depends on it: a wall is drawn darker towards its foot
     /// </summary>
     private const int CaveReach = 5;
-
-    /// <summary>
-    /// Tiles over which the edge of the sector sinks into the dark
-    /// </summary>
-    private const float CaveEdge = 12f;
 
     private static readonly Vector3 CaveRockDark = new(46, 42, 42);
     private static readonly Vector3 CaveRockLight = new(70, 64, 62);
@@ -41,8 +31,6 @@ public sealed partial class ST14BattleMapClientSystem
     private static readonly Vector3 ChasmRim = new(226, 96, 54);
     private static readonly Vector3 UnseenBack = new(20, 22, 25);
     private static readonly Vector3 UnseenLine = new(66, 74, 84);
-
-    private static readonly Vector2[] EdgeNormals = Enumerable.Range(0, 6).Select(ST14SectorGeometry.EdgeNormal).ToArray();
 
     private readonly Dictionary<ST14UndergroundTile, Texture> _caveSamples = new();
     private Texture? _unseenLines;
@@ -93,19 +81,29 @@ public sealed partial class ST14BattleMapClientSystem
             }
         }
 
-        const int size = across * CaveScale;
+        const int size = across * Scale;
         var pixels = new Rgba32[size * size];
         PaintCaves(sheet, 0, from, from, new Vector2i(across, across), pixels);
-        using var image = new Image<Rgba32>(size, size);
-        for (var y = 0; y < size; y++)
+        for (var i = 0; tile == ST14UndergroundTile.Unknown && i < pixels.Length; i++)
         {
-            for (var x = 0; x < size; x++)
-            {
-                image[x, y] = tile != ST14UndergroundTile.Unknown ? pixels[y * size + x] : Pixel((x + y) % (size / 2) < size / 8 ? UnseenLine : UnseenBack);
-            }
+            pixels[i] = ST14MapBrush.Pixel((i % size + i / size) % (size / 2) < size / 8 ? UnseenLine : UnseenBack);
         }
 
-        return _caveSamples[tile] = Texture.LoadFromImage(image, $"st14-battle-map-caves-{tile}", Smooth);
+        return _caveSamples[tile] = Sample($"caves-{tile}", pixels, size);
+    }
+
+    /// <summary>
+    /// Makes a small square picture for the legend out of what a brush has painted
+    /// </summary>
+    private static Texture Sample(string name, Rgba32[] pixels, int size)
+    {
+        using var image = new Image<Rgba32>(size, size);
+        for (var i = 0; i < size * size; i++)
+        {
+            image[i % size, i / size] = pixels[i];
+        }
+
+        return Texture.LoadFromImage(image, $"st14-battle-map-sample-{name}", ST14MapPicture.Smooth);
     }
 
     /// <summary>
@@ -114,12 +112,12 @@ public sealed partial class ST14BattleMapClientSystem
     /// </summary>
     internal static void PaintCaves(ST14UndergroundSheet sheet, int cell, int left, int bottom, Vector2i size, Rgba32[] pixels)
     {
-        var width = size.X * CaveScale;
+        var width = size.X * Scale;
         for (var y = 0; y < size.Y; y++)
         {
             for (var x = 0; x < size.X; x++)
             {
-                PaintTile(sheet, cell, left + x, bottom + y, pixels, ((size.Y - y) * CaveScale - 1) * width + x * CaveScale, width);
+                PaintTile(sheet, cell, left + x, bottom + y, pixels, ((size.Y - y) * Scale - 1) * width + x * Scale, width);
             }
         }
     }
@@ -129,26 +127,26 @@ public sealed partial class ST14BattleMapClientSystem
     {
         var tile = sheet.Get(x, y);
         var middle = new Vector2(x + 0.5f, y + 0.5f);
-        var depth = tile == ST14UndergroundTile.Unknown ? 0f : CaveEdgeDistance(middle);
+        var depth = tile == ST14UndergroundTile.Unknown ? 0f : ST14MapBrush.EdgeDistance(middle);
 
         // the same for all of the tile: the light, and what lies around it
-        var light = 0.6f + 0.4f * Math.Clamp(depth / CaveEdge, 0f, 1f);
+        var light = ST14MapBrush.EdgeLight(depth);
         var alpha = IsAtTheEnd(sheet, x, y) ? 0.5f : 1f;
         var color = tile switch
         {
-            ST14UndergroundTile.Rock => Vector3.Lerp(CaveRockDark, CaveRockLight, Relief(middle, cell)),
-            ST14UndergroundTile.Floor => Vector3.Lerp(CaveFloorDark, CaveFloorLight, Relief(middle, cell)) * FloorShade(sheet, x, y),
+            ST14UndergroundTile.Rock => Vector3.Lerp(CaveRockDark, CaveRockLight, ST14MapBrush.Relief(middle, cell)),
+            ST14UndergroundTile.Floor => Vector3.Lerp(CaveFloorDark, CaveFloorLight, ST14MapBrush.Relief(middle, cell)) * FloorShade(sheet, x, y),
             ST14UndergroundTile.Exit => CaveExit,
             _ => Vector3.Zero,
         };
 
-        for (var sy = 0; sy < CaveScale; sy++)
+        for (var sy = 0; sy < Scale; sy++)
         {
-            for (var sx = 0; sx < CaveScale; sx++)
+            for (var sx = 0; sx < Scale; sx++)
             {
                 ref var pixel = ref pixels[corner - sy * width + sx];
-                var (px, py) = (x * CaveScale + sx, y * CaveScale + sy);
-                if (tile == ST14UndergroundTile.Unknown || depth < 1f && CaveEdgeDistance(new Vector2(px + 0.5f, py + 0.5f) / CaveScale) < 0f)
+                var (px, py) = (x * Scale + sx, y * Scale + sy);
+                if (tile == ST14UndergroundTile.Unknown || depth < 1f && ST14MapBrush.EdgeDistance(new Vector2(px + 0.5f, py + 0.5f) / Scale) < 0f)
                 {
                     pixel = default;
                     continue;
@@ -156,8 +154,8 @@ public sealed partial class ST14BattleMapClientSystem
 
                 var beside = sheet.Get(x + (sx == 0 ? -1 : 1), y);
                 var over = sheet.Get(x, y + (sy == 0 ? -1 : 1));
-                var grain = 1f + (Hash(px, py, cell) - 0.5f) * 0.07f;
-                pixel = Pixel(CavePixel(sheet, tile, color, x, y, px, py, beside, over, cell) * grain * light, alpha);
+                var grain = 1f + (ST14MapBrush.Hash(px, py, cell) - 0.5f) * 0.07f;
+                pixel = ST14MapBrush.Pixel(CavePixel(sheet, tile, color, x, y, px, py, beside, over, cell) * grain * light, alpha);
             }
         }
     }
@@ -172,36 +170,21 @@ public sealed partial class ST14BattleMapClientSystem
                 if ((px - py & 7) < 2)
                     color *= 0.72f;
 
-                return IsHollow(beside) || IsHollow(over) ? Vector3.Lerp(color, Rim, 0.7f) : color;
+                return IsHollow(beside) || IsHollow(over) ? Vector3.Lerp(color, ST14MapBrush.Rim, 0.7f) : color;
 
             case ST14UndergroundTile.Wall:
-                return Vector3.Lerp(CaveFaceTop, CaveFaceFoot, FaceDepth(sheet, x, y, py % CaveScale)) * (1f + (Hash(px, 0, cell) - 0.5f) * 0.14f);
+                return Vector3.Lerp(CaveFaceTop, CaveFaceFoot, FaceDepth(sheet, x, y, py % Scale)) * (1f + (ST14MapBrush.Hash(px, 0, cell) - 0.5f) * 0.14f);
 
             case ST14UndergroundTile.Chasm:
                 return IsWalkable(beside) || IsWalkable(over) ? ChasmRim : (px + py) % 6 < 2 ? ChasmLine : ChasmDark;
 
             case ST14UndergroundTile.Floor:
                 // the grid of the map, every ten tiles like above
-                return px % (10 * CaveScale) == 0 || py % (10 * CaveScale) == 0 ? color * 0.88f : color;
+                return px % (ST14MapBrush.Grid * Scale) == 0 || py % (ST14MapBrush.Grid * Scale) == 0 ? color * 0.88f : color;
 
             default:
                 return color;
         }
-    }
-
-    /// <summary>
-    /// How far a point of a sector is from its border, in tiles
-    /// </summary>
-    private static float CaveEdgeDistance(Vector2 tile)
-    {
-        var local = tile - ST14SectorGeometry.Center;
-        var far = 0f;
-        foreach (var normal in EdgeNormals)
-        {
-            far = MathF.Max(far, Vector2.Dot(local, normal));
-        }
-
-        return ST14SectorGeometry.Apothem - far;
     }
 
     private static bool IsHollow(ST14UndergroundTile tile)
@@ -232,7 +215,7 @@ public sealed partial class ST14BattleMapClientSystem
         for (var up = 1; up <= CaveReach; up++)
         {
             if (sheet.Get(x, y + up) == ST14UndergroundTile.Rock)
-                return Math.Clamp((up - (sy + 0.5f) / CaveScale) / highest, 0f, 1f);
+                return Math.Clamp((up - (sy + 0.5f) / Scale) / highest, 0f, 1f);
         }
 
         // a ledge, it leans against nothing

@@ -13,6 +13,7 @@ using Content.Server.Administration.Managers;
 using Content.Server.GameTicking;
 using Content.Server.Mind;
 using Content.Shared._ST14.Caves;
+using Content.Shared._ST14.Hive.Components;
 using Content.Shared._ST14.CCVar;
 using Content.Shared._ST14.MainHub;
 using Content.Shared._ST14.Sectors;
@@ -104,14 +105,21 @@ public sealed class ST14UndergroundMapTest : GameTest
         await pair.Client.WaitPost(Toggle);
         await pair.RunTicksSync(20);
         object? terrain = null;
-        await pair.Client.WaitPost(() => map.Terrain(cell));
-        await pair.RunTicksSync(10);
+        for (var i = 0; i < 200 && terrain == null; i++)
+        {
+            // it is drawn up beside the game, that takes a moment of real time
+            await Task.Delay(10);
+            await pair.RunTicksSync(2);
+            await pair.Client.WaitPost(() => terrain = map.SurfacePicture(cell, 2f));
+        }
+
+        await pair.RunTicksSync(40);
         await pair.Client.WaitAssertion(() =>
         {
-            terrain = map.Terrain(cell);
             Assert.That(terrain, Is.Not.Null, "The ground of the sector does not arrive.");
             Assert.That(map.Underground, Is.False);
             Assert.That(map.Chart(cell), Is.Null, "Somebody on the surface is told about the caves.");
+            Assert.That(map.Live!.Queens, Is.Empty, "Somebody on the surface hears of the queens.");
             Assert.That(Title(), Is.EqualTo(Text("st14-battle-map-title")));
         });
 
@@ -156,6 +164,7 @@ public sealed class ST14UndergroundMapTest : GameTest
             Assert.That(map.Chart(cell)!.Exits, Does.Contain(exits[0] + new Vector2(2f, 1f)), "The way they came in by.");
             Assert.That(map.Chart(cell)!.Exits, Has.Count.LessThan(exits.Count), "All the ways out at once.");
             Assert.That(map.Chart(cell)!.Caves, Is.Empty, "The names of the caves are for the hive.");
+            Assert.That(map.Live!.Queens, Is.Empty, "The troopers hear where the queens sit.");
             CheckKnown(at => Math.Abs(at.X - gate.X) <= ST14UndergroundSight.Aside + ST14UndergroundSight.IntoRock &&
                              Math.Abs(at.Y - gate.Y) <= ST14UndergroundSight.Up + ST14UndergroundSight.IntoRock);
             CheckPicture();
@@ -194,7 +203,7 @@ public sealed class ST14UndergroundMapTest : GameTest
         await Go(site);
         var far = exits.OrderByDescending(e => (e - site).LengthSquared).First() + new Vector2i(2, 3);
         await Go(far);
-        var opened = await Dig(start, 7);
+        var opened = await Dig(start, 6);
         Assert.That(opened, Has.Count.GreaterThan(20), "The hive does not dig.");
         await pair.RunTicksSync(20);
         await pair.Client.WaitAssertion(() =>
@@ -220,6 +229,7 @@ public sealed class ST14UndergroundMapTest : GameTest
         {
             Assert.That(map.State!.Side, Is.EqualTo(ST14GalaxyFaction.Federation));
             Assert.That(Known(), Is.EqualTo(known), "A trooper gets the map of the hive by asking for it.");
+            Assert.That(map.Live!.Queens, Is.Empty, "A trooper hears of the queens by asking for the map of the hive.");
         });
 
         // the dead see nothing, but what they had seen stays with the others: the next body goes on with it
@@ -251,7 +261,30 @@ public sealed class ST14UndergroundMapTest : GameTest
             }
         });
 
-        opened = await Dig(start, 2);
+        // the queens are marked where they sit, in every sector of the battle
+        var queens = new List<(EntityUid Uid, ST14UndergroundQueen Place)>();
+        await server.WaitPost(() =>
+        {
+            var query = entMan.AllEntityQueryEnumerator<ST14HiveQueenComponent, TransformComponent>();
+            while (query.MoveNext(out var uid, out _, out var xform))
+            {
+                queens.Add((uid, new ST14UndergroundQueen(sectors.CellOf(xform.MapUid!.Value), xform.LocalPosition)));
+            }
+        });
+        Assert.That(queens.Count(q => q.Place.Cell == cell), Is.GreaterThan(1), "There are no queens to mark.");
+        await pair.Client.WaitAssertion(() => Assert.That(map.Live!.Queens, Is.EquivalentTo(queens.Select(q => q.Place)), "The queens on the map."));
+
+        // a dead one stays lying where she was, but her mark goes. So does the one of a queen that is no more
+        await server.WaitPost(() => server.System<MobStateSystem>().ChangeMobState(queens[0].Uid, MobState.Dead));
+        await pair.RunTicksSync(40);
+        await pair.Client.WaitAssertion(() => Assert.That(map.Live!.Queens, Is.EquivalentTo(queens.Skip(1).Select(q => q.Place)), "A dead queen is still marked."));
+        Assert.That(entMan.EntityExists(queens[0].Uid), "The body of the queen is gone, the test shows nothing.");
+        await server.WaitPost(() => entMan.DeleteEntity(queens[1].Uid));
+        await pair.RunTicksSync(40);
+        await pair.Client.WaitAssertion(() => Assert.That(map.Live!.Queens, Is.EquivalentTo(queens.Skip(2).Select(q => q.Place)), "A queen that is no more is still marked."));
+        await server.WaitPost(() => entMan.SpawnAttachedTo("ST14MobBugQueen", Place(queens[1].Place.Position.Floored())));
+
+        opened = await Dig(start, start.Dug + 1);
         await server.WaitPost(() => tunnels.Current = start);
         await pair.RunTicksSync(40);
         await pair.Client.WaitAssertion(() =>
@@ -267,8 +300,10 @@ public sealed class ST14UndergroundMapTest : GameTest
         await pair.Client.WaitAssertion(() =>
         {
             Assert.That(map.Underground, Is.False, "The map does not change back on the surface.");
-            Assert.That(map.Terrain(cell), Is.SameAs(terrain), "The ground of the sector is another one now.");
+            Assert.That(map.SurfacePicture(cell, 2f), Is.SameAs(terrain), "The ground of the sector is another one now.");
             Assert.That(map.Live!.Mates.Single().Below, Is.False, "Somebody on the surface is shown in the caves.");
+            Assert.That(map.State!.Side, Is.EqualTo(ST14GalaxyFaction.Arachnid));
+            Assert.That(map.Live!.Queens, Is.Empty, "A bug on the surface hears of the queens.");
             Assert.That(Title(), Is.EqualTo(Text("st14-battle-map-title")));
             Toggle();
         });
@@ -344,13 +379,14 @@ public sealed class ST14UndergroundMapTest : GameTest
             throw new AssertionException("There is no wall to dig into.");
         }
 
-        async Task<List<int>> Dig(ST14Tunnel tunnel, int stretches)
+        // digs until the tunnel has got that far. Where it is wide one dig opens more than its own stretch
+        async Task<List<int>> Dig(ST14Tunnel tunnel, int stretch)
         {
             var opened = new List<int>();
             await server.WaitPost(() =>
             {
                 var rock = Enumerable.Range(0, Size * Size).Where(at => ground.IsRock(TileOf(at))).ToList();
-                for (var i = 0; i < stretches; i++)
+                while (tunnel.Dug < stretch)
                 {
                     tunnelSystem.DigOn((below, tunnels), tunnel);
                 }
@@ -390,8 +426,10 @@ public sealed class ST14UndergroundMapTest : GameTest
                 map.FrameUpdate(0.016f);
             }
 
-            Assert.That(map.UndergroundPicture(cell)?.Size, Is.EqualTo(new Vector2i(Size, Size) * ST14BattleMapClientSystem.CaveScale));
-            Assert.That(map.Chart(cell)!.Stale, Is.Empty, "The picture is never finished.");
+            // close up the full picture, from afar a small one
+            Assert.That(map.UndergroundPicture(cell, 4f)?.Size, Is.EqualTo(new Vector2i(Size, Size) * ST14MapBrush.Scale));
+            Assert.That(map.UndergroundPicture(cell, 0.4f)?.Size, Is.EqualTo(new Vector2i(Size, Size) * ST14MapBrush.Scale / 4));
+            Assert.That(map.Chart(cell)!.Picture!.Finished, "The picture is never finished.");
         }
 
         int CaveAt(Vector2i tile)

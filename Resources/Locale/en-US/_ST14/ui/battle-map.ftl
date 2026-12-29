@@ -18,11 +18,15 @@ st14-battle-map-loaded-no = Closed in this battle
 st14-battle-map-open-battle = To the battle area
 st14-battle-map-pick = Point at a sector or pick it
 st14-battle-map-legend = Legend
-st14-battle-map-legend-open = Passage open
-st14-battle-map-legend-closed = Passage closed
+st14-battle-map-legend-open = Way open
+st14-battle-map-legend-closed = Way closed
 st14-battle-map-legend-you = You
 st14-battle-map-legend-mate = Your squad
 st14-battle-map-legend-mate-below = Squad below
+st14-battle-map-legend-mountain = Mountains
+st14-battle-map-legend-solid = Obstacles
+st14-battle-map-legend-point = Point
+st14-battle-map-legend-border = Point border
 
 # The map of the caves, for whoever is under the ground
 st14-battle-map-unexplored = Not scouted
@@ -37,6 +41,7 @@ st14-battle-map-legend-cave-exit = Way up
 st14-battle-map-legend-cave-chasm = Chasm
 st14-battle-map-legend-cave-dig = Hive is digging
 st14-battle-map-legend-mate-above = Squad above
+st14-battle-map-queen = Queen
 
 st14-battle-map-hint-planet = Wheel: zoom, further in to the battle area  ·  LMB: pick a sector  ·  hold and drag: turn  ·  M: close
 st14-battle-map-hint-battle = Wheel: zoom  ·  hold and drag: move the map  ·  LMB: pick a sector  ·  M or Esc: close

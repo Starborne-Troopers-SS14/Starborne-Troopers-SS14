@@ -1,28 +1,32 @@
+using System.Diagnostics;
 using System.Numerics;
 using Content.Shared._ST14.MainHub;
 using Content.Shared._ST14.Sectors;
 using Robust.Client.Graphics;
 using Robust.Client.Player;
-using Robust.Shared.Graphics;
 
 namespace Content.Client._ST14.Sectors;
 
 /// <summary>
-/// Keeps what the server sent for the battle map: the state of the side and the ground of the sectors seen so far
+/// Keeps what the server sent for the battle map: the state of the side and the pictures of the sectors seen so far
 /// </summary>
 public sealed partial class ST14BattleMapClientSystem : EntitySystem
 {
-    private static readonly TextureLoadParameters Smooth = new()
-    {
-        SampleParameters = new TextureSampleParameters { Filter = true },
-        Srgb = true,
-    };
+    /// <summary>
+    /// Pixels of a picture along the side of a tile
+    /// </summary>
+    private const int Scale = ST14MapBrush.Scale;
 
+    /// <summary>
+    /// How long a frame may go on painting the pictures: a quick computer is done sooner, a slow one does not stutter
+    /// </summary>
+    private static readonly TimeSpan PaintTime = TimeSpan.FromMilliseconds(3);
+
+    [Dependency] private IClyde _clyde = default!;
     [Dependency] private IPlayerManager _player = default!;
     [Dependency] private SharedTransformSystem _transform = default!;
 
-    private readonly Dictionary<int, Texture> _terrain = new();
-    private readonly HashSet<int> _asked = new();
+    private readonly Stopwatch _painting = new();
     private int _round = -1;
     private ST14GalaxyFaction? _wantedSide;
 
@@ -47,9 +51,9 @@ public sealed partial class ST14BattleMapClientSystem : EntitySystem
         base.Initialize();
 
         SubscribeNetworkEvent<ST14BattleMapStateEvent>(OnState);
-        SubscribeNetworkEvent<ST14BattleMapTerrainEvent>(OnTerrain);
         SubscribeNetworkEvent<ST14BattleMapLiveEvent>(OnLive);
         SubscribeNetworkEvent<ST14SquadStateEvent>(OnSquads);
+        InitializeSurface();
         InitializeUnderground();
     }
 
@@ -103,20 +107,6 @@ public sealed partial class ST14BattleMapClientSystem : EntitySystem
     }
 
     /// <summary>
-    /// The ground of a sector, asked from the server the first time it is shown
-    /// </summary>
-    public Texture? Terrain(int cell)
-    {
-        if (_terrain.TryGetValue(cell, out var texture))
-            return texture;
-
-        if (_asked.Add(cell))
-            RaiseNetworkEvent(new ST14BattleMapTerrainRequestEvent(cell));
-
-        return null;
-    }
-
-    /// <summary>
     /// Where the player stands in the tiles of their sector, null without a body on a grid
     /// </summary>
     public Vector2? OwnPosition()
@@ -141,13 +131,7 @@ public sealed partial class ST14BattleMapClientSystem : EntitySystem
         {
             _round = ev.Round;
             _wantedSide = null;
-            _asked.Clear();
-            foreach (var texture in _terrain.Values)
-            {
-                (texture as OwnedTexture)?.Dispose();
-            }
-
-            _terrain.Clear();
+            ClearSurface();
             ClearUnderground();
             Live = null;
         }
@@ -171,14 +155,39 @@ public sealed partial class ST14BattleMapClientSystem : EntitySystem
         Changed?.Invoke();
     }
 
-    private void OnTerrain(ST14BattleMapTerrainEvent ev)
+    /// <summary>
+    /// Goes on painting the pictures, a few squares a frame. The sector of the player comes first
+    /// </summary>
+    public override void FrameUpdate(float frameTime)
     {
-        const int size = ST14BattleMapTerrainEvent.Blocks;
-        if (ev.Round != _round || ev.Data.Length != size * size)
-            return;
+        base.FrameUpdate(frameTime);
 
-        using var image = PaintTerrain(ev.Cell, ev.Data);
-        _terrain[ev.Cell] = Texture.LoadFromImage(image, $"st14-battle-map-{ev.Cell}", Smooth);
-        Changed?.Invoke();
+        _painting.Restart();
+        PaintSector(State?.Here ?? -1);
+        foreach (var cell in _surfaces.Keys)
+        {
+            PaintSector(cell);
+        }
+
+        foreach (var cell in _charts.Keys)
+        {
+            PaintSector(cell);
+        }
+    }
+
+    private void PaintSector(int cell)
+    {
+        if (_surfaces.TryGetValue(cell, out var ground))
+            Paint(ground);
+
+        if (_charts.TryGetValue(cell, out var chart) && chart.Picture is { } caves)
+            Paint(caves);
+    }
+
+    private void Paint(ST14MapPicture picture)
+    {
+        while (_painting.Elapsed < PaintTime && picture.PaintNext())
+        {
+        }
     }
 }

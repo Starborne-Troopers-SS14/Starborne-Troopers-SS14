@@ -25,19 +25,14 @@ public sealed partial class ST14BattleMapView
     internal const float Dimmed = 0.4f;
 
     /// <summary>
-    /// Tiles from where a queen sits to the rock over her hall
-    /// </summary>
-    private const float OverTheHall = 13f;
-
-    /// <summary>
     /// The caves are shown, not the ground above them
     /// </summary>
     private bool _below;
 
     /// <summary>
-    /// Where something is written on the map of the caves in this frame, and where the ways out are marked
+    /// Where the queens are marked in this frame, and where they sit
     /// </summary>
-    private readonly List<UIBox2> _plates = new();
+    private readonly List<(Vector2 Sign, Vector2 Seat)> _queens = new();
 
     /// <summary>
     /// Thin lines over the sectors of the battle, what is known of their caves goes on top. The lines are as thin however
@@ -140,10 +135,8 @@ public sealed partial class ST14BattleMapView
     {
         AddArch(buffer, at, size + 2f, Color.Black);
         AddArch(buffer, at, size, Open);
-
-        var dark = Color.FromHex("#10241A");
-        buffer.Triangle(at + new Vector2(0, -size * 0.62f), at + new Vector2(size * 0.58f, size * 0.08f), at + new Vector2(-size * 0.58f, size * 0.08f), dark);
-        buffer.Line(at + new Vector2(0, size * 0.05f), at + new Vector2(0, size * 0.62f), size * 0.42f, dark);
+        buffer.Triangle(at + new Vector2(0, -size * 0.62f), at + new Vector2(size * 0.58f, size * 0.08f), at + new Vector2(-size * 0.58f, size * 0.08f), SignInk);
+        buffer.Line(at + new Vector2(0, size * 0.05f), at + new Vector2(0, size * 0.62f), size * 0.42f, SignInk);
     }
 
     private static void AddArch(ST14VertexBuffer buffer, Vector2 at, float size, Color color)
@@ -152,89 +145,42 @@ public sealed partial class ST14BattleMapView
         buffer.Line(at, at + new Vector2(0, size), size * 2, color);
     }
 
-    /// <summary>
-    /// The names the hive hears of its caves by, over the hall each queen could sit in. Where something else is written or a
-    /// way out is marked there, in the hall or under it
-    /// </summary>
-    private void DrawCaveNames(DrawingHandleScreen handle)
+    private float QueenSize => Math.Clamp(_zoom * 4f, 9f, 19f);
+
+    private void AddQueens()
     {
-        // from afar they would cover the caves
-        if (_zoom < 1.2f)
-            return;
-
-        var font = ST14HubStyle.Font(_cache, ST14HubFont.SemiBold, Math.Clamp((int) (_zoom * 5.5f), 10, 18));
-        foreach (var (cell, _) in _layout)
+        foreach (var (sign, seat) in _queens)
         {
-            if (Sector(cell) is not { Loaded: true } || _system.Chart(cell) is not { } chart)
-                continue;
-
-            foreach (var exit in chart.Exits)
+            // pushed aside from afar, a string holds her sign to where she sits
+            if (sign != seat)
             {
-                if (ToWorld(cell, exit) is { } way)
-                    _plates.Add(UIBox2.FromDimensions(ToScreen(way) - new Vector2(ExitSize), new Vector2(ExitSize * 2)));
+                _buffer.Line(seat, sign, 4f, Color.Black.WithAlpha(0.7f));
+                _buffer.Line(seat, sign, 2f, ST14GalaxyColors.Arachnid);
             }
 
-            foreach (var cave in chart.Caves)
-            {
-                if (ToWorld(cell, cave.Position) is not { } world)
-                    continue;
-
-                var name = Loc.GetString($"st14-tunnel-cave-{cave.Side}");
-                var seat = ToScreen(world);
-                var down = new Vector2(0, OverTheHall * _zoom);
-                var places = new[] { seat - down, seat, seat + down };
-                var free = Array.FindIndex(places, place => IsFree(PlateFor(handle, font, name, place)));
-                DrawOnPlate(handle, font, name, places[Math.Max(0, free)], ST14HubStyle.GoldLight);
-            }
+            AddQueen(_buffer, sign, QueenSize);
         }
     }
 
     /// <summary>
-    /// The code of a sector and what it is, in its upper corner: no cave gets that far. Close up that corner may lie
-    /// outside of the view, then they come down into it as long as there is something of the sector
+    /// The sign of a queen: a crown on a round shield in the colour of the hive
     /// </summary>
-    private void DrawCaveTitle(DrawingHandleScreen handle, Font font, ST14BattleSector sector, Vector2 middle, string? tag)
+    internal static void AddQueen(ST14VertexBuffer buffer, Vector2 at, float size)
     {
-        const float fromCorner = 14f;
-        var line = font.GetLineHeight(1f) + 2f;
-        var at = ToScreen(middle + new Vector2(0, ST14SectorGeometry.Radius - fromCorner));
-        var lower = new Vector2(at.X, line);
-        if (at.Y < lower.Y && ST14SectorGeometry.Contains(ToLocal(sector.Cell, ScreenToWorld(lower))))
-            at = lower;
+        var crown = Color.FromHex("#FFEFD2");
+        buffer.Circle(at, size + 2f, Color.Black, 28);
+        buffer.Circle(at, size, ST14GalaxyColors.Arachnid, 28);
 
-        DrawOnPlate(handle, font, sector.Code, at, Color.White);
-        if (tag != null)
-            DrawOnPlate(handle, font, Loc.GetString(tag), at + new Vector2(0, line), ST14HubStyle.GoldLight);
-
-        if (IsUnseen(sector.Cell))
-            DrawUnseenTitle(handle, font, ToScreen(middle));
-    }
-
-    private void DrawUnseenTitle(DrawingHandleScreen handle, Font font, Vector2 at)
-    {
-        DrawOnPlate(handle, font, Loc.GetString("st14-battle-map-unexplored"), at, Color.White.WithAlpha(0.7f));
-    }
-
-    /// <summary>
-    /// Words that can be read on dark rock and on pale floor alike
-    /// </summary>
-    private void DrawOnPlate(DrawingHandleScreen handle, Font font, string text, Vector2 at, Color color)
-    {
-        var plate = PlateFor(handle, font, text, at);
-        _plates.Add(plate);
-        handle.DrawRect(plate, Color.Black.WithAlpha(0.6f));
-        ST14HubStyle.DrawRotatedText(handle, font, text.ToUpperInvariant(), at, 0, color);
-    }
-
-    private static UIBox2 PlateFor(DrawingHandleScreen handle, Font font, string text, Vector2 at)
-    {
-        var size = new Vector2(handle.GetDimensions(font, text.ToUpperInvariant(), 1f).X + 12f, font.GetLineHeight(1f) + 2f);
-        return UIBox2.FromDimensions(at - size / 2, size);
-    }
-
-    private bool IsFree(UIBox2 plate)
-    {
-        return _plates.TrueForAll(other => other.Right <= plate.Left || other.Left >= plate.Right || other.Bottom <= plate.Top || other.Top >= plate.Bottom);
+        // the band, the three points and a pearl on each
+        var (left, right, foot) = (new Vector2(-size * 0.55f, 0), new Vector2(size * 0.55f, 0), new Vector2(0, size * 0.42f));
+        buffer.Line(at + left + foot, at + right + foot, size * 0.26f, crown);
+        for (var i = -1; i <= 1; i++)
+        {
+            var tip = at + new Vector2(i * size * 0.58f, i == 0 ? -size * 0.58f : -size * 0.36f);
+            var root = at + new Vector2(i * size * 0.34f, size * 0.34f);
+            buffer.Triangle(tip, root - new Vector2(size * 0.24f, 0), root + new Vector2(size * 0.24f, 0), crown);
+            buffer.Circle(tip, size * 0.13f, crown, 10);
+        }
     }
 
     /// <summary>

@@ -79,6 +79,7 @@ public sealed partial class ST14BattleMapSystem
         base.Update(frameTime);
 
         UpdateScouts();
+        UpdateSurface();
         UpdateUnderground();
         if (_open.Count == 0 || _timing.CurTime < _nextLive)
             return;
@@ -87,6 +88,7 @@ public sealed partial class ST14BattleMapSystem
         var icons = Icons();
         var points = _subsectors.Points(_sectors.LoadedMaps).ToArray();
         ST14UndergroundDig[]? digs = null;
+        ST14UndergroundQueen[]? queens = null;
         foreach (var session in _open.ToArray())
         {
             if (session.Status == SessionStatus.Disconnected || !_viewers.TryGetValue(session, out var viewer))
@@ -102,8 +104,12 @@ public sealed partial class ST14BattleMapSystem
                 Send(session, side);
 
             var visible = icons.Where(i => i.Side == null || i.Side == side).Select(i => i.Info).ToArray();
-            var knowsDigs = side == ST14GalaxyFaction.Arachnid && session.AttachedEntity is { } body && CaveCellOf(body) != null;
-            RaiseNetworkEvent(new ST14BattleMapLiveEvent(_ticker.RoundId, visible, Mates(session), points, knowsDigs ? digs ??= Digs() : []), session);
+
+            // what goes on in the hive only its own hear of, and only down there
+            var inHive = side == ST14GalaxyFaction.Arachnid && session.AttachedEntity is { } body && CaveCellOf(body) != null;
+            RaiseNetworkEvent(new ST14BattleMapLiveEvent(_ticker.RoundId, visible, Mates(session), points,
+                inHive ? digs ??= Digs() : [],
+                inHive ? queens ??= Queens() : []), session);
         }
     }
 

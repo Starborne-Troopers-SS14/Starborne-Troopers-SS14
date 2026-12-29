@@ -207,3 +207,9 @@ public sealed class ST14UndergroundMapEvent(int round, int cell, bool anew, ST14
 /// </summary>
 [Serializable, NetSerializable]
 public readonly record struct ST14UndergroundDig(int Cell, Vector2[] Way);
+
+/// <summary>
+/// A living queen of the hive in her cave
+/// </summary>
+[Serializable, NetSerializable]
+public readonly record struct ST14UndergroundQueen(int Cell, Vector2 Position);

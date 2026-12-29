@@ -23,6 +23,10 @@ st14-battle-map-legend-closed = Проход закрыт
 st14-battle-map-legend-you = Вы
 st14-battle-map-legend-mate = Ваш отряд
 st14-battle-map-legend-mate-below = Отряд внизу
+st14-battle-map-legend-mountain = Горы
+st14-battle-map-legend-solid = Препятствия
+st14-battle-map-legend-point = Точка ресурсов
+st14-battle-map-legend-border = Граница точки
 
 # Карта пещер: её видит тот, кто под землёй
 st14-battle-map-unexplored = Не разведано
@@ -37,6 +41,7 @@ st14-battle-map-legend-cave-exit = Выход наверх
 st14-battle-map-legend-cave-chasm = Провал
 st14-battle-map-legend-cave-dig = Улей роет
 st14-battle-map-legend-mate-above = Отряд наверху
+st14-battle-map-queen = Королева
 
 st14-battle-map-hint-planet = Колесо: масштаб, дальше колесом в район боя  ·  ЛКМ: выбрать соту  ·  зажать и вести: вращать  ·  M: закрыть
 st14-battle-map-hint-battle = Колесо: масштаб  ·  зажать и вести: двигать карту  ·  ЛКМ: выбрать сектор  ·  M или Esc: закрыть
