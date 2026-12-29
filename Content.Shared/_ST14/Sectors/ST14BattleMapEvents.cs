@@ -196,8 +196,9 @@ public sealed class ST14BattleMapClosedEvent : EntityEventArgs;
 /// <summary>
 /// A thing with an icon, where it stands in the tiles of its sector
 /// </summary>
+/// <param name="Below">It stands in the caves under the sector</param>
 [Serializable, NetSerializable]
-public readonly record struct ST14MapIconInfo(int Cell, Vector2 Position, string Prototype);
+public readonly record struct ST14MapIconInfo(int Cell, Vector2 Position, string Prototype, bool Below);
 
 public enum ST14SquadMemberStatus : byte
 {
@@ -258,14 +259,20 @@ public sealed class ST14SquadStateEvent(bool active, int round, ST14SquadInfo[] 
 /// <summary>
 /// A member of the squad of the player on the map, the player among them
 /// </summary>
+/// <param name="Below">They are in the caves under the sector</param>
 [Serializable, NetSerializable]
-public readonly record struct ST14SquadMate(string Name, int Cell, Vector2 Position, bool Leader, bool Me);
+public readonly record struct ST14SquadMate(string Name, int Cell, Vector2 Position, bool Leader, bool Me, bool Below);
 
 /// <summary>
 /// What moves on the map, sent every second while it is open: the icons and where the squad is
 /// </summary>
 [Serializable, NetSerializable]
-public sealed class ST14BattleMapLiveEvent(int round, ST14MapIconInfo[] icons, ST14SquadMate[] mates, ST14SubsectorPoint[] points) : EntityEventArgs
+public sealed class ST14BattleMapLiveEvent(
+    int round,
+    ST14MapIconInfo[] icons,
+    ST14SquadMate[] mates,
+    ST14SubsectorPoint[] points,
+    ST14UndergroundDig[] digs) : EntityEventArgs
 {
     public readonly int Round = round;
     public readonly ST14MapIconInfo[] Icons = icons;
@@ -275,6 +282,11 @@ public sealed class ST14BattleMapLiveEvent(int round, ST14MapIconInfo[] icons, S
     /// The resource points of the loaded sectors, each the middle of a subsector
     /// </summary>
     public readonly ST14SubsectorPoint[] Points = points;
+
+    /// <summary>
+    /// The tunnels the hive is digging right now. Only a bug in the caves hears of them
+    /// </summary>
+    public readonly ST14UndergroundDig[] Digs = digs;
 }
 
 [Serializable, NetSerializable]

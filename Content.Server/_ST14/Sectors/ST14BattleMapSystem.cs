@@ -42,9 +42,14 @@ public sealed partial class ST14BattleMapSystem : EntitySystem
     private readonly Dictionary<int, byte[]> _terrain = new();
 
     /// <summary>
-    /// Who has the map open or had it open this round, and for which side
+    /// Who has the map open or had it open this round, for which side, and the sector they were told they are in
     /// </summary>
-    private readonly Dictionary<ICommonSession, ST14GalaxyFaction> _viewers = new();
+    private readonly Dictionary<ICommonSession, (ST14GalaxyFaction Side, int Here)> _viewers = new();
+
+    /// <summary>
+    /// The side a member of both commands asked for
+    /// </summary>
+    private readonly Dictionary<ICommonSession, ST14GalaxyFaction> _picked = new();
 
     public override void Initialize()
     {
@@ -56,6 +61,7 @@ public sealed partial class ST14BattleMapSystem : EntitySystem
         SubscribeNetworkEvent<ST14BattleMarkRemoveEvent>(OnMarkRemove);
         SubscribeLocalEvent<RoundRestartCleanupEvent>(OnRoundCleanup);
         InitializeLive();
+        InitializeUnderground();
     }
 
     private void OnRoundCleanup(RoundRestartCleanupEvent ev)
@@ -67,17 +73,21 @@ public sealed partial class ST14BattleMapSystem : EntitySystem
 
         _terrain.Clear();
         _viewers.Clear();
+        _picked.Clear();
         ClearLive();
+        ClearUnderground();
     }
 
     private void OnRequest(ST14BattleMapRequestEvent ev, EntitySessionEventArgs args)
     {
         var session = args.SenderSession;
-        var side = ev.Side is { } wanted && _marks.ContainsKey(wanted) && _war.CanCommand(session, wanted)
-            ? wanted
-            : SideOf(session);
+        if (ev.Side is { } wanted && _marks.ContainsKey(wanted))
+            _picked[session] = wanted;
+        else
+            _picked.Remove(session);
 
-        _viewers[session] = side;
+        var side = ViewedSide(session);
+        _viewers[session] = (side, -1);
         _open.Add(session);
         _nextLive = TimeSpan.Zero;
         Send(session, side);
@@ -106,6 +116,23 @@ public sealed partial class ST14BattleMapSystem : EntitySystem
         return _war.SideOf(session);
     }
 
+    /// <summary>
+    /// The side whose map a viewer gets right now: the one they picked as long as they are in its command, else the one
+    /// they fight for, whatever body they are in by now
+    /// </summary>
+    private ST14GalaxyFaction ViewedSide(ICommonSession session)
+    {
+        return _picked.TryGetValue(session, out var picked) && _war.CanCommand(session, picked) ? picked : SideOf(session);
+    }
+
+    /// <summary>
+    /// The sector a player is in, on whichever of its levels, -1 when they are not in one
+    /// </summary>
+    private int HereOf(ICommonSession session)
+    {
+        return session.AttachedEntity is { } body && Transform(body).MapUid is { } level ? _sectors.CellOf(level) : -1;
+    }
+
     private void Send(ICommonSession session, ST14GalaxyFaction side)
     {
         var commands = ST14GalaxyWarRules.Sides.Where(s => _war.CanCommand(session, s)).ToArray();
@@ -116,9 +143,8 @@ public sealed partial class ST14BattleMapSystem : EntitySystem
             return;
         }
 
-        var here = -1;
-        if (session.AttachedEntity is { } body && Transform(body).MapUid is { } level)
-            here = _sectors.CellOf(level);
+        var here = HereOf(session);
+        _viewers[session] = (side, here);
 
         // the region the battle is fought in, its seven sectors as the planet map shows them, and the loaded sectors
         // should one lie outside it. Without a region, the loaded sectors with all they lead to
@@ -274,11 +300,11 @@ public sealed partial class ST14BattleMapSystem : EntitySystem
 
     private void SendSide(ST14GalaxyFaction side)
     {
-        foreach (var (session, viewing) in _viewers.ToArray())
+        foreach (var (session, viewer) in _viewers.ToArray())
         {
             if (session.Status == SessionStatus.Disconnected)
                 _viewers.Remove(session);
-            else if (viewing == side)
+            else if (viewer.Side == side)
                 Send(session, side);
         }
     }

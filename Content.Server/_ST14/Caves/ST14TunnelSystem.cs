@@ -218,6 +218,12 @@ public sealed partial class ST14TunnelSystem : EntitySystem
         {
             _decals.TryAddDecal(new Decal(decal.Position, decal.Id, null, Angle.Zero, decal.Layer, false), new EntityCoordinates(level, decal.Position), out _);
         }
+
+        if (dug.Part is not { } part)
+            return;
+
+        var ev = new ST14RockGaveWayEvent(level, part);
+        RaiseLocalEvent(ref ev);
     }
 
     private IEnumerable<EntityUid> Anchored(Entity<MapGridComponent> grid, Vector2i tile, Func<EntityUid, string, bool> match)
