@@ -23,11 +23,17 @@ public sealed partial class ST14BattleMapView : Control
     private const float DragThreshold = 6f;
     private const float MaxZoom = 8f;
 
+    /// <summary>
+    /// How far the ring around the icon of a building is from its middle, against the size of the icon
+    /// </summary>
+    private const float IconRing = 0.62f;
+
     private static readonly Color Back = Color.FromHex("#0C0D0B");
     private static readonly Color Unknown = Color.FromHex("#14130F");
     internal static readonly Color Open = Color.FromHex("#6FE08A");
-    internal static readonly Color Closed = Color.FromHex("#A8A49A");
+    internal static readonly Color Closed = Color.FromHex("#D9D5CB");
     internal static readonly Color Mate = Color.FromHex("#5CD6FF");
+    private static readonly Color SignInk = Color.FromHex("#10241A");
 
     private readonly IResourceCache _cache;
     private readonly ST14BattleMapClientSystem _system;
@@ -417,10 +423,12 @@ public sealed partial class ST14BattleMapView : Control
 
     #region Drawing
 
-    private Vector2 Corner(Vector2 center, int corner)
+    /// <param name="inset">Pixels in from the border of the sector</param>
+    private Vector2 Corner(Vector2 center, int corner, float inset = 0f)
     {
         var angle = MathF.PI / 6 + MathF.PI / 3 * corner;
-        return ToScreen(center + new Vector2(MathF.Cos(angle), MathF.Sin(angle)) * ST14SectorGeometry.Radius);
+        var direction = new Vector2(MathF.Cos(angle), -MathF.Sin(angle));
+        return ToScreen(center) + direction * (ST14SectorGeometry.Radius * _zoom - inset);
     }
 
     private void AddHex(Vector2 center, Color color)
@@ -432,12 +440,12 @@ public sealed partial class ST14BattleMapView : Control
         }
     }
 
-    private void AddHexOutline(Vector2 center, float width, Color color)
+    private void AddHexOutline(Vector2 center, float width, Color color, float inset = 0f)
     {
         for (var i = 0; i < 6; i++)
         {
-            _buffer.Line(Corner(center, i), Corner(center, i + 1), width, color);
-            _buffer.Circle(Corner(center, i), width / 2, color, 8);
+            _buffer.Line(Corner(center, i, inset), Corner(center, i + 1, inset), width, color);
+            _buffer.Circle(Corner(center, i, inset), width / 2, color, 8);
         }
     }
 
@@ -509,7 +517,7 @@ public sealed partial class ST14BattleMapView : Control
         var hatch = _system.Hatch();
         foreach (var (cell, place) in _layout)
         {
-            if (Sector(cell) is { Loaded: true } && (_below || _system.Terrain(cell) != null))
+            if (Sector(cell) is { Loaded: true } && (_below || _system.IsSurfaceFinished(cell)))
                 continue;
 
             var size = new Vector2(ST14SectorGeometry.Size) * _zoom;
@@ -523,41 +531,53 @@ public sealed partial class ST14BattleMapView : Control
         DrawTerrain(handle);
         handle.DrawTextureRect(_system.Vignette(), new UIBox2(Vector2.Zero, PixelSize));
 
+        // what is written on the map and the signs on it find their places first: no line runs through them
+        Arrange(handle, state);
         _buffer.Clear();
         if (!_below)
             AddSubsectors();
 
         foreach (var (cell, place) in _layout)
         {
-            if (Sector(cell) is { } sector)
-                AddHexOutline(place.Position, sector.Loaded ? MathF.Max(2f, _zoom * 0.8f) : 1.5f, ST14GalaxyColors.Of(sector.Faction).WithAlpha(sector.Loaded ? 1f : 0.5f));
+            // inside of the border, so of two neighbours both show theirs
+            if (Sector(cell) is not { } sector)
+                continue;
+
+            var width = sector.Loaded ? Math.Clamp(_zoom * 0.8f, 2f, 4f) : 1.5f;
+            AddHexOutline(place.Position, width, ST14GalaxyColors.Of(sector.Faction).WithAlpha(sector.Loaded ? 1f : 0.5f), width / 2);
         }
 
-        // the plan, the points and the ways into other sectors belong to the surface
+        // the ways into other sectors, the points and the plan belong to the surface
         if (_below)
         {
             AddDigs();
             AddExits();
+            AddQueens();
         }
         else
         {
             AddPassages();
-            AddPointMarks();
-            AddMarks(state);
         }
 
         _buffer.Draw(handle, Texture.White);
-
-        // things under the people, the people on top
         DrawIcons(handle);
+        if (!_below)
+        {
+            _buffer.Clear();
+            AddArrows(state);
+            AddPointMarks();
+            AddSigns(state);
+            _buffer.Draw(handle, Texture.White);
+            DrawPointLetters(handle);
+        }
+
+        // things and the names of places under the people, the people on top
+        DrawTexts(handle, _texts.Take(_places));
         _buffer.Clear();
         AddMates();
         AddPlayer(state);
         _buffer.Draw(handle, Texture.White);
-        if (!_below)
-            DrawPointLetters(handle);
-
-        DrawLabels(handle, state);
+        DrawTexts(handle, _texts.Skip(_places));
     }
 
     private void DrawTerrain(DrawingHandleScreen handle)
@@ -565,7 +585,7 @@ public sealed partial class ST14BattleMapView : Control
         var old = handle.GetTransform();
         foreach (var (cell, place) in _layout)
         {
-            if (Sector(cell) is not { Loaded: true } || (_below ? _system.UndergroundPicture(cell) : _system.Terrain(cell)) is not { } terrain)
+            if (Sector(cell) is not { Loaded: true } || (_below ? _system.UndergroundPicture(cell, _zoom) : _system.SurfacePicture(cell, _zoom)) is not { } terrain)
                 continue;
 
             var middle = ToScreen(place.Position);
@@ -580,9 +600,12 @@ public sealed partial class ST14BattleMapView : Control
         handle.SetTransform(old);
     }
 
+    /// <summary>
+    /// A sign in the middle of every edge of the loaded sectors, one for both sides of it
+    /// </summary>
     private void AddPassages()
     {
-        var size = MathF.Max(5f, 9f * _zoom);
+        var size = Math.Clamp(_zoom * 4f, 7f, 15f);
         foreach (var (cell, place) in _layout)
         {
             if (Sector(cell) is not { Loaded: true } sector)
@@ -590,33 +613,82 @@ public sealed partial class ST14BattleMapView : Control
 
             for (var edge = 0; edge < 6; edge++)
             {
-                var normal = ST14SectorGeometry.EdgeNormal((edge + place.Turn) % 6);
-                var at = ToScreen(place.Position + normal * ST14SectorGeometry.Apothem);
-                var direction = new Vector2(normal.X, -normal.Y);
-                var side = new Vector2(-direction.Y, direction.X);
-
                 // a pentagon has one edge with nothing behind it
-                var open = edge < sector.Edges.Length && Sector(sector.Edges[edge]) is { Loaded: true };
-                _buffer.Triangle(at + direction * size * 1.25f, at - direction * 2 - side * size * 1.15f, at - direction * 2 + side * size * 1.15f, Color.Black);
-                _buffer.Triangle(at + direction * size, at - side * size * 0.9f, at + side * size * 0.9f, open ? Open : Closed);
+                var next = edge < sector.Edges.Length ? sector.Edges[edge] : -1;
+                var open = Sector(next) is { Loaded: true };
+                var normal = ST14SectorGeometry.EdgeNormal((edge + place.Turn) % 6);
+                var at = place.Position + normal * ST14SectorGeometry.Apothem;
+
+                // the one on the other side has drawn it, if it lies there: around the corners of the planet it may not
+                if (open && next < cell && _layout.TryGetValue(next, out var beyond) && (at - (place.Position + beyond.Position) / 2).Length() < 1f)
+                    continue;
+
+                AddPassage(_buffer, ToScreen(at), open ? size : size * 0.8f, new Vector2(normal.X, -normal.Y), open);
             }
         }
     }
 
-    private void AddMarks(ST14BattleMapStateEvent state)
+    /// <summary>
+    /// The sign of a passage: arrows both ways, or a bar across the way
+    /// </summary>
+    internal static void AddPassage(ST14VertexBuffer buffer, Vector2 at, float size, Vector2 direction, bool open)
     {
-        var width = Math.Clamp(_zoom * 1.4f, 2.5f, 7f);
-        foreach (var mark in state.Marks)
+        buffer.Circle(at, size + 2f, Color.Black, 24);
+        buffer.Circle(at, size, open ? Open : Closed, 24);
+
+        var side = new Vector2(-direction.Y, direction.X);
+        if (!open)
         {
-            AddMark(state.Side, mark, width, 1f);
+            buffer.Line(at - side * size * 0.62f, at + side * size * 0.62f, size * 0.4f, SignInk);
+            return;
+        }
+
+        buffer.Line(at - direction * size * 0.35f, at + direction * size * 0.35f, size * 0.3f, SignInk);
+        foreach (var way in new[] { direction, -direction })
+        {
+            buffer.Triangle(at + way * size * 0.84f, at + way * size * 0.24f + side * size * 0.5f, at + way * size * 0.24f - side * size * 0.5f, SignInk);
+        }
+    }
+
+    private void AddSigns(ST14BattleMapStateEvent state)
+    {
+        foreach (var mark in state.Marks.Where(mark => !mark.IsArrow))
+        {
+            AddMark(state.Side, mark, MarkWidth, 1f);
+        }
+    }
+
+    private void AddArrows(ST14BattleMapStateEvent state)
+    {
+        foreach (var mark in state.Marks.Where(mark => mark.IsArrow))
+        {
+            AddMark(state.Side, mark, MarkWidth, 1f);
         }
 
         // the arrow being drawn follows the cursor
         if (_pressed && _dragging && Tool is { } tool and (ST14WarMarkKind.Attack or ST14WarMarkKind.Defend) &&
             CellAt(ScreenToWorld(_pressPos)) is { } cell)
         {
-            AddMark(state.Side, new ST14BattleMark(tool, cell, ToLocal(cell, ScreenToWorld(_pressPos)), ToLocal(cell, ScreenToWorld(_lastPos))), width, 0.55f);
+            AddMark(state.Side, new ST14BattleMark(tool, cell, ToLocal(cell, ScreenToWorld(_pressPos)), ToLocal(cell, ScreenToWorld(_lastPos))), MarkWidth, 0.55f);
         }
+    }
+
+    private float MarkWidth => Math.Clamp(_zoom * 1.4f, 2.5f, 7f);
+
+    /// <summary>
+    /// Where the sign of a mark is and how far it reaches from there, of an arrow its head
+    /// </summary>
+    private (Vector2 At, float Size)? SignOf(ST14BattleMark mark)
+    {
+        if (ToWorld(mark.Cell, mark.From) is not { } fromWorld || ToWorld(mark.Cell, mark.To) is not { } toWorld)
+            return null;
+
+        var (from, to) = (ToScreen(fromWorld), ToScreen(toWorld));
+        if (!mark.IsArrow)
+            return (from, MarkWidth * ST14MarkShapes.SignSize);
+
+        var direction = (to - from).LengthSquared() < 0.01f ? Vector2.Zero : Vector2.Normalize(to - from);
+        return (to + direction * (MarkWidth * ST14MarkShapes.HeadLength / 2), MarkWidth * ST14MarkShapes.HeadSide);
     }
 
     private void AddMark(ST14GalaxyFaction side, ST14BattleMark mark, float width, float alpha)
@@ -679,79 +751,36 @@ public sealed partial class ST14BattleMapView : Control
         var at = ToScreen(world);
         var size = DotSize;
         var pulse = 0.5f + 0.5f * MathF.Sin(_time * 4f);
-        var ring = Color.White.WithAlpha(0.7f - 0.5f * pulse);
+        var ring = Color.White.WithAlpha(0.8f - 0.5f * pulse);
+        var dark = Color.Black.WithAlpha(0.5f - 0.35f * pulse);
+        _buffer.Ring(at, size * (1.1f + pulse), size * (1.6f + pulse), dark, dark, 24);
         _buffer.Ring(at, size * (1.2f + pulse), size * (1.5f + pulse), ring, ring, 24);
         _buffer.Circle(at, size * 0.85f, Color.Black, 16);
         _buffer.Circle(at, size * 0.6f, Color.White, 16);
     }
 
-    private void DrawIcons(DrawingHandleScreen handle)
+    private float IconSize => Math.Clamp(_zoom * 7f, 22f, 44f);
+
+    /// <summary>
+    /// The buildings that are marked on this map
+    /// </summary>
+    private IEnumerable<(Vector2 At, string Prototype)> Icons()
     {
-        if (_system.Live is not { } live)
-            return;
-
-        var size = Math.Clamp(_zoom * 7f, 22f, 44f);
-        foreach (var icon in live.Icons)
+        foreach (var icon in _system.Live?.Icons ?? [])
         {
-            if (_below && !icon.Below || ToWorld(icon.Cell, icon.Position) is not { } world)
-                continue;
-
-            var at = ToScreen(world);
-            handle.DrawCircle(at, size * 0.62f, Color.Black.WithAlpha(0.7f));
-            handle.DrawCircle(at, size * 0.62f, ST14HubStyle.GoldLight, false);
-            var texture = _sprite.GetPrototypeIcon(icon.Prototype).Default;
-            handle.DrawTextureRect(texture, UIBox2.FromDimensions(at - new Vector2(size / 2), new Vector2(size)));
+            if ((!_below || icon.Below) && ToWorld(icon.Cell, icon.Position) is { } world)
+                yield return (ToScreen(world), icon.Prototype);
         }
     }
 
-    private void DrawLabels(DrawingHandleScreen handle, ST14BattleMapStateEvent state)
+    private void DrawIcons(DrawingHandleScreen handle)
     {
-        var hexPixels = ST14SectorGeometry.Radius * _zoom;
-        var codeFont = ST14HubStyle.Font(_cache, ST14HubFont.SemiBold, Math.Clamp((int) (hexPixels * 0.16f), 10, 26));
-        var tagFont = ST14HubStyle.Font(_cache, ST14HubFont.Medium, Math.Clamp((int) (hexPixels * 0.09f), 9, 16));
-        _plates.Clear();
-        foreach (var (cell, place) in _layout)
+        var size = IconSize;
+        foreach (var (at, prototype) in Icons())
         {
-            if (Sector(cell) is not { } sector)
-                continue;
-
-            var tag = cell == state.Here ? "st14-battle-map-tag-here"
-                : cell == state.Target ? "st14-battle-map-tag-target"
-                : cell == state.Staging ? "st14-battle-map-tag-staging"
-                : null;
-            if (_below && sector.Loaded && hexPixels > 150)
-            {
-                DrawCaveTitle(handle, tagFont, sector, place.Position, tag);
-                continue;
-            }
-
-            // close up the code moves to the top of the sector, out of the way of the ground
-            var at = ToScreen(place.Position + new Vector2(0, hexPixels > 220 ? ST14SectorGeometry.Apothem * 0.82f : 0));
-            ST14HubStyle.DrawRotatedText(handle, codeFont, sector.Code, at, 0, sector.Loaded ? Color.White : Color.White.WithAlpha(0.6f), ST14HubStyle.TextShadow);
-            if (tag != null)
-                ST14HubStyle.DrawRotatedText(handle, tagFont, Loc.GetString(tag).ToUpperInvariant(), at + new Vector2(0, codeFont.GetLineHeight(1f)), 0, ST14HubStyle.GoldLight, ST14HubStyle.TextShadow);
-
-            if (_below && sector.Loaded && IsUnseen(cell))
-                DrawUnseenTitle(handle, tagFont, at + new Vector2(0, codeFont.GetLineHeight(1f) * (tag == null ? 1f : 1.7f)));
-        }
-
-        if (_below)
-            DrawCaveNames(handle);
-
-        var nameFont = ST14HubStyle.Font(_cache, ST14HubFont.Medium, 12);
-        if (_system.Live is { } live)
-        {
-            foreach (var mate in live.Mates)
-            {
-                if (!mate.Me && ToWorld(mate.Cell, mate.Position) is { } world)
-                    ST14HubStyle.DrawRotatedText(handle, nameFont, mate.Name, ToScreen(world) + new Vector2(0, -DotSize * 2), 0, Color.White.WithAlpha(mate.Below == _below ? 1f : Dimmed), ST14HubStyle.TextShadow);
-            }
-        }
-
-        if (state.Here >= 0 && _system.OwnPosition() is { } position && ToWorld(state.Here, position) is { } own)
-        {
-            ST14HubStyle.DrawRotatedText(handle, nameFont, Loc.GetString("st14-battle-map-you").ToUpperInvariant(),
-                ToScreen(own) + new Vector2(0, -DotSize * 2.4f), 0, Color.White, ST14HubStyle.TextShadow);
+            handle.DrawCircle(at, size * IconRing, Color.Black.WithAlpha(0.7f));
+            handle.DrawCircle(at, size * IconRing, ST14HubStyle.GoldLight, false);
+            handle.DrawTextureRect(_sprite.GetPrototypeIcon(prototype).Default, UIBox2.FromDimensions(at - new Vector2(size / 2), new Vector2(size)));
         }
     }
 

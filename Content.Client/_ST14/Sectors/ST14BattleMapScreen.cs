@@ -538,7 +538,7 @@ public sealed class ST14BattleMapScreen : ST14WarScreenBase
         y = 690;
         AddLabel(_left, Loc.GetString("st14-battle-map-legend").ToUpperInvariant(), ST14HubFont.SemiBold, 15, ST14HubStyle.Gold, LeftX, y, InnerWidth, 26);
         y += 30;
-        var legend = _below ? CaveLegend(state.Side) : SurfaceLegend();
+        var legend = (_below ? CaveLegend(state.Side) : SurfaceLegend()).ToArray();
         for (var i = 0; i < legend.Length; i++)
         {
             var (sign, text) = legend[i];
@@ -548,35 +548,40 @@ public sealed class ST14BattleMapScreen : ST14WarScreenBase
         }
     }
 
-    private static (ST14BattleMapSign Sign, string Key)[] SurfaceLegend()
+    private IEnumerable<(ST14BattleMapSign Sign, string Key)> SurfaceLegend()
     {
-        return new[]
-        {
-            (new ST14BattleMapSign(ST14GalaxyColors.Federation), "st14-galaxy-faction-federation"),
-            (new ST14BattleMapSign(ST14GalaxyColors.Arachnid), "st14-galaxy-faction-arachnid"),
-            (new ST14BattleMapSign(ST14BattleMapView.Open), "st14-battle-map-legend-open"),
-            (new ST14BattleMapSign(ST14BattleMapView.Closed), "st14-battle-map-legend-closed"),
-            (new ST14BattleMapSign(Color.White), "st14-battle-map-legend-you"),
-            (new ST14BattleMapSign(ST14BattleMapView.Mate), "st14-battle-map-legend-mate"),
-            (new ST14BattleMapSign(ST14BattleMapView.Mate.WithAlpha(ST14BattleMapView.Dimmed)), "st14-battle-map-legend-mate-below"),
-        };
+        yield return (new ST14BattleMapSign(ST14GalaxyColors.Federation), "st14-galaxy-faction-federation");
+        yield return (new ST14BattleMapSign(ST14GalaxyColors.Arachnid), "st14-galaxy-faction-arachnid");
+        yield return (new ST14BattleMapSign(_system.HillSample()), "st14-battle-map-legend-mountain");
+        yield return (new ST14BattleMapSign(_system.RockSample()), "st14-battle-map-legend-solid");
+        yield return (new ST14BattleMapSign(ST14BattleMapSign.Shape.Point), "st14-battle-map-legend-point");
+        yield return (new ST14BattleMapSign(ST14BattleMapSign.Shape.Border), "st14-battle-map-legend-border");
+        yield return (new ST14BattleMapSign(ST14BattleMapSign.Shape.Open), "st14-battle-map-legend-open");
+        yield return (new ST14BattleMapSign(ST14BattleMapSign.Shape.Closed), "st14-battle-map-legend-closed");
+        yield return (new ST14BattleMapSign(Color.White), "st14-battle-map-legend-you");
+        yield return (new ST14BattleMapSign(ST14BattleMapView.Mate), "st14-battle-map-legend-mate");
+        yield return (new ST14BattleMapSign(ST14BattleMapView.Mate.WithAlpha(ST14BattleMapView.Dimmed)), "st14-battle-map-legend-mate-below");
     }
 
-    private (ST14BattleMapSign Sign, string Key)[] CaveLegend(ST14GalaxyFaction side)
+    private IEnumerable<(ST14BattleMapSign Sign, string Key)> CaveLegend(ST14GalaxyFaction side)
     {
-        return new[]
+        yield return (Ground(ST14UndergroundTile.Floor), "st14-battle-map-legend-cave-floor");
+        yield return (Ground(ST14UndergroundTile.Rock), "st14-battle-map-legend-cave-rock");
+        yield return (new ST14BattleMapSign(ST14BattleMapSign.Shape.Exit), "st14-battle-map-legend-cave-exit");
+        yield return (Ground(ST14UndergroundTile.Chasm), "st14-battle-map-legend-cave-chasm");
+        if (side == ST14GalaxyFaction.Arachnid)
         {
-            (Ground(ST14UndergroundTile.Floor), "st14-battle-map-legend-cave-floor"),
-            (Ground(ST14UndergroundTile.Rock), "st14-battle-map-legend-cave-rock"),
-            (new ST14BattleMapSign(ST14BattleMapSign.Shape.Exit), "st14-battle-map-legend-cave-exit"),
-            (Ground(ST14UndergroundTile.Chasm), "st14-battle-map-legend-cave-chasm"),
-            side == ST14GalaxyFaction.Arachnid
-                ? (new ST14BattleMapSign(ST14BattleMapSign.Shape.Dig), "st14-battle-map-legend-cave-dig")
-                : (Ground(ST14UndergroundTile.Unknown), "st14-battle-map-unexplored"),
-            (new ST14BattleMapSign(Color.White), "st14-battle-map-legend-you"),
-            (new ST14BattleMapSign(ST14BattleMapView.Mate), "st14-battle-map-legend-mate"),
-            (new ST14BattleMapSign(ST14BattleMapView.Mate.WithAlpha(ST14BattleMapView.Dimmed)), "st14-battle-map-legend-mate-above"),
-        };
+            yield return (new ST14BattleMapSign(ST14BattleMapSign.Shape.Queen), "st14-battle-map-queen");
+            yield return (new ST14BattleMapSign(ST14BattleMapSign.Shape.Dig), "st14-battle-map-legend-cave-dig");
+        }
+        else
+        {
+            yield return (Ground(ST14UndergroundTile.Unknown), "st14-battle-map-unexplored");
+        }
+
+        yield return (new ST14BattleMapSign(Color.White), "st14-battle-map-legend-you");
+        yield return (new ST14BattleMapSign(ST14BattleMapView.Mate), "st14-battle-map-legend-mate");
+        yield return (new ST14BattleMapSign(ST14BattleMapView.Mate.WithAlpha(ST14BattleMapView.Dimmed)), "st14-battle-map-legend-mate-above");
 
         ST14BattleMapSign Ground(ST14UndergroundTile tile)
         {

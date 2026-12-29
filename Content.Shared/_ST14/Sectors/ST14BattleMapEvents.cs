@@ -133,30 +133,19 @@ public sealed class ST14BattleMapTerrainRequestEvent(int cell) : EntityEventArgs
 }
 
 /// <summary>
-/// The ground of a loaded sector, one value for every block of tiles, row by row from the bottom left
+/// The ground of a loaded sector, a whole <see cref="ST14SurfaceSheet"/> packed
 /// </summary>
 [Serializable, NetSerializable]
-public sealed class ST14BattleMapTerrainEvent(int round, int cell, byte[] blocks) : EntityEventArgs
+public sealed class ST14BattleMapTerrainEvent(int round, int cell, byte[] ground, float dark) : EntityEventArgs
 {
-    /// <summary>
-    /// Tiles along the side of one block
-    /// </summary>
-    public const int BlockTiles = 2;
-
-    public const int Blocks = ST14SectorGeometry.Size / BlockTiles;
-
-    public const byte Empty = 0;
-    public const byte Ground = 1;
-    public const byte Obstacle = 2;
-
-    /// <summary>
-    /// Ground under a mountain: every block its rock covers, not only the tile a piece of it stands on
-    /// </summary>
-    public const byte Mountain = 3;
-
     public readonly int Round = round;
     public readonly int Cell = cell;
-    public readonly byte[] Data = blocks;
+    public readonly byte[] Ground = ground;
+
+    /// <summary>
+    /// The share of the sector that is tar and holes. Where they are the map does not say
+    /// </summary>
+    public readonly float Dark = dark;
 }
 
 [Serializable, NetSerializable]
@@ -272,7 +261,8 @@ public sealed class ST14BattleMapLiveEvent(
     ST14MapIconInfo[] icons,
     ST14SquadMate[] mates,
     ST14SubsectorPoint[] points,
-    ST14UndergroundDig[] digs) : EntityEventArgs
+    ST14UndergroundDig[] digs,
+    ST14UndergroundQueen[] queens) : EntityEventArgs
 {
     public readonly int Round = round;
     public readonly ST14MapIconInfo[] Icons = icons;
@@ -287,6 +277,11 @@ public sealed class ST14BattleMapLiveEvent(
     /// The tunnels the hive is digging right now. Only a bug in the caves hears of them
     /// </summary>
     public readonly ST14UndergroundDig[] Digs = digs;
+
+    /// <summary>
+    /// Where the queens sit. Only a bug in the caves hears of them
+    /// </summary>
+    public readonly ST14UndergroundQueen[] Queens = queens;
 }
 
 [Serializable, NetSerializable]

@@ -1,5 +1,6 @@
 using System.Linq;
 using Content.Server._ST14.Caves;
+using Content.Shared._ST14.Hive.Components;
 using Content.Shared._ST14.MainHub;
 using Content.Shared._ST14.Sectors;
 using Robust.Shared.Enums;
@@ -262,6 +263,22 @@ public sealed partial class ST14BattleMapSystem
         }
 
         return digs.ToArray();
+    }
+
+    /// <summary>
+    /// The queens in the caves of all the sectors. A dead one stays lying where she was, she is not among them
+    /// </summary>
+    private ST14UndergroundQueen[] Queens()
+    {
+        var queens = new List<ST14UndergroundQueen>();
+        var query = EntityQueryEnumerator<ST14HiveQueenComponent, TransformComponent>();
+        while (query.MoveNext(out var uid, out _, out var xform))
+        {
+            if (!_mobState.IsDead(uid) && Place(xform) is { Below: true } place)
+                queens.Add(new ST14UndergroundQueen(place.Cell, place.Position));
+        }
+
+        return queens.ToArray();
     }
 
     #endregion

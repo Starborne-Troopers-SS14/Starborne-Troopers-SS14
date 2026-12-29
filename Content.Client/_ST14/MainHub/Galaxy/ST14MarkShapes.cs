@@ -9,16 +9,27 @@ namespace Content.Client._ST14.MainHub.Galaxy;
 /// </summary>
 public static class ST14MarkShapes
 {
+    /// <summary>
+    /// How far a sign reaches from its middle, against the width of the lines
+    /// </summary>
+    public const float SignSize = 3.2f;
+
+    /// <summary>
+    /// How long the head of an arrow is and how far it reaches to either side, against the width of the lines
+    /// </summary>
+    public const float HeadLength = 3.5f;
+    public const float HeadSide = 2.6f;
+
     public static void Head(ST14VertexBuffer buffer, Vector2 tip, Vector2 direction, float width, float grow, Color color)
     {
-        var wing = new Vector2(-direction.Y, direction.X) * (width * 2.6f + grow * 1.8f);
+        var wing = new Vector2(-direction.Y, direction.X) * (width * HeadSide + grow * 1.8f);
         var root = tip - direction * grow;
-        buffer.Triangle(tip + direction * (width * 3.5f + grow * 2.2f), root + wing, root - wing, color);
+        buffer.Triangle(tip + direction * (width * HeadLength + grow * 2.2f), root + wing, root - wing, color);
     }
 
     public static void Sign(ST14VertexBuffer buffer, ST14WarMarkKind kind, Vector2 at, float width, float grow, Color color)
     {
-        var size = width * 3.2f;
+        var size = width * SignSize;
         switch (kind)
         {
             case ST14WarMarkKind.Rally:

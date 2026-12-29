@@ -27,6 +27,19 @@ public sealed class ST14BattleMapSign : Control
         /// The tunnel the hive is digging
         /// </summary>
         Dig,
+        Queen,
+
+        /// <summary>
+        /// The passages into other sectors
+        /// </summary>
+        Open,
+        Closed,
+
+        /// <summary>
+        /// A resource point, and the border between two of them
+        /// </summary>
+        Point,
+        Border,
     }
 
     private readonly ST14VertexBuffer _buffer = new();
@@ -74,15 +87,32 @@ public sealed class ST14BattleMapSign : Control
                 ST14BattleMapView.AddExit(_buffer, middle, size * 0.36f);
                 break;
             case Shape.Dig:
-                for (var i = -1; i <= 1; i++)
-                {
-                    var at = middle + new Vector2(i * size * 0.34f, 0);
-                    _buffer.Line(at - new Vector2(size * 0.12f, 0), at + new Vector2(size * 0.12f, 0), size * 0.18f, ST14GalaxyColors.Arachnid);
-                }
-
+                AddDashes(middle, size, ST14GalaxyColors.Arachnid);
+                break;
+            case Shape.Queen:
+                ST14BattleMapView.AddQueen(_buffer, middle, size * 0.44f);
+                break;
+            case Shape.Open:
+            case Shape.Closed:
+                ST14BattleMapView.AddPassage(_buffer, middle, size * 0.4f, Vector2.UnitX, _shape == Shape.Open);
+                break;
+            case Shape.Point:
+                ST14BattleMapView.AddPoint(_buffer, middle, size * 0.36f, ST14BattleMapView.Free);
+                break;
+            case Shape.Border:
+                AddDashes(middle, size, ST14BattleMapView.BorderLine);
                 break;
         }
 
         _buffer.Draw(handle, Texture.White);
+    }
+
+    private void AddDashes(Vector2 middle, float size, Color color)
+    {
+        for (var i = -1; i <= 1; i++)
+        {
+            var at = middle + new Vector2(i * size * 0.34f, 0);
+            _buffer.Line(at - new Vector2(size * 0.12f, 0), at + new Vector2(size * 0.12f, 0), size * 0.18f, color);
+        }
     }
 }

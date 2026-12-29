@@ -1,4 +1,6 @@
+using System.Diagnostics.CodeAnalysis;
 using System.Linq;
+using System.Numerics;
 
 namespace Content.Server._ST14.Sectors.Generator;
 
@@ -20,6 +22,12 @@ public sealed class ST14ShapeMask
     /// Every cell of the shape, from the anchor
     /// </summary>
     public readonly (int X, int Y)[] Cells;
+
+    /// <summary>
+    /// How large the shape is and where its middle is from the anchor, in tiles
+    /// </summary>
+    public float Area => Cells.Length / (float) (ST14SectorShapes.CellsPerTile * ST14SectorShapes.CellsPerTile);
+    public Vector2 Middle => new Vector2(X + Width / 2f, Y + Height / 2f) / ST14SectorShapes.CellsPerTile;
 
     private readonly Dictionary<int, ST14ShapeMask> _grown = new();
 
@@ -117,6 +125,11 @@ public static partial class ST14SectorShapes
     private static Dictionary<(string Id, int Turn), ST14SectorShape> ById => _byId ??= Table.ToDictionary(shape => (shape.Id, shape.Turn));
 
     public static IReadOnlyCollection<ST14SectorShape> All => ById.Values;
+
+    public static bool TryGet(string id, [NotNullWhen(true)] out ST14SectorShape? shape)
+    {
+        return ById.TryGetValue((id, 0), out shape);
+    }
 
     public static ST14SectorShape Get(string id, int turn = 0)
     {
