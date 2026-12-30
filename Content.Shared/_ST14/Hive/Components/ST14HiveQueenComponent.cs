@@ -61,6 +61,24 @@ public sealed partial class ST14HiveQueenComponent : Component
     /// </summary>
     [DataField, AutoPausedField]
     public TimeSpan? LayingUntil;
+
+    /// <summary>
+    /// Played when she gets hurt, at most once per <see cref="PainCooldown"/>
+    /// </summary>
+    [DataField]
+    public SoundSpecifier? PainSound;
+
+    [DataField]
+    public TimeSpan PainCooldown = TimeSpan.FromSeconds(2);
+
+    [ViewVariables]
+    public TimeSpan NextPain;
+
+    /// <summary>
+    /// Her last cry
+    /// </summary>
+    [DataField]
+    public SoundSpecifier? DeathSound;
 }
 
 [Serializable, NetSerializable]

@@ -1,0 +1,31 @@
+# The light of a trooper. The caves of the hive are dark, and so are the nights of the planet. It shines out of a pocket too,
+# so both hands stay on the rifle: the light goes where its bearer looks, on and off by the button of its action
+- type: entity
+  parent: FlashlightLantern
+  id: ST14Flashlight
+  categories: [ ST14All, ST14Items ]
+  name: army flashlight
+  description: Shines from the hand and from the pocket alike. One cell lasts for hours.
+  components:
+  - type: HandheldLight
+    addPrefix: false
+    wattage: 0.05 # four hours on the cell inside
+    blinkingBehaviourId: blinking
+    radiatingBehaviourId: radiating
+  - type: Sprite
+    sprite: Objects/Tools/seclite.rsi
+    layers:
+    - state: seclite
+    - state: seclite-overlay
+      shader: unshaded
+      visible: false
+      map: [ "light" ]
+  - type: Item
+    sprite: Objects/Tools/seclite.rsi
+  - type: Clothing
+    sprite: Objects/Tools/seclite.rsi
+  - type: PointLight
+    enabled: false
+    color: "#FFF1D6"
+    radius: 12
+    energy: 2.6

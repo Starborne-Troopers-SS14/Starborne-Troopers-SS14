@@ -30,9 +30,12 @@
     shoes: ST14ClothingShoesCombatBoots
     back: ST14MedicBag
     pocket1: ST14WeaponPistolPeacemaker
-    pocket2: ST14MagazinePeacemaker
+    pocket2: ST14Flashlight
   inhand:
   - ST14FieldDefibrillator
+  storage:
+    belt:
+    - ST14MagazinePeacemaker
 
 - type: playTimeTracker
   id: JobST14Medic

@@ -1,5 +1,7 @@
 using Content.Shared._ST14.Hive.Components;
+using Content.Shared.Damage.Systems;
 using Content.Shared.Mind.Components;
+using Content.Shared.Mobs;
 using Content.Shared.Mobs.Systems;
 using Robust.Server.GameObjects;
 using Robust.Shared.Audio.Systems;
@@ -8,7 +10,8 @@ using Robust.Shared.Timing;
 namespace Content.Server._ST14.Hive;
 
 /// <summary>
-/// Queens lay larvae for ghosts to take every few minutes, as long as the previous ones have found players
+/// Queens lay larvae for ghosts to take every few minutes, as long as the previous ones have found players. Whoever hurts
+/// one hears it
 /// </summary>
 public sealed partial class ST14HiveQueenSystem : EntitySystem
 {
@@ -17,17 +20,32 @@ public sealed partial class ST14HiveQueenSystem : EntitySystem
     [Dependency] private MobStateSystem _mobState = default!;
     [Dependency] private SharedTransformSystem _transform = default!;
     [Dependency] private AppearanceSystem _appearance = default!;
+    [Dependency] private ST14HiveSystem _hive = default!;
 
     public override void Initialize()
     {
         base.Initialize();
 
         SubscribeLocalEvent<ST14HiveQueenComponent, MapInitEvent>(OnMapInit);
+        SubscribeLocalEvent<ST14HiveQueenComponent, MobStateChangedEvent>(OnMobStateChanged);
+        SubscribeLocalEvent<ST14HiveQueenComponent, DamageChangedEvent>(OnDamageChanged, after: new[] { typeof(MobThresholdSystem) });
     }
 
     private void OnMapInit(Entity<ST14HiveQueenComponent> ent, ref MapInitEvent args)
     {
         ent.Comp.NextLay = _timing.CurTime + ent.Comp.LayInterval;
+    }
+
+    private void OnMobStateChanged(Entity<ST14HiveQueenComponent> ent, ref MobStateChangedEvent args)
+    {
+        if (args.NewMobState == MobState.Dead)
+            _audio.PlayPvs(ent.Comp.DeathSound, ent);
+    }
+
+    private void OnDamageChanged(Entity<ST14HiveQueenComponent> ent, ref DamageChangedEvent args)
+    {
+        if (args.DamageIncreased)
+            _hive.CryOut(ent, ent.Comp.PainSound, ent.Comp.PainCooldown, ref ent.Comp.NextPain);
     }
 
     public override void Update(float frameTime)

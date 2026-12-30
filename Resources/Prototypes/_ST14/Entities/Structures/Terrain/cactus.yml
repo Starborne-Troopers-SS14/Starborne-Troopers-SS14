@@ -20,6 +20,7 @@
   - type: Tag
     tags:
     - Structure
+    - HideContextMenu
 
 - type: entity
   parent: ST14CactusBase

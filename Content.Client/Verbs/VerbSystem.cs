@@ -34,6 +34,7 @@ namespace Content.Client.Verbs
         [Dependency] private SharedContainerSystem _containers = default!;
         [Dependency] private IConfigurationManager _cfg = default!;
         [Dependency] private EntityLookupSystem _lookup = default!;
+        [Dependency] private SharedMapSystem _map = default!; // ST14
         [Dependency] private EntityQuery<SpriteComponent> _spriteQuery = default!;
 
         private float _lookupSize;
@@ -149,9 +150,11 @@ namespace Content.Client.Verbs
             if ((visibility & MenuVisibility.Invisible) != 0)
                 return entities.Count != 0;
 
+            // ST14: who draws a map picks its rocks and pits out of the menu, they are only in the way once it is played
+            var mapping = _map.TryGetMap(targetPos.MapId, out var map) && !_map.IsInitialized(map);
             for (var i = entities.Count - 1; i >= 0; i--)
             {
-                if (_tagSystem.HasTag(entities[i], HideContextMenuTag))
+                if (!mapping && _tagSystem.HasTag(entities[i], HideContextMenuTag)) // ST14: mapping
                     entities.RemoveSwap(i);
             }
 

@@ -9,8 +9,10 @@ using Content.Shared.Damage.Systems;
 using Content.Shared.GameTicking;
 using Content.Shared.Mind;
 using Content.Shared.Mobs;
+using Content.Shared.Mobs.Systems;
 using Content.Shared.Popups;
 using Content.Shared.Weapons.Melee.Events;
+using Robust.Shared.Audio;
 using Robust.Shared.Audio.Systems;
 using Robust.Shared.Prototypes;
 using Robust.Shared.Timing;
@@ -26,6 +28,7 @@ public sealed partial class ST14HiveSystem : EntitySystem
     [Dependency] private IGameTiming _timing = default!;
     [Dependency] private IPrototypeManager _prototype = default!;
     [Dependency] private MetaDataSystem _metaData = default!;
+    [Dependency] private MobStateSystem _mobState = default!;
     [Dependency] private SharedActionsSystem _actions = default!;
     [Dependency] private SharedAppearanceSystem _appearance = default!;
     [Dependency] private SharedAudioSystem _audio = default!;
@@ -57,7 +60,8 @@ public sealed partial class ST14HiveSystem : EntitySystem
         SubscribeLocalEvent<ST14HiveMemberComponent, ST14HiveEvolveMessage>(OnEvolveMessage);
         SubscribeLocalEvent<ST14HiveMemberComponent, ST14HiveOpenTabMessage>(OnOpenTabMessage);
         SubscribeLocalEvent<ST14HiveMemberComponent, ST14HiveOpenSpeciesMessage>(OnOpenSpeciesMessage);
-        SubscribeLocalEvent<ST14HiveMemberComponent, DamageChangedEvent>(OnDamageChanged);
+        // once it is settled whether the bug has survived the blow
+        SubscribeLocalEvent<ST14HiveMemberComponent, DamageChangedEvent>(OnDamageChanged, after: new[] { typeof(MobThresholdSystem) });
     }
 
     private void OnRoundRestart(RoundRestartCleanupEvent ev)
@@ -158,8 +162,8 @@ public sealed partial class ST14HiveSystem : EntitySystem
         // The damage overlays are drawn for the four directions of a live bug and do not fit the corpse
         _appearance.SetData(ent, DamageVisualizerKeys.Disabled, args.NewMobState == MobState.Dead);
 
-        if (args.NewMobState == MobState.Dead && ent.Comp.DeathSound != null)
-            _audio.PlayPvs(ent.Comp.DeathSound, ent);
+        if (args.NewMobState == MobState.Dead)
+            _audio.PlayPvs(ent.Comp.DeathSound ?? ent.Comp.PainSound, ent);
 
         if (args.NewMobState != MobState.Alive)
             _ui.CloseUi(ent.Owner, ST14HiveEvolutionUiKey.Key);
@@ -167,11 +171,20 @@ public sealed partial class ST14HiveSystem : EntitySystem
 
     private void OnDamageChanged(Entity<ST14HiveMemberComponent> ent, ref DamageChangedEvent args)
     {
-        if (!args.DamageIncreased || ent.Comp.PainSound == null || _timing.CurTime < ent.Comp.NextPain)
+        if (args.DamageIncreased)
+            CryOut(ent, ent.Comp.PainSound, ent.Comp.PainCooldown, ref ent.Comp.NextPain);
+    }
+
+    /// <summary>
+    /// Somebody of the hive was hurt and cries out, unless it has just done so. The dead are silent
+    /// </summary>
+    public void CryOut(EntityUid uid, SoundSpecifier? sound, TimeSpan cooldown, ref TimeSpan next)
+    {
+        if (sound == null || _timing.CurTime < next || _mobState.IsDead(uid))
             return;
 
-        ent.Comp.NextPain = _timing.CurTime + ent.Comp.PainCooldown;
-        _audio.PlayPvs(ent.Comp.PainSound, ent);
+        next = _timing.CurTime + cooldown;
+        _audio.PlayPvs(sound, uid);
     }
 
     #endregion

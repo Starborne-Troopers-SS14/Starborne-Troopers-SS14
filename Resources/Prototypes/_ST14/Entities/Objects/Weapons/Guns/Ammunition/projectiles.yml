@@ -23,6 +23,7 @@
     color: "#ffb347"
     netsync: false
     castShadows: false
+  - type: ST14MuzzleLight
 
 - type: entity
   parent: MuzzleFlashEffect
@@ -44,6 +45,7 @@
     color: "#5ad8ff"
     netsync: false
     castShadows: false
+  - type: ST14MuzzleLight
 
 # --- попадания
 

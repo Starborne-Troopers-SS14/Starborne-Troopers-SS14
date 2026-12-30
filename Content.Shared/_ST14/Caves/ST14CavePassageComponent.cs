@@ -21,12 +21,6 @@ public sealed partial class ST14CavePassageComponent : Component
     /// </summary>
     [DataField(required: true)]
     public Box2 Area;
-
-    /// <summary>
-    /// Whether the light of day falls into the cave here right now, nothing until somebody looked. The server's alone
-    /// </summary>
-    [ViewVariables]
-    public bool? Daylight;
 }
 
 /// <summary>

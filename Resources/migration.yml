@@ -1271,3 +1271,11 @@ ST14ZLevelsLadderRoofGreenCornerInner: null
 ST14ZLevelsLadderRoofRed: null
 ST14ZLevelsLadderRoofRedCorner: null
 ST14ZLevelsLadderRoofRedCornerInner: null
+
+# 2026-12-30 ST14: the old passages between the sectors removed, any stretch of an edge leads over
+ST14SectorGateEast: null
+ST14SectorGateNorthEast: null
+ST14SectorGateNorthWest: null
+ST14SectorGateWest: null
+ST14SectorGateSouthWest: null
+ST14SectorGateSouthEast: null

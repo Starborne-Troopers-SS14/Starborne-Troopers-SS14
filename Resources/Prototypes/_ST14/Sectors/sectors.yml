@@ -1,5 +1,5 @@
 # Sector rounds of the galactic war: every hex sector of a war planet is a 350x350 map (ST14SectorGeometry.Size) cut as a hexagon, with the sandstorm
-# along its edges, a passage on each of the six edges, the troopers landing along the south-west edge and the hive along the north-east one.
+# along its edges, any stretch of which leads into the next sector, the troopers landing along the south-west edge and the hive along the north-east one.
 # st14_sector_template makes a blank one. See docs/st14-sector-war.md.
 
 - type: st14SectorSettings
@@ -108,62 +108,3 @@
   - type: Sprite
     layers:
     - state: red
-
-# Obsolete: every stretch of every edge leads into the next sector now (ST14SectorCrossingSystem). Kept so the maps
-# that still hold them load; they do nothing and are not seen
-- type: entity
-  id: ST14SectorGateBase
-  abstract: true
-  name: sector passage
-  categories: [ HideSpawnMenu, ST14All, ST14Markers ]
-  components:
-  - type: Transform
-    anchored: true
-
-- type: entity
-  parent: ST14SectorGateBase
-  id: ST14SectorGateEast
-  suffix: East
-  components:
-  - type: ST14SectorGate
-    edge: 0
-
-- type: entity
-  parent: ST14SectorGateBase
-  id: ST14SectorGateNorthEast
-  suffix: North-east
-  components:
-  - type: ST14SectorGate
-    edge: 1
-
-- type: entity
-  parent: ST14SectorGateBase
-  id: ST14SectorGateNorthWest
-  suffix: North-west
-  components:
-  - type: ST14SectorGate
-    edge: 2
-
-- type: entity
-  parent: ST14SectorGateBase
-  id: ST14SectorGateWest
-  suffix: West
-  components:
-  - type: ST14SectorGate
-    edge: 3
-
-- type: entity
-  parent: ST14SectorGateBase
-  id: ST14SectorGateSouthWest
-  suffix: South-west
-  components:
-  - type: ST14SectorGate
-    edge: 4
-
-- type: entity
-  parent: ST14SectorGateBase
-  id: ST14SectorGateSouthEast
-  suffix: South-east
-  components:
-  - type: ST14SectorGate
-    edge: 5

@@ -60,6 +60,21 @@
   - /Audio/_ST14/Mobs/Bugs/brain_pain_2.ogg
   - /Audio/_ST14/Mobs/Bugs/brain_pain_3.ogg
 
+# The queen: the great scorpion of the set, played slower
+- type: soundCollection
+  id: ST14BugQueenPain
+  files:
+  - /Audio/_ST14/Mobs/Bugs/queen_pain_1.ogg
+  - /Audio/_ST14/Mobs/Bugs/queen_pain_2.ogg
+  - /Audio/_ST14/Mobs/Bugs/queen_pain_3.ogg
+
+- type: soundCollection
+  id: ST14BugQueenDeath
+  files:
+  - /Audio/_ST14/Mobs/Bugs/queen_die_1.ogg
+  - /Audio/_ST14/Mobs/Bugs/queen_die_2.ogg
+  - /Audio/_ST14/Mobs/Bugs/queen_die_3.ogg
+
 - type: soundCollection
   id: ST14BugWarriorScream
   files:
