@@ -21,7 +21,7 @@ uniform highp float columns;
 uniform highp float rows;
 // how many of the columns are parts
 uniform highp float count;
-// the row of the picture: 0 south, 1 north, 2 east
+// the row of the picture: 0 south, 1 north, 2 east, 3 west for the bugs that have one
 uniform highp float view;
 // three for each part: the rest point is x along the first, y along the second, plus the third
 uniform highp vec2[72] pose;

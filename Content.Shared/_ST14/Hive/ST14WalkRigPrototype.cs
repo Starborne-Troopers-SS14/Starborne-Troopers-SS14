@@ -31,6 +31,13 @@ public sealed partial class ST14WalkRigPrototype : IPrototype, IInheritingProtot
     public ResPath Parts;
 
     /// <summary>
+    /// The west view is not just the mirror of the east one: the picture has a fourth row for it, seen in the mirror. The
+    /// joints are those of the east view
+    /// </summary>
+    [DataField]
+    public bool West;
+
+    /// <summary>
     /// Pixels in a side of the sprite frame
     /// </summary>
     [DataField]

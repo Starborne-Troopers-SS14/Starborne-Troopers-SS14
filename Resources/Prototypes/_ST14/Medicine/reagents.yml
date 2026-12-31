@@ -252,7 +252,7 @@
       metabolismRate: 0.25
       effects: []
 
-# The venom of the tiger bugs: the limbs grow heavy and numb, the picture goes green, too much of it stops the breath
+# The venom in the acid of the spitter bugs: the limbs grow heavy and numb, the picture goes green, too much of it stops the breath
 - type: reagent
   id: ST14BugVenom
   name: reagent-name-st14-bug-venom

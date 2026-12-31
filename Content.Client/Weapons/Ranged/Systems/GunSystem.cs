@@ -34,7 +34,9 @@ using Robust.Shared.Utility;
 using SharedGunSystem = Content.Shared.Weapons.Ranged.Systems.SharedGunSystem;
 using TimedDespawnComponent = Robust.Shared.Spawners.TimedDespawnComponent;
 using Content.Client._ST14.ZLevelShooting;  //ST14
+using Content.Client._ST14.Hive; // ST14
 using Content.Client._ST14.Weapons; // ST14
+using Content.Shared._ST14.Hive.Components; // ST14
 using Robust.Client.Timing; // ST14
 
 namespace Content.Client.Weapons.Ranged.Systems;
@@ -63,6 +65,7 @@ public sealed partial class GunSystem : SharedGunSystem
     [Dependency] private ST14ZTargetingSystem _zTargeting = default!; //ST14
     [Dependency] private ST14ShotSystem _shots = default!; // ST14
     [Dependency] private IClientGameTiming _clientTiming = default!; // ST14
+    [Dependency] private ST14BugAimSystem _bugAim = default!; // ST14
 
     public static readonly EntProtoId HitscanProto = "HitscanEffect";
     private GunTargetEntityComparer _comparer = default!;
@@ -236,9 +239,15 @@ public sealed partial class GunSystem : SharedGunSystem
             return;
         }
 
+        // ST14: a bug shoots while the button of its shot is on, in combat mode its clicks are for the claws
+        if (_bugAim.UsesClaws(entity))
+            return;
+
         var useKey = gun.Comp.UseKey ? EngineKeyFunctions.Use : EngineKeyFunctions.UseSecondary;
 
-        if (_inputSystem.CmdStates.GetState(useKey) != BoundKeyState.Down && !gun.Comp.BurstActivated)
+        // ST14: the click that chooses the place for an ability of a bug is no shot
+        var held = _bugAim.HoldsFire && HasComp<ST14ReserveAmmoProviderComponent>(gun);
+        if ((held || _inputSystem.CmdStates.GetState(useKey) != BoundKeyState.Down) && !gun.Comp.BurstActivated) // ST14
         {
             if (gun.Comp.ShotCounter != 0)
                 RaisePredictiveEvent(new RequestStopShootEvent { Gun = GetNetEntity(gun) });
@@ -334,6 +343,9 @@ public sealed partial class GunSystem : SharedGunSystem
 
                     break;
                 case AmmoComponent newAmmo:
+                    // ST14: what a bug shoots out of its body is in no cartridge
+                    if (ent is { } shot && Prototype(shot) is { } shotProto)
+                        _shots.PredictShot(gun, shotProto.ID, user, fromCoordinates, toCoordinates);
                     MuzzleFlash(gun, newAmmo, worldAngle, user);
                     Audio.PlayPredicted(gun.Comp.SoundGunshotModified, gun, user);
                     Recoil(user, direction, gun.Comp.CameraRecoilScalarModified);

@@ -32,7 +32,7 @@
       collection: ST14BulletHit
     damage:
       types:
-        Piercing: 14
+        Piercing: 11
 
 - type: entity
   parent: BaseBullet
@@ -62,7 +62,7 @@
       collection: ST14BulletHit
     damage:
       types:
-        Piercing: 26
+        Piercing: 20
 
 - type: entity
   parent: CartridgePistol

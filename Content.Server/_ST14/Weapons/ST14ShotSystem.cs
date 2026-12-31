@@ -4,6 +4,7 @@ using Content.Server.Effects;
 using Content.Server.Movement.Components;
 using Content.Server.Projectiles;
 using Content.Server.Weapons.Ranged.Systems;
+using Content.Shared._ST14.Hive;
 using Content.Shared._ST14.Weapons;
 using Content.Shared._ST14.ZLevels.Core.EntitySystems;
 using Content.Shared.Camera;
@@ -34,6 +35,7 @@ public sealed partial class ST14ShotSystem : SharedST14ShotSystem
     [Dependency] private ProjectileSystem _projectiles = default!;
     [Dependency] private SharedCameraRecoilSystem _recoil = default!;
     [Dependency] private SharedPhysicsSystem _physics = default!;
+    [Dependency] private ST14BugArmorSystem _bugArmor = default!;
     [Dependency] private ST14SharedZLevelsSystem _zLevels = default!;
     [Dependency] private EntityQuery<LagCompensationComponent> _lagQuery = default!;
 
@@ -99,6 +101,7 @@ public sealed partial class ST14ShotSystem : SharedST14ShotSystem
         RaiseLocalEvent(bullet, ref ev);
 
         var name = ToPrettyString(target);
+        using var shot = _bugArmor.Shoot(bullet);
         if (_damageable.TryChangeDamage(target, ev.Damage, out var dealt, bullet.Comp.IgnoreResistances, origin: shooter))
         {
             if (!Deleted(target))

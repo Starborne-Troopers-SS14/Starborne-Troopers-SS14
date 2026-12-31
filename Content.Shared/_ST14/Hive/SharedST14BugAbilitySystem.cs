@@ -33,6 +33,8 @@ public sealed partial class SharedST14BugAbilitySystem : EntitySystem
     [Dependency] private MobThresholdSystem _thresholds = default!;
     [Dependency] private SharedPopupSystem _popup = default!;
     [Dependency] private MovementSpeedModifierSystem _speed = default!;
+    [Dependency] private ST14BugArmorSystem _armor = default!;
+    [Dependency] private ST14BugReserveSystem _reserve = default!;
 
     public override void Initialize()
     {
@@ -222,6 +224,7 @@ public sealed partial class SharedST14BugAbilitySystem : EntitySystem
         if (_damage.GetDamageModifierSet(ent.Owner) is { } modifiers)
             incoming = DamageSpecifier.ApplyModifierSet(incoming, modifiers);
 
+        incoming = _armor.Soften(ent, incoming);
         if (_damage.GetTotalDamage(ent.Owner) + incoming.GetTotal() < dead)
             return;
 
@@ -229,13 +232,23 @@ public sealed partial class SharedST14BugAbilitySystem : EntitySystem
         args.Cancelled = true;
         ent.Comp.Used = true;
         ent.Comp.Active = true;
-        ent.Comp.End = _timing.CurTime + ent.Comp.Duration;
+        ent.Comp.End = _timing.CurTime + GetRushDuration(ent);
         Dirty(ent);
 
         if (ent.Comp.Sound != null)
             _audio.PlayPvs(ent.Comp.Sound, ent);
 
         _popup.PopupEntity(Loc.GetString("st14-bug-last-rush"), ent, PopupType.LargeCaution);
+    }
+
+    /// <summary>
+    /// How long the bug would rage if it were killed now, by the stamina it has left
+    /// </summary>
+    public TimeSpan GetRushDuration(Entity<ST14LastRushComponent> ent)
+    {
+        // a hair more, so ten that was counted together out of parts is ten
+        var steps = ent.Comp.Step > 0f ? MathF.Floor(_reserve.GetAmount(ent.Owner) / ent.Comp.Step + 0.001f) : 0f;
+        return ent.Comp.Duration + ent.Comp.TimePerStep * steps;
     }
 
     /// <summary>

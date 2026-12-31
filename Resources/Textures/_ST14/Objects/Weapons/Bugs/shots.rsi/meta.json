@@ -1,0 +1,33 @@
+{
+  "version": 1,
+  "license": "All-Rights-Reserved",
+  "copyright": "(c) Starborne Troopers. All rights reserved.",
+  "size": {
+    "x": 16,
+    "y": 16
+  },
+  "states": [
+    {
+      "name": "shard_1"
+    },
+    {
+      "name": "shard_2"
+    },
+    {
+      "name": "shard_3"
+    },
+    {
+      "name": "spit"
+    },
+    {
+      "name": "glob_1"
+    },
+    {
+      "name": "glob_2"
+    },
+    {
+      "name": "glob_3"
+    }
+  ],
+  "metaAtlas": false
+}

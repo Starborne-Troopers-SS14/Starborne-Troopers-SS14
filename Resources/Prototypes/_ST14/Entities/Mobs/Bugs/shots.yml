@@ -1,0 +1,273 @@
+# What the spitter and the shard shoot, the pool of acid and the spikes in the ground. The drops, the shards, the puddle and
+# the spikes are drawn by hand, the rest is made out of them by Tools/_ST14/gen_bug_shots.py. Nothing of it stays in the save
+# of a sector.
+# A trooper goes down at 100 damage and dies at 200. Their armour does nothing against acid and takes 35-40% off shards. From
+# afar a bug hurts less than the claws of a tiger, which do 24 every 0.87 s.
+
+# --- in flight. The plain spit and the plain shard hit at once like the bullets of the troopers (ST14InstantBullet), what is
+# seen of them is their tracer. The rest flies slowly enough to step out of its way. Nothing is drawn where they hit
+
+- type: entity
+  abstract: true
+  parent: BaseBullet
+  id: ST14BugShotBase
+  categories: [ HideSpawnMenu ]
+  save: false
+  components:
+  - type: Sprite
+    noRot: false
+    layers:
+    - sprite: _ST14/Objects/Weapons/Bugs/shots.rsi
+      state: spit
+      rotation: -90 # it flies to the right in its picture, the game takes that for downwards
+      shader: unshaded
+  - type: Fixtures
+    fixtures:
+      projectile:
+        shape: !type:PhysShapeCircle
+          radius: 0.15
+        hard: false
+        mask:
+        - Impassable
+        - BulletImpassable
+        - HighImpassable # the rock faces of the mountains have only this one
+  - type: ST14HiveShot
+  - type: Ammo
+    muzzleFlash: null
+  - type: Projectile
+    impactEffect: null
+    soundHit:
+      path: /Audio/Effects/Fluids/splat.ogg
+      params:
+        volume: -6
+  - type: TimedDespawn
+    lifetime: 1.2
+
+- type: entity
+  parent: ST14BugShotBase
+  id: ST14BugSpit
+  name: acid spit
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: Projectile
+    damage:
+      types:
+        Caustic: 8
+  - type: ST14InstantBullet
+    tracer: ST14TracerSpit
+    range: 16
+    minDamage: 1 # just as strong from afar
+
+- type: entity
+  parent: ST14BugShotBase
+  id: ST14BugCrushSpit
+  name: crushing spit
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: Sprite
+    layers:
+    - sprite: _ST14/Objects/Weapons/Bugs/crush.rsi
+      state: crush
+      rotation: -90
+      shader: unshaded
+  - type: Fixtures
+    fixtures:
+      projectile:
+        shape: !type:PhysShapeCircle
+          radius: 0.2
+        hard: false
+        mask:
+        - Impassable
+        - BulletImpassable
+        - HighImpassable
+  - type: Projectile
+    damage: # all of it for the one it hits, half for each of those beside
+      types:
+        Caustic: 30
+        Blunt: 20
+  - type: ST14CrushShot
+    radius: 1.2
+    share: 0.5
+    maxTargets: 5
+    sound:
+      path: /Audio/Effects/gib1.ogg
+      params:
+        volume: -4
+  - type: PointLight
+    radius: 2
+    energy: 1.5
+    color: "#AEBC3E"
+    netsync: false
+    castShadows: false
+
+- type: entity
+  abstract: true
+  parent: ST14BugShotBase
+  id: ST14BugShardBase
+  name: shard
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: Sprite
+    layers:
+    - sprite: _ST14/Objects/Weapons/Bugs/shots.rsi
+      state: shard_1
+      rotation: -90
+      shader: unshaded
+  - type: ST14ShardLook
+  - type: Projectile
+    soundHit:
+      collection: ST14BugShardLand
+      params:
+        volume: -4
+        variation: 0.1
+
+- type: entity
+  parent: ST14BugShardBase
+  id: ST14BugShard
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: Projectile
+    damage:
+      types:
+        Piercing: 16
+  - type: ST14InstantBullet
+    tracer: ST14TracerShard
+    range: 20
+    minDamage: 1
+
+# to all sides, see ST14ShardBurst
+- type: entity
+  parent: ST14BugShardBase
+  id: ST14BugShardSmall
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: Projectile
+    damage:
+      types:
+        Piercing: 7
+
+- type: entity
+  parent: ST14TracerBullet
+  id: ST14TracerSpit
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: Sprite
+    layers:
+    - sprite: _ST14/Objects/Weapons/Bugs/shots.rsi
+      state: spit
+      rotation: -90
+      shader: unshaded
+  - type: PointLight
+    radius: 1.6
+    energy: 1.2
+    color: "#AEBC3E"
+
+- type: entity
+  parent: ST14TracerBullet
+  id: ST14TracerShard
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: Sprite
+    layers:
+    - sprite: _ST14/Objects/Weapons/Bugs/shots.rsi
+      state: shard_1
+      rotation: -90
+      shader: unshaded
+  - type: ST14ShardLook
+  - type: PointLight
+    radius: 1.4
+    energy: 0.8
+    color: "#ECA642"
+
+- type: soundCollection
+  id: ST14BugShardLand
+  files:
+  - /Audio/Effects/glass_break1.ogg
+  - /Audio/Effects/glass_break2.ogg
+  - /Audio/Effects/glass_break3.ogg
+
+# --- on the ground
+
+# One of the four tiles a pool lies on. All its numbers are here: 4 damage in the first second and a quarter of that more
+# with every second in it, up to four times as much. A building in it loses 10 a second: a wall some 4% for a whole pool
+- type: entity
+  id: ST14AcidPool
+  name: pool of acid
+  description: It hisses and eats into everything it touches. The longer you stand in it, the worse it gets.
+  categories: [ HideSpawnMenu ]
+  save: false
+  components:
+  - type: Transform
+    anchored: false
+  - type: Sprite
+    noRot: false
+    drawdepth: FloorObjects
+    layers:
+    - sprite: _ST14/Effects/Acid/pool.rsi
+      state: pool_00
+      shader: unshaded
+  - type: ST14Lift
+  - type: ST14AcidPool
+    damage:
+      types:
+        Caustic: 4
+    growth: 0.25
+    mostGrowth: 4
+    melt:
+      types:
+        Structural: 10
+    venomReagent: ST14BugVenom
+    venomAfter: 4
+    venom: 0.7
+    mostVenom: 9
+    lifetime: 15
+  - type: Tag
+    tags:
+    - HideContextMenu
+
+# Where the spikes of the shard come out of the ground. It has no picture itself: each client puts a few pieces of the drawn
+# cluster there, see ST14SpikesVisualsSystem
+- type: entity
+  id: ST14GroundSpikes
+  categories: [ HideSpawnMenu ]
+  save: false
+  components:
+  - type: Transform
+    anchored: false
+  - type: ST14Spikes
+  - type: TimedDespawn
+    lifetime: 2.2
+  - type: Tag
+    tags:
+    - HideContextMenu
+
+- type: entity
+  id: ST14SpikePiece
+  categories: [ HideSpawnMenu ]
+  save: false
+  components:
+  - type: Transform
+    noRot: true
+  - type: Sprite
+    noRot: true
+    drawdepth: Mobs
+    layers:
+    - sprite: _ST14/Effects/Spikes/spikes.rsi
+      state: spike_1
+  - type: TimedDespawn
+    lifetime: 1.89
+  - type: Tag
+    tags:
+    - HideContextMenu
+
+- type: entity
+  parent: ST14SpikePiece
+  id: ST14SpikeDust
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: Sprite
+    layers:
+    - sprite: _ST14/Effects/Spikes/spikes.rsi
+      state: dust
+  - type: TimedDespawn
+    lifetime: 0.34

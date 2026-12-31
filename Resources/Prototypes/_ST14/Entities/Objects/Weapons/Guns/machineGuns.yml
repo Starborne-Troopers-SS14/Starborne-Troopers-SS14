@@ -44,7 +44,7 @@
   - type: Clothing
     sprite: _ST14/Objects/Weapons/Guns/MachineGuns/epulse88/32x32.rsi
   - type: ST14GunDamage
-    multiplier: 1.3
+    multiplier: 2.2 # a charge does 5, so 11
     reach: 1.2
   - type: Gun
     # a long burst opens the spread up to ten degrees

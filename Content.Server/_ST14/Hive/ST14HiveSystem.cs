@@ -5,12 +5,14 @@ using Content.Shared._ST14.Hive.Components;
 using Content.Shared._ST14.MainHub;
 using Content.Shared.Actions;
 using Content.Shared.Damage;
+using Content.Shared.Damage.Components;
 using Content.Shared.Damage.Systems;
 using Content.Shared.GameTicking;
 using Content.Shared.Mind;
 using Content.Shared.Mobs;
 using Content.Shared.Mobs.Systems;
 using Content.Shared.Popups;
+using Content.Shared.Projectiles;
 using Content.Shared.Weapons.Melee.Events;
 using Robust.Shared.Audio;
 using Robust.Shared.Audio.Systems;
@@ -55,6 +57,7 @@ public sealed partial class ST14HiveSystem : EntitySystem
         SubscribeLocalEvent<ST14HiveMemberComponent, ComponentShutdown>(OnMemberShutdown);
         SubscribeLocalEvent<ST14HiveMemberComponent, ST14HiveEvolveActionEvent>(OnEvolveAction);
         SubscribeLocalEvent<ST14HiveMemberComponent, MeleeHitEvent>(OnMeleeHit);
+        SubscribeLocalEvent<ST14HiveShotComponent, ProjectileHitEvent>(OnShotHit);
         SubscribeLocalEvent<ST14HiveMemberComponent, MobStateChangedEvent>(OnMobStateChanged);
         SubscribeLocalEvent<ST14HiveMemberComponent, BoundUIOpenedEvent>(OnUiOpened);
         SubscribeLocalEvent<ST14HiveMemberComponent, ST14HiveEvolveMessage>(OnEvolveMessage);
@@ -131,6 +134,27 @@ public sealed partial class ST14HiveSystem : EntitySystem
         }
 
         AddEvolutionPoints(ent.AsNullable(), damage * ent.Comp.PointsPerDamage);
+    }
+
+    /// <summary>
+    /// Spit and shards are worth as much as claws
+    /// </summary>
+    private void OnShotHit(Entity<ST14HiveShotComponent> ent, ref ProjectileHitEvent args)
+    {
+        if (args.Shooter is not { } shooter || !HasComp<DamageableComponent>(args.Target))
+            return;
+
+        var share = TryComp<ST14BreakableWallComponent>(args.Target, out var wall) ? wall.EvolutionShare : 1f;
+        AddDamagePoints(shooter, args.Damage * share);
+    }
+
+    /// <summary>
+    /// The points a bug gets for the damage it has done to somebody or something outside the hive
+    /// </summary>
+    public void AddDamagePoints(EntityUid bug, DamageSpecifier damage)
+    {
+        if (TryComp<ST14HiveMemberComponent>(bug, out var member))
+            AddEvolutionPoints((bug, member), DamageSpecifier.GetPositive(damage).GetTotal().Float() * member.PointsPerDamage);
     }
 
     #endregion

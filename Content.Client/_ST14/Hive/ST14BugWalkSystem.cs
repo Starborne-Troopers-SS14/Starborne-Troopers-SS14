@@ -383,10 +383,10 @@ public sealed partial class ST14BugWalkSystem : EntitySystem
             SetPart(pose, foot.Part, angle, foot.Foot, place, Vector2.One);
         }
 
-        GivePose(walk, direction);
+        GivePose(walk, rig, direction);
     }
 
-    private static void GivePose(ST14BugWalkVisualsComponent walk, Direction direction)
+    private static void GivePose(ST14BugWalkVisualsComponent walk, ST14WalkRigPrototype rig, Direction direction)
     {
         Give(walk.Shader!);
         Give(walk.OverlayShader!);
@@ -397,7 +397,13 @@ public sealed partial class ST14BugWalkSystem : EntitySystem
         {
             shader.SetParameter("pose", walk.Pose);
             shader.SetParameter("kind", walk.Kind);
-            shader.SetParameter("view", direction switch { Direction.South => 0f, Direction.North => 1f, _ => 2f });
+            shader.SetParameter("view", direction switch
+            {
+                Direction.South => 0f,
+                Direction.North => 1f,
+                Direction.West when rig.West => 3f,
+                _ => 2f,
+            });
             shader.SetParameter("mirror", direction == Direction.West ? 1f : 0f);
         }
     }

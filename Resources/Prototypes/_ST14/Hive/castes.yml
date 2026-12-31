@@ -35,6 +35,31 @@
   evolvesFrom: [ ST14CasteWarrior ]
   cost: 100
 
+# Both grow out of the tiger and open together with the tab. They stand on either side of it, the middle is for what comes next
+- type: st14HiveCaste
+  id: ST14CasteSpitter
+  name: st14-caste-spitter
+  callsign: st14-caste-spitter-callsign
+  description: st14-caste-spitter-desc
+  entity: ST14MobBugSpitter
+  tier: 3
+  tab: T3
+  column: Left
+  evolvesFrom: [ ST14CasteTiger ]
+  cost: 200
+
+- type: st14HiveCaste
+  id: ST14CasteShard
+  name: st14-caste-shard
+  callsign: st14-caste-shard-callsign
+  description: st14-caste-shard-desc
+  entity: ST14MobBugShard
+  tier: 3
+  tab: T3
+  column: Right
+  evolvesFrom: [ ST14CasteTiger ]
+  cost: 200
+
 # Tab costs are the hive levels: L1 60 opens T2, L2 120 opens T3, L3 200 T4, L4 300 T5, L5 400 X.
 - type: st14HiveSettings
   id: Default

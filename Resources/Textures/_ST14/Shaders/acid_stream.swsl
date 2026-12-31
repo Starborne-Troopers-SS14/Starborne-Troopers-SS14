@@ -1,0 +1,128 @@
+// The breath of the spitter, see ST14BreathOverlay: a stream of acid under pressure. It comes out of the mouth thin and bright,
+// gets wide, streaks rush through it, and its end is torn into tongues. It is drawn on the pixel grid of the sprites, in the
+// colours of the drawn acid, and the steps between them are dithered like in a drawn picture.
+// Places are tiles, x to the right, y up. "Along" is how far from the mouth something is, "side" how far beside the middle of
+// the stream, 1 at its edge, less than 0 to the right.
+light_mode unshaded;
+
+const highp int PIECES = 16;
+const highp float PIXELS = 32.0;
+// how far a stream gets that has no wall in its way
+const highp float OPEN = 90.0;
+
+// the corner of the picture in the world and its size
+uniform highp vec4 area;
+// the middle of the stream from the mouth to the end, from the corner of the picture
+uniform highp vec2[17] middle;
+// two for each point of the middle: how far along the walls are, from the right edge of the stream to the left one
+uniform highp vec2[34] walls;
+// how long the stream is, how wide to each side at the mouth, and how much wider with every tile
+uniform highp vec3 shape;
+// the seconds, and how far along the acid is that left the mouth first and last
+uniform highp vec3 moment;
+
+varying highp vec2 localUV;
+
+void vertex() {
+    localUV = tCoord2;
+}
+
+highp float hash(highp vec2 p) {
+    highp vec3 q = fract(vec3(p.xyx) * 0.1031);
+    q += dot(q, q.yzx + 33.33);
+    return fract((q.x + q.y) * q.z);
+}
+
+highp float spots(highp vec2 p) {
+    highp vec2 cell = floor(p);
+    highp vec2 f = fract(p);
+    f = f * f * (3.0 - 2.0 * f);
+    return mix(mix(hash(cell), hash(cell + vec2(1.0, 0.0)), f.x), mix(hash(cell + vec2(0.0, 1.0)), hash(cell + vec2(1.0, 1.0)), f.x), f.y);
+}
+
+// 0 to 1 in a square of four by four pixels, every value once
+highp float dither(highp vec2 pixel) {
+    highp vec2 a = mod(pixel, 4.0);
+    highp vec2 low = mod(a, 2.0);
+    highp vec2 high = floor(a / 2.0);
+    highp float l = low.x < 0.5 ? (low.y < 0.5 ? 0.0 : 3.0) : (low.y < 0.5 ? 2.0 : 1.0);
+    highp float h = high.x < 0.5 ? (high.y < 0.5 ? 0.0 : 3.0) : (high.y < 0.5 ? 2.0 : 1.0);
+    return (l * 4.0 + h + 0.5) / 16.0;
+}
+
+void fragment() {
+    highp vec2 pixel = floor((area.xy + localUV * area.zw) * PIXELS);
+    highp vec2 p = (pixel + 0.5) / PIXELS - area.xy;
+    highp float piece = shape.x / 16.0;
+
+    highp float near = 99.0;
+    highp float along = 0.0;
+    highp float side = 0.0;
+    highp float wall = 99.0;
+    for (highp int i = 0; i < PIECES; i++) {
+        highp vec2 way = middle[i + 1] - middle[i];
+        highp vec2 off = p - middle[i];
+        // past its end it goes straight on
+        highp float part = clamp(dot(off, way) / (dot(way, way) + 0.000001), 0.0, i == PIECES - 1 ? 9.0 : 1.0);
+        highp float there = (float(i) + part) * piece;
+        highp float far = length(off - way * part) / (shape.y + shape.z * there);
+        if (far < near) {
+            near = far;
+            along = there;
+            side = way.x * off.y - way.y * off.x < 0.0 ? -far : far;
+            highp float at = clamp((side + 1.0) * 1.5, 0.0, 3.0);
+            highp vec2 right = walls[i * 2];
+            highp vec2 left = walls[i * 2 + 1];
+            wall = right.x + (right.y - right.x) * min(at, 1.0) + (left.x - right.y) * clamp(at - 1.0, 0.0, 1.0) + (left.y - left.x) * clamp(at - 2.0, 0.0, 1.0);
+        }
+    }
+
+    highp vec4 color = vec4(0.0);
+    if (near < 2.2) {
+        highp float time = moment.x;
+        highp float part = along / shape.x;
+        highp float edge = min(side * side, 2.0);
+        // it spreads out and foams before a wall
+        highp float foam = wall < OPEN ? clamp(1.0 - (wall - along) / 0.7, 0.0, 1.0) : 0.0;
+        side *= 1.0 - 0.3 * foam;
+
+        // the further out, the more it is thrown from side to side
+        side += (spots(vec2(along * 0.95 - time * 8.0, side * 1.3 + 3.0)) - 0.5) * 0.95 * part
+            + (spots(vec2(along * 2.4 - time * 15.0, side * 2.2 + 9.0)) - 0.5) * 0.45 * part;
+
+        highp float streaks = spots(vec2(along * 0.7 - time * 8.0, side * 4.4 + 11.0)) * 0.6
+            + spots(vec2(along * 1.8 - time * 17.0, side * 9.0 + 5.0)) * 0.4;
+        highp float torn = spots(vec2(along * 1.3 - time * 9.0, side * 2.8 + 23.0)) * 0.65
+            + spots(vec2(along * 2.9 - time * 14.0, side * 5.5 + 31.0)) * 0.35;
+
+        // its sides end before the middle does
+        highp float last = part + edge * 0.1;
+        highp float body = clamp(1.0 - side * side, 0.0, 1.0);
+        body = clamp(body - clamp(last - 0.45, 0.0, 1.0) * (1.35 - 1.5 * torn), 0.0, 1.0) * clamp((1.15 - last - 0.45 * torn) / 0.2 + 0.35, 0.0, 1.0);
+        highp float core = clamp(1.0 - abs(side) * (1.5 + part * 2.4), 0.0, 1.0) * clamp(1.2 - part * 1.45, 0.0, 1.0);
+        highp float tone = body * (0.3 + 1.05 * streaks) + core * 0.8 + foam * body * 0.45;
+
+        // it has not got any further yet, or no more comes out of the mouth
+        highp float ragged = (torn - 0.5) * 1.6 - edge * 0.45;
+        tone *= clamp((moment.y - along + ragged) / 0.45, 0.0, 1.0) * (1.0 - clamp((moment.z - along + ragged) / 1.4, 0.0, 1.0));
+        if (wall < OPEN)
+            tone *= clamp((wall - along + 0.12 + (spots(vec2(side * 5.0, time * 9.0 + along)) - 0.5) * 0.2) / 0.1, 0.0, 1.0);
+
+        if (tone > 0.0)
+            tone += (dither(pixel) - 0.5) * 0.1;
+
+        // the four colours of the drawn acid and its gleam, thin enough to see who is in it
+        if (tone >= 1.1)
+            color = vec4(0.933, 0.953, 0.690, 0.96);
+        else if (tone >= 0.72)
+            color = vec4(0.725, 0.784, 0.235, 0.82);
+        else if (tone >= 0.46)
+            color = vec4(0.549, 0.631, 0.161, 0.72);
+        else if (tone >= 0.27)
+            color = vec4(0.380, 0.467, 0.122, 0.62);
+        else if (tone >= 0.17)
+            color = vec4(0.259, 0.322, 0.102, 0.45);
+    }
+
+    COLOR = zFromSrgb(color);
+}

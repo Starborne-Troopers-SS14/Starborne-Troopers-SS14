@@ -11,6 +11,12 @@ namespace Content.Shared._ST14.Hive.Components;
 [RegisterComponent]
 public sealed partial class ST14BrainStuporComponent : Component
 {
+    /// <summary>
+    /// Neuro it takes
+    /// </summary>
+    [DataField]
+    public float Cost;
+
     [DataField]
     public TimeSpan Duration = TimeSpan.FromSeconds(12);
 
@@ -42,6 +48,12 @@ public sealed partial class ST14BrainStuporComponent : Component
 [RegisterComponent]
 public sealed partial class ST14BrainScreamComponent : Component
 {
+    /// <summary>
+    /// Neuro it takes
+    /// </summary>
+    [DataField]
+    public float Cost;
+
     [DataField]
     public float Range = 7f;
 

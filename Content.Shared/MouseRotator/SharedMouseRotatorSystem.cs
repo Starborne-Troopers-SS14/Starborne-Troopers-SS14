@@ -55,7 +55,8 @@ public abstract partial class SharedMouseRotatorSystem : EntitySystem
         if (args.SenderSession.AttachedEntity is not { } ent
             || !TryComp<MouseRotatorComponent>(ent, out var rotator))
         {
-            Log.Error($"User {args.SenderSession.Name} ({args.SenderSession.UserId}) tried setting local rotation directly without a valid mouse rotator component attached!");
+            // ST14: no error. The server takes the component off by itself when a bug has breathed out, and what its player
+            // asked for before they heard of that comes too late
             return;
         }
 

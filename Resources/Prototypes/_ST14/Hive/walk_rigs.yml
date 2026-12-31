@@ -1,8 +1,9 @@
 # How bugs walk, see ST14BugWalkSystem. Numbers are pixels of the sprite frame, x to the right, y down.
-# parts: a column of frames for each part, a row for the south, north and east view; west is the mirror of east. A part
-# is drawn whole, also where others cover it at rest: those pixels are half transparent, so wounds do not show on them.
-# A standing bug is drawn from the parts as well, so at rest all of them together must look like the sprite. No more
-# than 24 parts, 20 for a bug that can carry a larva. It has the larva in column 21 and its proboscis in column 22.
+# parts: a column of frames for each part, a row for the south, north and east view; west is the mirror of east, or with
+# west: true it has a fourth row of its own, mirrored. A part is drawn whole, also where others cover it at rest: those
+# pixels are half transparent, so wounds do not show on them. A standing bug is drawn from the parts as well, so at rest
+# all of them together must look like the sprite. No more than 24 parts, 20 for a bug that can carry a larva. It has the
+# larva in column 21 and its proboscis in column 22.
 # Parts with lower numbers are drawn over the ones with higher numbers. The parts of a leg that is straight are upright
 # pictures twice as fine as the sprite: the thin black legs of the far side stay clean that way at every angle.
 # A standing bug breathes: rest is how many times a second its standing pose goes round, with so many breaths in it, and
@@ -337,6 +338,20 @@
   id: ST14BugTiger
   parts: /Textures/_ST14/Mobs/Bugs/tiger_walk_parts.png
   rest: 0.15 # it is more restless than the warrior
+
+# the kin of the tiger: its outline with horns, thorns and another tail, which go with the head, the back and the tail. Their
+# pictures are made by Tools/_ST14/gen_tiger_kin_walk.py
+- type: st14WalkRig
+  parent: ST14BugTiger
+  id: ST14BugSpitter
+  parts: /Textures/_ST14/Mobs/Bugs/spitter_walk_parts.png
+  west: true
+
+- type: st14WalkRig
+  parent: ST14BugTiger
+  id: ST14BugShard
+  parts: /Textures/_ST14/Mobs/Bugs/shard_walk_parts.png
+  west: true
 
 # the brain bug is a sack of flesh: a heave runs through it from the tail to the front, seen from the front it waddles, and
 # the flesh sloshes when it starts and stops. Its own pale feet step one after another, and the small bugs that carry it

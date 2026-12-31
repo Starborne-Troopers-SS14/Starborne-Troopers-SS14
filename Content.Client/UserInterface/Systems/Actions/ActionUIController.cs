@@ -1,5 +1,6 @@
 using System.Linq;
 using System.Numerics;
+using Content.Client._ST14.Hive; // ST14
 using Content.Client.Actions;
 using Content.Client.Construction;
 using Content.Client.Gameplay;
@@ -49,6 +50,7 @@ public sealed partial class ActionUIController : UIController, IOnStateChanged<G
     [UISystemDependency] private readonly ActionsSystem? _actionsSystem = default;
     [UISystemDependency] private readonly InteractionOutlineSystem? _interactionOutline = default;
     [UISystemDependency] private readonly TargetOutlineSystem? _targetOutline = default;
+    [UISystemDependency] private readonly ST14BugAimSystem? _bugAim = default; // ST14
 
     private ActionButtonContainer? _container;
     private readonly List<EntityUid?> _actions = new();
@@ -150,6 +152,10 @@ public sealed partial class ActionUIController : UIController, IOnStateChanged<G
         // only do something for actual target-based actions
         if (SelectingTargetFor == null)
             return false;
+
+        // ST14: held down it bends the way of the spikes of a bug
+        if (_bugAim?.TryBend(SelectingTargetFor.Value) == true)
+            return true;
 
         StopTargeting();
         return true;
@@ -872,7 +878,7 @@ public sealed partial class ActionUIController : UIController, IOnStateChanged<G
     /// <summary>
     /// Switch out of targeting mode if currently selecting target for an action
     /// </summary>
-    private void StopTargeting()
+    public void StopTargeting() // ST14: was private
     {
         if (SelectingTargetFor == null)
             return;

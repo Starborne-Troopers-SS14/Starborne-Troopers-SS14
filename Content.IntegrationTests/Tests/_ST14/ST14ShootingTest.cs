@@ -255,8 +255,8 @@ public sealed class ST14ShootingTest : GameTest
         });
     }
 
-    [TestCase("ST14ShootingTestGun", 19f)]
-    [TestCase("ST14ShootingTestMarksman", 38f)]
+    [TestCase("ST14ShootingTestGun", 7f)]
+    [TestCase("ST14ShootingTestMarksman", 14f)]
     public async Task DamageTest(string gun, float damage)
     {
         await Server.WaitAssertion(() =>
@@ -371,8 +371,8 @@ public sealed class ST14ShootingTest : GameTest
     /// <summary>
     /// Full strength near the barrel, less far away
     /// </summary>
-    [TestCase(8.5f, 19f)]
-    [TestCase(40.5f, 7.6f)]
+    [TestCase(8.5f, 7f)]
+    [TestCase(40.5f, 2.8f)]
     public async Task DamageFallsWithDistanceTest(float x, float damage)
     {
         await Server.WaitAssertion(() =>

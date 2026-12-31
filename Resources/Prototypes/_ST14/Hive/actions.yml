@@ -60,7 +60,7 @@
   parent: BaseAction
   id: ST14ActionBugGrab
   name: Grip of the hive
-  description: Click near a trooper anywhere on screen to leap at it, knock it down and carry it in your claws to the brain bug, who starts sucking right away. Shots at it hit you. Press again to drop it.
+  description: Click near a trooper anywhere on screen to leap at it, knock it down and carry it in your claws to the brain bug, who starts sucking right away. Shots at it hit you. Press again to drop it. Takes 60 stamina.
   components:
   - type: Action
     itemIconStyle: BigAction
@@ -93,7 +93,7 @@
   parent: BaseAction
   id: ST14ActionBugExecute
   name: Execution
-  description: Click near a badly wounded trooper anywhere on screen to leap at it. It dies on the spot and heals you. You will not leap at a healthy one.
+  description: Click near a badly wounded trooper anywhere on screen to leap at it. It dies on the spot and heals you. You will not leap at a healthy one. Takes 30 stamina.
   components:
   - type: Action
     itemIconStyle: BigAction
@@ -148,7 +148,7 @@
   parent: BaseAction
   id: ST14ActionBrainStupor
   name: Brain stupor
-  description: Click near a trooper anywhere on screen to reach into its mind. It sees the worst visions, hears nothing and cannot move for 12 seconds.
+  description: Click near a trooper anywhere on screen to reach into its mind. It sees the worst visions, hears nothing and cannot move for 12 seconds. Takes 40 neuro.
   components:
   - type: Action
     itemIconStyle: BigAction
@@ -167,7 +167,7 @@
   parent: BaseAction
   id: ST14ActionBrainScream
   name: Hive scream
-  description: A long piercing scream. For 15 seconds the troopers around see the world swim and flicker and hear nothing but ringing.
+  description: A long piercing scream. For 15 seconds the troopers around see the world swim and flicker and hear nothing but ringing. Takes 60 neuro.
   components:
   - type: Action
     itemIconStyle: BigAction
@@ -213,3 +213,166 @@
       visible: false
   - type: InstantAction
     event: !type:ST14BugDigActionEvent
+
+# The abilities of the spitter and the shard. What they cost and do is in Entities/Mobs/Bugs/castes.yml. ST14BugAim shows
+# the player where a throw goes and finds a target on a wall. The button of the plain shot stands right after the one of the
+# combat mode, only one of the two is on at a time
+- type: entity
+  parent: BaseAction
+  id: ST14ActionBugSpit
+  name: Spit
+  description: While this is on, hold the left mouse button to spit acid at the cursor, once a second. Press it again to stop. The button of the combat mode is for your claws. Takes 5 acid a spit.
+  components:
+  - type: Action
+    itemIconStyle: BigAction
+    priority: -90
+  - type: Sprite
+    sprite: _ST14/Interface/Actions/bug_abilities.rsi
+    layers:
+    - state: spit
+      map: [ "enum.ActionVisuals.Icon" ]
+    - state: spit_on
+      map: [ "enum.ActionVisuals.IconToggled" ]
+      visible: false
+  - type: InstantAction
+    event: !type:ST14BugShotActionEvent
+
+- type: entity
+  parent: ST14ActionBugSpit
+  id: ST14ActionBugShard
+  name: Shard shot
+  description: While this is on, hold the left mouse button to shoot shards at the cursor, once a second. Press it again to stop. The button of the combat mode is for your claws. Takes 2 shards a shot.
+  components:
+  - type: Sprite
+    sprite: _ST14/Interface/Actions/bug_abilities.rsi
+    layers:
+    - state: shot
+      map: [ "enum.ActionVisuals.Icon" ]
+    - state: shot_on
+      map: [ "enum.ActionVisuals.IconToggled" ]
+      visible: false
+
+- type: entity
+  parent: BaseAction
+  id: ST14ActionAcidLob
+  name: Arching spit
+  description: Stand still and choose a place up to 12 tiles away. In three seconds you gather a glob of acid and throw it high over any wall. It burns whoever it falls on and leaves a pool, the engineers' walls and pylons melt in it. Moving spoils it. Under the ground it does not get past the rock. Takes 75 acid.
+  components:
+  - type: Action
+    itemIconStyle: BigAction
+  - type: Sprite
+    sprite: _ST14/Interface/Actions/bug_abilities.rsi
+    layers:
+    - state: lob
+  - type: TargetAction
+    range: 0
+    checkCanAccess: false
+  - type: WorldTargetAction
+    event: !type:ST14AcidLobActionEvent
+  - type: ST14BugAim
+    kind: Acid
+
+- type: entity
+  parent: BaseAction
+  id: ST14ActionCrushSpit
+  name: Crushing spit
+  description: A heavy spit at one trooper. All of its strength goes into that one, and half of it into each of up to four others standing right beside. Near a wall or a pylon it only hurts one. Takes 50 acid.
+  components:
+  - type: Action
+    itemIconStyle: BigAction
+    useDelay: 15
+  - type: Sprite
+    sprite: _ST14/Interface/Actions/bug_abilities.rsi
+    layers:
+    - state: crush
+  - type: TargetAction
+    range: 0
+    checkCanAccess: false
+  - type: EntityTargetAction
+    canTargetSelf: false
+    whitelist:
+      components:
+      - MobState
+  - type: WorldTargetAction
+    event: !type:ST14CrushSpitActionEvent
+  - type: ST14BugAim
+    kind: Shot
+
+- type: entity
+  parent: BaseAction
+  id: ST14ActionAcidBreath
+  name: Acid breath
+  description: Choose a side and breathe out a stream of acid, up to 5 tiles far, for 5 seconds. You walk 1.5 times slower meanwhile, and the stream follows your cursor. Whoever gets into it burns, and the toxins on their skin go on hurting after that. Walls and rocks stop it. Takes 50 acid.
+  components:
+  - type: Action
+    itemIconStyle: BigAction
+    useDelay: 30
+  - type: Sprite
+    sprite: _ST14/Interface/Actions/bug_abilities.rsi
+    layers:
+    - state: breath
+  - type: TargetAction
+    range: 0
+    checkCanAccess: false
+  - type: WorldTargetAction
+    event: !type:ST14AcidBreathActionEvent
+  - type: ST14BugAim
+    kind: Breath
+
+- type: entity
+  parent: BaseAction
+  id: ST14ActionShardRain
+  name: Rain of shards
+  description: Choose a place up to 15 tiles away. Three volleys of shards fly high over any wall and come down round it. Under the ground they do not get past the rock. Takes 80 shards.
+  components:
+  - type: Action
+    itemIconStyle: BigAction
+    useDelay: 30
+  - type: Sprite
+    sprite: _ST14/Interface/Actions/bug_abilities.rsi
+    layers:
+    - state: rain
+  - type: TargetAction
+    range: 0
+    checkCanAccess: false
+  - type: WorldTargetAction
+    event: !type:ST14ShardRainActionEvent
+  - type: ST14BugAim
+    kind: Shards
+
+- type: entity
+  parent: BaseAction
+  id: ST14ActionShardBurst
+  name: Scatter
+  description: For two and a half seconds shards fly off your back to all sides, three tiles far. You can walk meanwhile. Takes 50 shards.
+  components:
+  - type: Action
+    itemIconStyle: BigAction
+    useDelay: 20
+  - type: Sprite
+    sprite: _ST14/Interface/Actions/bug_abilities.rsi
+    layers:
+    - state: burst
+  - type: InstantAction
+    event: !type:ST14ShardBurstActionEvent
+
+- type: entity
+  parent: BaseAction
+  id: ST14ActionGroundSpikes
+  name: Ground spikes
+  description: Strike the ground, and spikes run away from you out of it, 10 tiles far, hurt whoever they get and throw them down. Choose the side with your cursor. Hold the right mouse button and move the mouse left or right to bend their way beforehand, then strike with the left one. A short right click cancels. Walls, rocks and pits stop them. Takes 50 shards.
+  components:
+  - type: Action
+    itemIconStyle: BigAction
+    useDelay: 25
+  - type: Sprite
+    sprite: _ST14/Interface/Actions/bug_abilities.rsi
+    layers:
+    - state: spikes
+  - type: TargetAction
+    range: 0
+    checkCanAccess: false
+  - type: WorldTargetAction
+    event: !type:ST14GroundSpikesActionEvent
+  - type: ST14BugAim
+    kind: Spikes

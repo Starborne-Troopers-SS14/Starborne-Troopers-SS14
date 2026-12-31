@@ -20,6 +20,12 @@ public sealed partial class ST14BugExecuteComponent : Component
     public FixedPoint2 Heal = 50;
 
     /// <summary>
+    /// Stamina a leap takes
+    /// </summary>
+    [DataField]
+    public float Cost;
+
+    /// <summary>
     /// Longest leap, in tiles
     /// </summary>
     [DataField]

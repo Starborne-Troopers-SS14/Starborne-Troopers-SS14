@@ -3,7 +3,7 @@
   id: ST14MagazineMorita
   categories: [ ST14All, ST14Weapons ]
   name: "Morita magazine"
-  description: 60-round magazine for the Morita family of rifles. Loaded with caseless ammunition.
+  description: 60-round magazine for the Morita rifle and carbine. Loaded with caseless ammunition.
   components:
   - type: Tag
     tags:
@@ -46,6 +46,61 @@
     proto: ST14BulletMorita
     muzzleFlash: ST14MuzzleFlashBullet
     deleteOnSpawn: true
+
+# The marksman Morita: neither its magazine nor its cartridge goes into the other two, and theirs do not go into it
+
+- type: Tag
+  id: ST14MagazineMoritaMarksman
+
+- type: Tag
+  id: ST14CartridgeMoritaMarksman
+
+- type: entity
+  parent: ST14CartridgeMoritaCaseless
+  id: ST14CartridgeMoritaMarksman
+  categories: [ HideSpawnMenu ]
+  name: "cartridge (MoritaII caseless)"
+  components:
+  - type: Tag
+    tags:
+    - ST14CartridgeMoritaMarksman
+  - type: CartridgeAmmo
+    proto: ST14BulletMoritaMarksman
+
+- type: entity
+  parent: BaseItem
+  id: ST14MagazineMoritaMarksman
+  categories: [ ST14All, ST14Weapons ]
+  name: "MoritaII magazine"
+  description: A short 15-round magazine for the scoped Morita. Loaded with heavy caseless ammunition.
+  components:
+  - type: Tag
+    tags:
+    - ST14MagazineMoritaMarksman
+  - type: Item
+    size: Small
+  - type: BallisticAmmoProvider
+    mayTransfer: true
+    whitelist:
+      tags:
+      - ST14CartridgeMoritaMarksman
+    proto: ST14CartridgeMoritaMarksman
+    capacity: 15
+  - type: ContainerContainer
+    containers:
+      ballistic-ammo: !type:Container
+  - type: Sprite
+    sprite: _ST14/Objects/Weapons/Guns/Ammunition/Magazine/moritamarksman_mag.rsi
+    state: base
+
+- type: entity
+  parent: ST14MagazineMoritaMarksman
+  id: ST14MagazineMoritaMarksmanEmpty
+  name: "MoritaII magazine"
+  suffix: empty
+  components:
+  - type: BallisticAmmoProvider
+    proto: null
 
 - type: entity
   parent: BaseItem

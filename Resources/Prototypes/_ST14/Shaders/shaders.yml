@@ -81,3 +81,9 @@
   id: ST14BugWalk
   kind: source
   path: "/Textures/_ST14/Shaders/bug_walk.swsl"
+
+# the acid the spitter breathes out, see ST14BreathOverlay
+- type: shader
+  id: ST14AcidStream
+  kind: source
+  path: "/Textures/_ST14/Shaders/acid_stream.swsl"

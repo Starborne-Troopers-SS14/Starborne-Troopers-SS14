@@ -12,6 +12,7 @@ using Content.Shared.Body.Systems;
 using Content.Shared.Chat;
 using Content.Shared.Chemistry.Components;
 using Content.Shared.Chemistry.EntitySystems;
+using Content.Shared.Chemistry.Reagent;
 using Content.Shared.Damage;
 using Content.Shared.Damage.Components;
 using Content.Shared.Damage.Prototypes;
@@ -243,10 +244,6 @@ public sealed partial class ST14WoundSystem : EntitySystem
             ent.Comp.PainSpike = MathF.Min(90f, ent.Comp.PainSpike + 35f);
         }
 
-        // the claws of some bugs carry venom
-        if (slash > 0f && args.Origin is { } attacker && TryComp<ST14VenomousComponent>(attacker, out var venom))
-            Envenom(ent, venom);
-
         // a grunt at a hit that hurts, not a stream of them under fire
         var now = _timing.CurTime;
         if (total >= 6f && !_mobState.IsIncapacitated(ent) && now >= _nextGrunt.GetValueOrDefault(ent))
@@ -267,17 +264,17 @@ public sealed partial class ST14WoundSystem : EntitySystem
             _chat.TryPlayEmoteSound(uid, _prototypes.Index(sounds), emote);
     }
 
-    private void Envenom(Entity<ST14WoundsComponent> ent, ST14VenomousComponent venom)
+    /// <summary>
+    /// The venom of the hive gets into the blood, but no more of it than the given most. False when nothing did
+    /// </summary>
+    public bool Envenom(EntityUid uid, ProtoId<ReagentPrototype> reagent, float amount, float most)
     {
-        if (!_random.Prob(venom.Chance) || !TryComp<BloodstreamComponent>(ent, out var blood) ||
-            !_solutions.ResolveSolution(ent.Owner, blood.BloodSolutionName, ref blood.BloodSolution, out var solution) ||
-            solution.GetTotalPrototypeQuantity(venom.Reagent).Float() >= venom.Max)
-        {
-            return;
-        }
+        if (!TryComp<BloodstreamComponent>(uid, out var blood) ||
+            !_solutions.ResolveSolution(uid, blood.BloodSolutionName, ref blood.BloodSolution, out var solution))
+            return false;
 
-        _bloodstream.TryAddToBloodstream((ent.Owner, blood), new Solution(venom.Reagent, FixedPoint2.New(venom.Amount)));
-        _popup.PopupEntity(Loc.GetString("st14-venom-injected"), ent, ent, PopupType.LargeCaution);
+        amount = MathF.Min(amount, most - solution.GetTotalPrototypeQuantity(reagent).Float());
+        return amount > 0.01f && _bloodstream.TryAddToBloodstream((uid, blood), new Solution(reagent, FixedPoint2.New(amount)));
     }
 
     /// <summary>

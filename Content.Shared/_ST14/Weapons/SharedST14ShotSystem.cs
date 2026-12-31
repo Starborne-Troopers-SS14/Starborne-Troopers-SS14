@@ -1,5 +1,7 @@
 using System.Linq;
 using System.Numerics;
+using Content.Shared._ST14.Hive;
+using Content.Shared._ST14.Hive.Components;
 using Content.Shared._ST14.ZLevels.Core.Components;
 using Content.Shared._ST14.ZLevels.Core.EntitySystems;
 using Content.Shared.Damage.Components;
@@ -21,6 +23,7 @@ namespace Content.Shared._ST14.Weapons;
 /// </summary>
 public abstract partial class SharedST14ShotSystem : EntitySystem
 {
+    [Dependency] private SharedST14HiveSystem _hive = default!;
     [Dependency] private ST14SharedZLevelsSystem _zLevels = default!;
     [Dependency] private SharedPhysicsSystem _physics = default!;
     [Dependency] protected SharedTransformSystem Xform = default!;
@@ -149,7 +152,7 @@ public abstract partial class SharedST14ShotSystem : EntitySystem
         EntityUid target)
     {
         var half = distance / 2f;
-        if (FindWall(map, start, direction, half, target) is { } wall)
+        if (FindWall(map, start, direction, half, target, _hive.IsHive(shooter)) is { } wall)
         {
             return new ST14ShotPath(map, map, start, start + direction * wall.Distance, height,
                 MathHelper.Lerp(height, offset + targetHeight, wall.Distance / distance), wall.HitEntity);
@@ -178,6 +181,7 @@ public abstract partial class SharedST14ShotSystem : EntitySystem
         if (!_mapQuery.TryComp(map, out var mapComp))
             return (null, 0f);
 
+        var bug = _hive.IsHive(shooter);
         // a rock face lets the bullet by only on the way to the one aimed at, never past him
         var aimedThrough = -1f;
         if (target is { } aimed && _mobQuery.HasComp(aimed) && Transform(aimed) is { } aimedXform && aimedXform.MapUid == map)
@@ -187,7 +191,7 @@ public abstract partial class SharedST14ShotSystem : EntitySystem
         foreach (var result in _physics.IntersectRayWithPredicate(mapComp.MapId,
                      ray,
                      range,
-                     uid => uid == shooter || uid == gun || _mobQuery.HasComp(uid) || IsCover(uid, target) ||
+                     uid => uid == shooter || uid == gun || _mobQuery.HasComp(uid) || IsCover(uid, target) || bug && IsOfHive(uid) ||
                             !_aimThroughQuery.HasComp(uid) &&
                             (!_physicsQuery.TryComp(uid, out var body) || (body.CollisionLayer & BulletMask) == 0),
                      false))
@@ -202,7 +206,7 @@ public abstract partial class SharedST14ShotSystem : EntitySystem
         var mobs = EntityQueryEnumerator<MobStateComponent, PhysicsComponent, FixturesComponent, TransformComponent>();
         while (mobs.MoveNext(out var uid, out _, out var body, out var fixtures, out var xform))
         {
-            if (xform.MapUid != map || uid == shooter || !body.CanCollide || IsCover(uid, target))
+            if (xform.MapUid != map || uid == shooter || !body.CanCollide || IsCover(uid, target) || bug && IsOfHive(uid))
                 continue;
 
             var (position, rotation) = GetSeenPosition(uid, xform, gun);
@@ -234,6 +238,14 @@ public abstract partial class SharedST14ShotSystem : EntitySystem
     private bool IsCover(EntityUid uid, EntityUid? target)
     {
         return uid != target && _coverQuery.TryComp(uid, out var cover) && cover.Active;
+    }
+
+    /// <summary>
+    /// What a bug shoots does not touch the hive, nor the shields of a living barricade
+    /// </summary>
+    private bool IsOfHive(EntityUid uid)
+    {
+        return _hive.IsHive(uid) || HasComp<ST14BarricadeShieldComponent>(uid);
     }
 
     private static bool TryHitShape(IPhysShape shape, Vector2 start, Vector2 direction, out float distance)
@@ -331,13 +343,14 @@ public abstract partial class SharedST14ShotSystem : EntitySystem
     /// The first wall on a piece of the way. People and bugs do not count, and neither do stairs: the one who climbs
     /// them stands above them
     /// </summary>
-    public RayCastResults? FindWall(EntityUid map, Vector2 start, Vector2 direction, float length, EntityUid target)
+    /// <param name="bug">The shot is that of a bug: the shields of its hive are no walls to it</param>
+    public RayCastResults? FindWall(EntityUid map, Vector2 start, Vector2 direction, float length, EntityUid target, bool bug = false)
     {
         if (length < 0.01f || !_mapQuery.TryComp(map, out var mapComp))
             return null;
 
         var ray = new CollisionRay(start, direction, BulletMask);
-        var hits = _physics.IntersectRayWithPredicate(mapComp.MapId, ray, length, uid => uid == target || !IsWall(uid), false);
+        var hits = _physics.IntersectRayWithPredicate(mapComp.MapId, ray, length, uid => uid == target || !IsWall(uid) || bug && IsOfHive(uid), false);
         return hits.Select(hit => (RayCastResults?) hit).FirstOrDefault();
     }
 
