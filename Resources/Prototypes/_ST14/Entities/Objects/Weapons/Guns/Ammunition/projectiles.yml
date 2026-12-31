@@ -116,6 +116,20 @@
     impactEffect: ST14BulletImpactEffect
     soundHit:
       collection: ST14BulletHit
+    damage: # the same for everybody, armour and the resistances of the bugs come after it
+      types:
+        Piercing: 7
+
+- type: entity
+  parent: ST14BulletMorita
+  id: ST14BulletMoritaMarksman
+  name: bullet (MoritaII)
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: Projectile
+    damage: # seven bullets a warrior, so the 15 in the magazine are enough for two
+      types:
+        Piercing: 70
 
 - type: entity
   parent: PelletShotgun
@@ -144,6 +158,10 @@
     impactEffect: ST14BulletImpactEffect
     soundHit:
       collection: ST14BulletHit
+    damage: # six of them a shell, 54 together: nine shells a warrior, so the 20 in the magazine are enough for two
+      types:
+        Piercing: 9
+        Structural: 6
 
 - type: entity
   parent: ST14PelletShotgun
@@ -155,13 +173,15 @@
     count: 6
     spread: 15
 
-# энергетический заряд E-Pulse: урон как у патрона Morita, другой вид
+# энергетический заряд E-Pulse, один на две модели. Оружие умножает его урон (ST14GunDamage): 15 у E-Pulse 44 и 11 у
+# E-Pulse 88. Только жуки отличают его от пули (ST14EnergyShot)
 - type: entity
   parent: BulletLightRifle
   id: ST14BulletEPulse
   name: pulse charge (E-Pulse)
   categories: [ HideSpawnMenu ]
   components:
+  - type: ST14EnergyShot
   - type: ST14InstantBullet
     tracer: ST14TracerPulse
     fullDamageRange: 12
@@ -183,6 +203,9 @@
     impactEffect: ST14BulletImpactEffectPulse
     soundHit:
       collection: ST14BulletHit
+    damage:
+      types:
+        Piercing: 5
 
 - type: entity
   parent: ST14CartridgeMoritaCaseless

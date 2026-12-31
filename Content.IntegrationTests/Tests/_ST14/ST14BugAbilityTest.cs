@@ -71,7 +71,8 @@ public sealed class ST14BugAbilityTest : InteractionTest
         await RunTicks(2);
         Assert.That(mobState.IsDead(tiger), Is.False, "The raging tiger was hurt.");
 
-        await RunSeconds((float) rush.Duration.TotalSeconds + 0.5f);
+        // how long it rages depends on the stamina that was left
+        await RunSeconds((float) (rush.End - STiming.CurTime).TotalSeconds + 0.5f);
         Assert.That(mobState.IsDead(tiger), "The tiger outlived its last rush.");
     }
 

@@ -21,6 +21,36 @@
     },
     {
       "name": "dig_on"
+    },
+    {
+      "name": "lob"
+    },
+    {
+      "name": "crush"
+    },
+    {
+      "name": "rain"
+    },
+    {
+      "name": "burst"
+    },
+    {
+      "name": "spit"
+    },
+    {
+      "name": "spit_on"
+    },
+    {
+      "name": "breath"
+    },
+    {
+      "name": "shot"
+    },
+    {
+      "name": "shot_on"
+    },
+    {
+      "name": "spikes"
     }
   ]
 }

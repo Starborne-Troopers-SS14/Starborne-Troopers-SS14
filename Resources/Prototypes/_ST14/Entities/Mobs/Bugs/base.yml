@@ -243,6 +243,33 @@
       gore:
         collection: ST14BugTigerRunGore
 
+# The kin of the tiger, with its voice and its steps
+- type: entity
+  abstract: true
+  parent: ST14MobBugTigerLook
+  id: ST14MobBugSpitterLook
+  components:
+  - type: Sprite
+    sprite: _ST14/Mobs/Bugs/spitter.rsi
+  - type: DamageVisuals
+    damageOverlay:
+      sprite: _ST14/Mobs/Bugs/spitter.rsi
+  - type: ST14BugWalk
+    rig: ST14BugSpitter
+
+- type: entity
+  abstract: true
+  parent: ST14MobBugTigerLook
+  id: ST14MobBugShardLook
+  components:
+  - type: Sprite
+    sprite: _ST14/Mobs/Bugs/shard.rsi
+  - type: DamageVisuals
+    damageOverlay:
+      sprite: _ST14/Mobs/Bugs/shard.rsi
+  - type: ST14BugWalk
+    rig: ST14BugShard
+
 # Collision sizes for bugs bigger than one tile, simple shapes round the body (not the tips of the legs).
 # A bug wider than a hole does not drop into it (ST14SharedZLevelsSystem.FitsThrough): only the larva falls into one a
 # tile wide, the others into a wider pit.
@@ -315,7 +342,12 @@
   - type: MobThresholds
     thresholds:
       0: Alive
-      50: Dead
+      100: Dead
+  - type: ST14BugResistance
+    guns: 0.77 # 17 bullets of the Morita
+    bullets: 1.1
+    energy: 1.1
+    fire: 1.1
   - type: MovementSpeedModifier
     baseWalkSpeed: 3.5
     baseSprintSpeed: 4.5
@@ -354,9 +386,6 @@
         params: { volume: -8, pitch: 1.5 }
   - type: ST14BugLarva
   - type: ST14BiomassEater
-  - type: ST14TunnelDigger # gnaws, half as fast as a claw digs
-    swing: 0.7
-    swings: 8
   - type: ST14LarvaRide
     sound:
       collection: ST14BugWarriorTaunt
@@ -417,7 +446,15 @@
   - type: MobThresholds
     thresholds:
       0: Alive
-      800: Dead
+      1500: Dead
+  - type: ST14BugReserve
+    kind: Neuro
+    max: 80
+  - type: ST14BugResistance
+    guns: 0.408 # 8 magazines of the Morita
+    bullets: 1.1
+    energy: 1.05
+    fire: 1.15
   - type: MovementSpeedModifier
     baseWalkSpeed: 1.5
     baseSprintSpeed: 2.5
@@ -448,6 +485,7 @@
       sand:
         collection: ST14BugTigerRunSand
   - type: ST14BrainStupor
+    cost: 40
     sound:
       collection: ST14BugBrainPain
       params:
@@ -458,6 +496,7 @@
         volume: 4
         pitch: 0.7
   - type: ST14BrainScream
+    cost: 60
     sound:
       collection: ST14BugBrainPain
       params:
@@ -509,7 +548,10 @@
   - type: MobThresholds
     thresholds:
       0: Alive
-      1500: Dead
+      3000: Dead
+  - type: ST14BugResistance
+    guns: 0.626 # 11.4 magazines of the Morita
+    fire: 1.2
   - type: MovementSpeedModifier
     baseWalkSpeed: 0
     baseSprintSpeed: 0

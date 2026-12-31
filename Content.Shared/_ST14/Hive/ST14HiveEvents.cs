@@ -38,6 +38,59 @@ public sealed partial class ST14BrainStuporActionEvent : WorldTargetActionEvent;
 
 public sealed partial class ST14BrainScreamActionEvent : InstantActionEvent;
 
+public sealed partial class ST14AcidLobActionEvent : WorldTargetActionEvent;
+
+public sealed partial class ST14CrushSpitActionEvent : WorldTargetActionEvent;
+
+public sealed partial class ST14AcidBreathActionEvent : WorldTargetActionEvent;
+
+public sealed partial class ST14ShardRainActionEvent : WorldTargetActionEvent;
+
+public sealed partial class ST14ShardBurstActionEvent : InstantActionEvent;
+
+public sealed partial class ST14GroundSpikesActionEvent : WorldTargetActionEvent;
+
+/// <summary>
+/// The button of the plain shot of a bug
+/// </summary>
+public sealed partial class ST14BugShotActionEvent : InstantActionEvent;
+
+/// <summary>
+/// How the player has bent the way of the spikes, sent right before they strike the ground
+/// </summary>
+[Serializable, NetSerializable]
+public sealed class ST14BendSpikesEvent(float bend) : EntityEventArgs
+{
+    public readonly float Bend = bend;
+}
+
+/// <summary>
+/// The spitter has gathered its glob and throws it
+/// </summary>
+[Serializable, NetSerializable]
+public sealed partial class ST14AcidLobDoAfterEvent : DoAfterEvent
+{
+    /// <summary>
+    /// The place its player pointed at
+    /// </summary>
+    [DataField]
+    public Vector2 Point;
+
+    private ST14AcidLobDoAfterEvent()
+    {
+    }
+
+    public ST14AcidLobDoAfterEvent(Vector2 point)
+    {
+        Point = point;
+    }
+
+    public override DoAfterEvent Clone()
+    {
+        return this;
+    }
+}
+
 /// <summary>
 /// Blood trails of the wounded troopers, sent only to the bugs that can smell them
 /// </summary>

@@ -1,6 +1,8 @@
 - files:
   - "warrior_walk_parts.png"
   - "tiger_walk_parts.png"
+  - "spitter_walk_parts.png"
+  - "shard_walk_parts.png"
   - "brain_walk_parts.png"
   - "larva_walk_parts.png"
   - "queen_parts.png"

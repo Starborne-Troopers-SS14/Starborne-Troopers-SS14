@@ -94,9 +94,9 @@
     sprite: _ST14/Objects/Weapons/Guns/Rifles/moritamarksman/32x32.rsi
   - type: Clothing
     sprite: _ST14/Objects/Weapons/Guns/Rifles/moritamarksman/32x32.rsi
-  # the same cartridge out of a long barrel: no spread, a scope that looks further
+  # a cartridge of its own, 70 a bullet and only 15 in the magazine. Out of the long barrel it keeps its strength for twice
+  # as far, there is no spread, and the scope looks further
   - type: ST14GunDamage
-    multiplier: 2.4
     reach: 2
   - type: CursorOffsetRequiresWield
   - type: EyeCursorOffset
@@ -121,21 +121,21 @@
     slots:
       gun_magazine:
         name: Magazine
-        startingItem: ST14MagazineMorita
+        startingItem: ST14MagazineMoritaMarksman
         insertSound:
           collection: ST14MoritaMagIn
         ejectSound: /Audio/_ST14/SoundCollections/Weapons/Rifles/MoritaMK2/A_MoritaMK1Rifle_reload_magout_01.ogg
         priority: 2
         whitelist:
           tags:
-          - ST14MagazineMorita
+          - ST14MagazineMoritaMarksman
         whitelistFailPopup: gun-magazine-whitelist-fail
       gun_chamber:
         name: Chamber
         priority: 1
         whitelist:
           tags:
-          - CartridgeLightRifle
+          - ST14CartridgeMoritaMarksman
   - type: ContainerContainer
     containers:
       gun_magazine: !type:ContainerSlot
@@ -232,7 +232,7 @@
   - type: Clothing
     sprite: _ST14/Objects/Weapons/Guns/Rifles/epulse44/32x32.rsi
   - type: ST14GunDamage
-    multiplier: 1.7
+    multiplier: 3 # a charge does 5, so 15
   - type: Gun
     fireRate: 5
     soundGunshot:

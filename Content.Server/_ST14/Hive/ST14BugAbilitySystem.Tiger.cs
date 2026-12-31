@@ -125,6 +125,9 @@ public sealed partial class ST14BugAbilitySystem
             return;
         }
 
+        if (!_reserve.TrySpend(ent, ent.Comp.Cost))
+            return;
+
         args.Handled = true;
         EnsureComp<ST14BugExecutingComponent>(ent).Target = target;
 

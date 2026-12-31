@@ -462,7 +462,7 @@
   parent: ST14BaseAutoinjector
   id: ST14AntivenomPen
   name: antivenom autoinjector
-  description: Pulls tiger bug venom out of the blood.
+  description: Pulls bug venom out of the blood.
   components:
   - type: Sprite
     layers:

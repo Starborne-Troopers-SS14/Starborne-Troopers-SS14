@@ -1,8 +1,15 @@
 # One mob per caste that has art. The castes in _ST14/Hive/castes.yml point at these.
-# Balance against the troopers: a Morita bullet is 19 piercing at 10 shots a second, trooper armour takes 35-40% off
-# slashes and a trooper dies at 200 damage. Bugs have no crit and no stamina, they fight until they drop.
+# Balance against the troopers: how many bullets of the Morita rifle a bug takes, with every one a hit and from no further
+# than ten tiles: larva 17, worker 28, warrior 69, tiger 137, spitter and shard 189, brain bug 478, queen 685. There are 60
+# of them in a magazine, 7 piercing each, at 10 shots a second. A warrior takes them as they are, but for its plates; of
+# the others the hide keeps a part of every shot out, whatever gun it is from: "guns" in ST14BugResistance is what gets
+# through. After a change to health, plates, resistances or the Morita ST14BugBalanceTest.MagazinesTest counts the bullets
+# anew. Trooper armour takes 35-40% off slashes and a trooper dies at 200 damage. Bugs have no crit and cannot be worn out, they fight until they drop: the stamina here (ST14BugReserve) is what
+# their abilities cost, like acid, neuro and shards. Every reserve fills up in two minutes from nothing. The plates
+# (ST14BugArmor) only stop bullets: they take their share of every bullet on themselves until they are gone, and grow again
+# when nothing hits the bug for a while.
 
-# Warrior: the line bug. Survives a short burst, bites hard and leaps at the gunners.
+# Warrior: the line bug. Bites hard and leaps at the gunners.
 - type: entity
   parent: [ ST14MobBugSizeMedium, ST14MobBugBase, ST14MobBugWarriorLook ] # the size first: the first parent wins a clash
   id: ST14MobBugWarrior
@@ -14,9 +21,15 @@
   - type: MobThresholds
     thresholds:
       0: Alive
-      250: Dead
+      450: Dead
   - type: DamageVisuals
-    damageDivisor: 50
+    damageDivisor: 90
+  - type: ST14BugReserve
+    kind: Stamina
+    max: 100
+  - type: ST14BugArmor # 43 bullets of the Morita
+    max: 30
+    share: 0.1
   - type: MovementSpeedModifier
     baseWalkSpeed: 3.5
     baseSprintSpeed: 5.2
@@ -27,6 +40,7 @@
         Slash: 14
   - type: ST14SwarmResonance
   - type: ST14HiveGrab
+    cost: 60
     leapSound:
       collection: ST14BugWarriorLunge
     sound:
@@ -41,28 +55,32 @@
   - type: ST14HiveMember
     caste: ST14CasteWarrior
 
-# Tiger: the killer. Fast, armoured against bullets, and spins through a whole squad.
+# Tiger: the killer. Its plates turn bullets for longer than those of any other bug, but it is heavier on its feet than a
+# warrior. It neither digs nor grows nests.
 - type: entity
   parent: [ ST14MobBugSizeMedium, ST14MobBugBase, ST14MobBugTigerLook ] # the size first: the first parent wins a clash
   id: ST14MobBugTiger
   name: tiger bug
-  description: "A striped killer, fast and terribly sharp."
+  description: "A striped killer in heavy plates, terribly sharp."
   components:
-  - type: ST14NestPlanter
-  - type: ST14TunnelDigger
-    swing: 0.5
-  - type: ST14Venomous # its claws carry venom, see ST14BugVenom
   - type: MobThresholds
     thresholds:
       0: Alive
-      450: Dead
-  - type: Damageable
-    damageModifierSet: ST14BugTigerCarapace
+      600: Dead
   - type: DamageVisuals
-    damageDivisor: 90
-  - type: MovementSpeedModifier
-    baseWalkSpeed: 4
-    baseSprintSpeed: 6
+    damageDivisor: 120
+  - type: ST14BugReserve
+    kind: Stamina
+    max: 50
+  - type: ST14BugResistance
+    guns: 0.7675 # 2.3 magazines of the Morita
+  - type: ST14BugArmor # 75 bullets of the Morita
+    max: 100
+    share: 0.25
+    brokenShare: 0.1
+  - type: MovementSpeedModifier # slower than a warrior, still faster than a trooper in armour
+    baseWalkSpeed: 3.2
+    baseSprintSpeed: 4.7
   - type: MeleeWeapon
     attackRate: 1.2
     soundHit:
@@ -71,6 +89,7 @@
       types:
         Slash: 24
   - type: ST14BugExecute
+    cost: 30
     healthThreshold: 0.3
     heal: 50
     leapSound:
@@ -80,13 +99,228 @@
       params:
         volume: 4
   - type: ST14BloodScent
-  - type: ST14LastRush
+  - type: ST14LastRush # four seconds, and one more for every ten of its stamina: nine with all of it
+    duration: 4
+    step: 10
+    timePerStep: 1
     sound:
       collection: ST14BugTigerScream
       params:
         volume: 6
   - type: ST14HiveMember
     caste: ST14CasteTiger
+
+# What the kin of the tiger have in common: they fight from afar. Their plain shot has a button of its own (ST14BugShooter),
+# while it is on the left button of the mouse shoots and the right one is for the claws. In combat mode the left one is, as
+# with every bug. Their claws are weaker than those of a warrior. They neither dig nor grow nests
+- type: entity
+  abstract: true
+  parent: [ ST14MobBugSizeMedium, ST14MobBugBase ] # the size first: the first parent wins a clash
+  id: ST14MobBugShooterBase
+  components:
+  - type: MobThresholds
+    thresholds:
+      0: Alive
+      650: Dead
+  - type: DamageVisuals
+    damageDivisor: 130
+  - type: MovementSpeedModifier # as a tiger
+    baseWalkSpeed: 3.2
+    baseSprintSpeed: 4.7
+  - type: MeleeWeapon
+    attackRate: 1.2
+    soundHit:
+      collection: ST14BugTigerAttack
+    damage:
+      types:
+        Slash: 12
+  - type: AltFireMelee
+    attackType: Light
+  - type: Gun
+    showExamineText: false
+    cameraRecoilScalar: 0
+    selectedMode: FullAuto
+    availableModes: [ FullAuto ]
+    soundEmpty: null
+    soundMode: null
+
+# Spitter: acid over any wall, a breath of acid under pressure, and a spit that crushes one trooper or a handful
+- type: entity
+  parent: [ ST14MobBugSpitterLook, ST14MobBugShooterBase ]
+  id: ST14MobBugSpitter
+  name: spitter bug
+  description: "The glands between its plates swell with acid. It does not have to come any closer."
+  components:
+  - type: ST14BugReserve
+    kind: Acid
+    max: 160
+  - type: ST14BugResistance
+    guns: 0.494 # 3.2 magazines of the Morita
+    energy: 1.1
+    fire: 0.9
+  - type: Gun
+    fireRate: 1
+    minAngle: 0
+    maxAngle: 6
+    angleIncrease: 1.5
+    angleDecay: 4
+    soundGunshot:
+      path: /Audio/_ST14/Mobs/Bugs/spitter_fire.ogg
+      params:
+        volume: -4
+        variation: 0.08
+  - type: ST14ReserveAmmoProvider
+    proto: ST14BugSpit
+    cost: 5
+  - type: ST14BugShooter
+    action: ST14ActionBugSpit
+  - type: ST14AcidLob
+    cost: 75
+    cooldown: 20
+    range: 12
+    windUp: 3
+    hitRadius: 0.8
+    damage:
+      types:
+        Caustic: 40
+    pool: ST14AcidPool
+    windUpSound:
+      collection: ST14BugTigerTaunt
+    sound:
+      path: /Audio/_ST14/Mobs/Bugs/spitter_fire.ogg
+      params:
+        volume: 2
+        pitch: 0.75
+    landSound:
+      path: /Audio/Effects/Fluids/splat.ogg
+      params:
+        volume: 4
+        pitch: 0.8
+  - type: ST14CrushSpit
+    cost: 50
+    shot: ST14BugCrushSpit
+    speed: 15
+    sound:
+      path: /Audio/_ST14/Mobs/Bugs/spitter_fire.ogg
+      params:
+        volume: 1
+        pitch: 0.9
+  - type: ST14AcidBreath # a second in the stream burns a hole into the skin, and the toxins on it stay for three more
+    cost: 50
+    range: 5
+    width: 46
+    duration: 5
+    slowdown: 1.5
+    turnSpeed: 170
+    damage:
+      types:
+        Caustic: 10
+    toxins:
+      types:
+        Poison: 1.5
+    toxinsPerSecond: 3
+    mostToxins: 12
+    startSound:
+      collection: ST14BugTigerTaunt
+    sound: # it is as long as the breath
+      path: /Audio/_ST14/Mobs/Bugs/spitter_breath.ogg
+      params:
+        volume: -2
+  - type: ST14HiveMember
+    caste: ST14CasteSpitter
+
+# Shard: calcified plasma out of its back, straight ahead, down on a place or to all sides, and out of the ground
+- type: entity
+  parent: [ ST14MobBugShardLook, ST14MobBugShooterBase ]
+  id: ST14MobBugShard
+  name: shard bug
+  description: "Shards of hardened plasma stand on its back. New ones grow where the old ones flew."
+  components:
+  - type: ST14BugReserve
+    kind: Shards
+    max: 100
+  - type: ST14BugResistance
+    guns: 0.494 # 3.2 magazines of the Morita
+    energy: 1.1
+  - type: Gun
+    fireRate: 1
+    minAngle: 0
+    maxAngle: 6
+    angleIncrease: 1.5
+    angleDecay: 4
+    soundGunshot:
+      path: /Audio/_ST14/Mobs/Bugs/shard_fire.ogg
+      params:
+        volume: -3
+        variation: 0.08
+  - type: ST14ReserveAmmoProvider
+    proto: ST14BugShard
+    cost: 2
+  - type: ST14BugShooter
+    action: ST14ActionBugShard
+  - type: ST14ShardRain
+    cost: 80
+    range: 15
+    volleys: 3
+    volleyInterval: 0.7
+    shards: 7
+    spread: 1.4
+    hitRadius: 0.7
+    damage:
+      types:
+        Piercing: 16
+    flight:
+      time: 0.8
+      timePerTile: 0.05
+      rise: 1.5
+      risePerTile: 0.24
+    sound:
+      path: /Audio/_ST14/Mobs/Bugs/shard_fire.ogg
+      params:
+        volume: 2
+        pitch: 0.85
+        variation: 0.05
+    landSound:
+      collection: ST14BugShardLand
+      params:
+        variation: 0.1
+  - type: ST14ShardBurst
+    cost: 50
+    duration: 2.5
+    interval: 0.3
+    shards: 8
+    range: 3
+    speed: 10
+    shot: ST14BugShardSmall
+    sound:
+      path: /Audio/_ST14/Mobs/Bugs/shard_fire.ogg
+      params:
+        volume: -5
+        pitch: 1.25
+        variation: 0.1
+  - type: ST14GroundSpikes
+    cost: 50
+    range: 10
+    speed: 8
+    mostTurn: 180
+    spacing: 0.45
+    start: 0.9
+    hitRadius: 0.7
+    knockdown: 1
+    damage:
+      types:
+        Piercing: 45
+    sound:
+      path: /Audio/_ST14/Mobs/Bugs/emerge_1.ogg
+      params:
+        volume: 3
+    runSound:
+      collection: ST14BugDigCrumble
+      params:
+        volume: -4
+        variation: 0.1
+  - type: ST14HiveMember
+    caste: ST14CasteShard
 
 # Worker: digs the tunnels of the hive (ST14TunnelSystem.Workers). Nobody plays it. It looks like a warrior until it has
 # art of its own, only dusty from the rock
@@ -103,6 +337,8 @@
     thresholds:
       0: Alive
       150: Dead
+  - type: ST14BugResistance
+    guns: 0.79 # 28 bullets of the Morita
   - type: DamageVisuals
     damageDivisor: 30
   - type: MovementSpeedModifier
@@ -115,15 +351,6 @@
         Slash: 10
   - type: ST14HiveMember
     canEvolve: false
-
-# The tiger's plates turn bullets better than flame
-- type: damageModifierSet
-  id: ST14BugTigerCarapace
-  coefficients:
-    Piercing: 0.8
-    Blunt: 0.9
-    Slash: 0.9
-    Heat: 1.2
 
 # Shield around a warrior locked in a living barricade: catches bullets and lasers, lets bodies through.
 # The bullets hurt the wall instead of the shield

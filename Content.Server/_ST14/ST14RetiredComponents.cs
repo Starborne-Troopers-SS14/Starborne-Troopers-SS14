@@ -39,5 +39,6 @@ public static class ST14RetiredComponents
         "ST14MaintenanceProvider",
 
         "ST14SectorGate", // the passages between the sectors, any stretch of an edge leads over now
+        "ST14Venomous", // the venom on the claws of the tigers, it comes from the acid of the spitters now
     };
 }

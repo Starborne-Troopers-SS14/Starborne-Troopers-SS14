@@ -1,3 +1,4 @@
+using Content.Shared._ST14.Hive; // ST14
 using Content.Server.Administration.Logs;
 using Content.Server.Destructible;
 using Content.Server.Effects;
@@ -22,6 +23,7 @@ public sealed partial class ProjectileSystem : SharedProjectileSystem
     [Dependency] private DestructibleSystem _destructibleSystem = default!;
     [Dependency] private GunSystem _guns = default!;
     [Dependency] private SharedCameraRecoilSystem _sharedCameraRecoil = default!;
+    [Dependency] private ST14BugArmorSystem _bugArmor = default!; // ST14
 
     public override void Initialize()
     {
@@ -59,6 +61,7 @@ public sealed partial class ProjectileSystem : SharedProjectileSystem
             damageRequired = FixedPoint2.Max(damageRequired, FixedPoint2.Zero);
         }
 
+        using var shot = _bugArmor.Shoot(uid); // ST14: bugs take bullets and the charges of energy weapons differently
         if (_damageableSystem.TryChangeDamage((target, damageableComponent), ev.Damage, out var damage, component.IgnoreResistances, origin: component.Shooter))
         {
             if (!Deleted(target))

@@ -15,6 +15,12 @@ namespace Content.Shared._ST14.Hive.Components;
 public sealed partial class ST14HiveGrabComponent : Component
 {
     /// <summary>
+    /// Stamina a leap takes, whether it catches anybody or not
+    /// </summary>
+    [DataField]
+    public float Cost;
+
+    /// <summary>
     /// Damage the bug takes before it lets go
     /// </summary>
     [DataField]

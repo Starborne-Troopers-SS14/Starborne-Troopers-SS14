@@ -50,7 +50,11 @@ st14-caste-brain-bug = Brain bug
 st14-caste-warrior = Warrior bug
 st14-caste-warrior-desc = The common soldier of the hive.
 st14-caste-tiger = Tiger bug
-st14-caste-tiger-desc = A fast striped killer.
+st14-caste-tiger-desc = A striped killer in heavy plates.
+st14-caste-spitter = Spitter bug
+st14-caste-spitter-desc = Spits acid, throws it over walls and breathes it out in a stream.
+st14-caste-shard = Shard bug
+st14-caste-shard-desc = Shoots the shards on its back and raises spikes out of the ground.
 
 st14-job-name-brain-bug = Brain bug
 st14-job-description-brain-bug = The mind of the hive. Suck the brains of live troopers the bugs drag to you and decide which tiers and species the hive opens.
@@ -120,6 +124,35 @@ st14-caste-larva-callsign = Larva
 st14-caste-brain-bug-callsign = Brain
 st14-caste-warrior-callsign = Warrior
 st14-caste-tiger-callsign = Tiger
+st14-caste-spitter-callsign = Spitter
+st14-caste-shard-callsign = Shard
+
+# The reserves and the plates of a bug: the bars at the bottom of the screen, and a word when an ability costs too much
+st14-bug-bar = { $name } { $amount } / { $max }
+st14-bug-bar-stamina = Stamina
+st14-bug-bar-acid = Acid
+st14-bug-bar-neuro = Neuro
+st14-bug-bar-shards = Shards
+st14-bug-bar-armor = Armour
+st14-bug-reserve-lack = { $kind ->
+    [acid] Not enough acid: it takes { $price }, you have { $amount }.
+    [neuro] Not enough neuro: it takes { $price }, you have { $amount }.
+    [shards] Not enough shards: it takes { $price }, you have { $amount }.
+   *[stamina] Not enough stamina: it takes { $price }, you have { $amount }.
+}
+
+# The spitter and the shard
+st14-bug-arc-rock = It does not get there: there is rock in the way.
+st14-bug-lob-walking = Stand still first.
+st14-bug-lob-broken = You moved, the glob is lost.
+st14-bug-lob-hit = Acid pours down right on you!
+st14-bug-acid-in = The acid burns your feet, get out!
+st14-bug-acid-venom = Venom from the acid gets into your blood!
+st14-bug-breath-in = The acid burns your skin, get out of the stream!
+st14-bug-spikes-hit = Spikes out of the ground throw you off your feet!
+st14-bug-spikes-blocked = Spikes cannot get out of the ground here.
+st14-bug-spikes-hint-bend = Hold RMB and move the mouse to bend the way
+st14-bug-spikes-hint-strike = LMB: strike · click RMB: cancel
 
 # Tunnels between the caves
 st14-tunnel-not-here = You can only dig under the ground, in the caves.

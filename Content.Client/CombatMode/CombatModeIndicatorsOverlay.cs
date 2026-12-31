@@ -1,4 +1,5 @@
 using System.Numerics;
+using Content.Client._ST14.Hive; // ST14
 using Content.Client.Hands.Systems;
 using Content.Shared.Weapons.Ranged.Components;
 using Robust.Client.GameObjects;
@@ -68,7 +69,7 @@ public sealed class CombatModeIndicatorsOverlay : Overlay
             return;
 
         var handEntity = _hands.GetActiveHandEntity();
-        var isHandGunItem = _entMan.HasComponent<GunComponent>(handEntity);
+        var isHandGunItem = _entMan.HasComponent<GunComponent>(handEntity) || _entMan.System<ST14BugAimSystem>().Shoots(); // ST14
         var isGunBolted = true;
         if (_entMan.TryGetComponent(handEntity, out ChamberMagazineAmmoProviderComponent? chamber))
             isGunBolted = chamber.BoltClosed ?? true;

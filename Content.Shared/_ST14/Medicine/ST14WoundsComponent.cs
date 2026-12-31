@@ -411,28 +411,6 @@ public static class ST14Vitals
 public sealed partial class ST14MedicHudComponent : Component;
 
 /// <summary>
-/// A bug whose claws carry venom: now and then a hit puts some into the blood
-/// </summary>
-[RegisterComponent]
-public sealed partial class ST14VenomousComponent : Component
-{
-    [DataField]
-    public string Reagent = "ST14BugVenom";
-
-    [DataField]
-    public float Chance = 0.3f;
-
-    [DataField]
-    public float Amount = 3f;
-
-    /// <summary>
-    /// The claws do not put more venom in a body that already has this much
-    /// </summary>
-    [DataField]
-    public float Max = 15f;
-}
-
-/// <summary>
 /// The moment a body is torn or shocked: the victim's screen goes white and the ears ring
 /// </summary>
 [Serializable, NetSerializable]

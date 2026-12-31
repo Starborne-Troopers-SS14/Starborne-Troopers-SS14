@@ -405,49 +405,17 @@ public abstract partial class ST14SharedZLevelsSystem
                     continue;
                 // ST14-end
 
-                var dir = _transformQuery.GetComponent(uid.Value).LocalRotation.GetCardinalDir(); // ST14: cached query
-
-                var gridLocal = _map.WorldToLocal(gridUid, grid, worldPos);
-                var local = new Vector2((gridLocal.X % 1 + 1) % 1, (gridLocal.Y % 1 + 1) % 1);
-
-                var t = dir switch
-                {
-                    Direction.East => heightComp.Corner ? (local.X + 1f - local.Y) / 2f : local.X,
-                    Direction.West => heightComp.Corner ? (1f - local.X + local.Y) / 2f : 1f - local.X,
-                    Direction.North => heightComp.Corner ? (local.X + local.Y) / 2f : local.Y,
-                    Direction.South => heightComp.Corner ? (1f - local.X + 1f - local.Y) / 2f : 1f - local.Y,
-                    _ => 0.5f,
-                };
-
-                t = float.Clamp(t, 0f, 1f);
-
-                var curve = heightComp.HeightCurve;
-                if (curve.Count == 0)
+                // ST14: worked out in a method of its own, the landing of things out of the sky asks for it too
+                if (GetHighGroundHeight(uid.Value, heightComp, gridUid, grid, worldPos) is not { } groundY)
                     continue;
 
-                if (curve.Count == 1)
-                {
-                    var groundY = curve[0];
-                    // groundHeight is negative downwards: -floor + groundY
-                    dynamic = true; // ST14
-                    return -floor + groundY;
-                }
-
-                var step = 1f / (curve.Count - 1);
-                var index = (int)(t / step);
-                var frac = (t - index * step) / step;
-
-                var y0 = curve[Math.Clamp(index, 0, curve.Count - 1)];
-                var y1 = curve[Math.Clamp(index + 1, 0, curve.Count - 1)];
-
-                var groundYInterp = MathHelper.Lerp(y0, y1, frac);
-
-                if (target.Comp.Velocity < 0 && target.Comp.Velocity > -2f && heightComp.Stick)
+                if (heightComp.HeightCurve.Count > 1 && target.Comp.Velocity < 0 && target.Comp.Velocity > -2f && heightComp.Stick)
                     stickyGround = true;
 
                 dynamic = true; // ST14
 
-                return -floor + groundYInterp;
+                // groundHeight is negative downwards: -floor + groundY
+                return -floor + groundY;
             }
 
             //No ZEntities found, check floor tiles
@@ -457,6 +425,44 @@ public abstract partial class ST14SharedZLevelsSystem
         }
 
         return -maxFloors;
+    }
+
+    /// <summary>
+    /// How high a wall or a step of stairs is at the given point over it, in levels over its own floor
+    /// </summary>
+    private float? GetHighGroundHeight(EntityUid uid, ST14ZLevelHighGroundComponent heightComp, EntityUid gridUid, MapGridComponent grid, Vector2 worldPos)
+    {
+        var dir = _transformQuery.GetComponent(uid).LocalRotation.GetCardinalDir(); // ST14: cached query
+
+        var gridLocal = _map.WorldToLocal(gridUid, grid, worldPos);
+        var local = new Vector2((gridLocal.X % 1 + 1) % 1, (gridLocal.Y % 1 + 1) % 1);
+
+        var t = dir switch
+        {
+            Direction.East => heightComp.Corner ? (local.X + 1f - local.Y) / 2f : local.X,
+            Direction.West => heightComp.Corner ? (1f - local.X + local.Y) / 2f : 1f - local.X,
+            Direction.North => heightComp.Corner ? (local.X + local.Y) / 2f : local.Y,
+            Direction.South => heightComp.Corner ? (1f - local.X + 1f - local.Y) / 2f : 1f - local.Y,
+            _ => 0.5f,
+        };
+
+        t = float.Clamp(t, 0f, 1f);
+
+        var curve = heightComp.HeightCurve;
+        if (curve.Count == 0)
+            return null;
+
+        if (curve.Count == 1)
+            return curve[0];
+
+        var step = 1f / (curve.Count - 1);
+        var index = (int)(t / step);
+        var frac = (t - index * step) / step;
+
+        var y0 = curve[Math.Clamp(index, 0, curve.Count - 1)];
+        var y1 = curve[Math.Clamp(index + 1, 0, curve.Count - 1)];
+
+        return MathHelper.Lerp(y0, y1, frac);
     }
 
     /// <summary>

@@ -13,7 +13,7 @@ using Robust.Shared.Map;
 namespace Content.Server._ST14.Hive;
 
 /// <summary>
-/// Combat abilities of the castes. The warrior lives in the .Warrior part, the tiger in the .Tiger part
+/// Combat abilities of the castes. Each caste lives in a part of its own: .Warrior, .Tiger, .Spitter, .Shard and so on
 /// </summary>
 public sealed partial class ST14BugAbilitySystem : EntitySystem
 {
@@ -27,6 +27,9 @@ public sealed partial class ST14BugAbilitySystem : EntitySystem
     [Dependency] private ThrowingSystem _throwing = default!;
     [Dependency] private SharedTransformSystem _transform = default!;
     [Dependency] private SharedST14HiveSystem _hive = default!;
+    [Dependency] private ST14BugReserveSystem _reserve = default!;
+    [Dependency] private ST14HiveSystem _hivePoints = default!;
+    [Dependency] private EntityQuery<MobStateComponent> _mobQuery = default!;
 
     private readonly HashSet<Entity<MobStateComponent>> _victims = new();
     private readonly List<(EntityUid? Action, TimeSpan Cooldown)> _cooldowns = new();
@@ -39,6 +42,10 @@ public sealed partial class ST14BugAbilitySystem : EntitySystem
         InitializeTiger();
         InitializeLarva();
         InitializeBrain();
+        InitializeArcs();
+        InitializeSpitter();
+        InitializeShard();
+        InitializeSpikes();
     }
 
     public override void Update(float frameTime)
@@ -57,6 +64,10 @@ public sealed partial class ST14BugAbilitySystem : EntitySystem
         UpdateTiger(frameTime);
         UpdateLarva();
         UpdateBrain(_timing.CurTime);
+        UpdateBreath(_timing.CurTime);
+        UpdateShard(_timing.CurTime);
+        UpdateSpikes(_timing.CurTime, frameTime);
+        UpdateArcs(_timing.CurTime);
     }
 
     /// <summary>

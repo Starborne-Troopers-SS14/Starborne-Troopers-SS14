@@ -119,6 +119,9 @@ public sealed partial class ST14BugAbilitySystem
             return;
         }
 
+        if (!_reserve.TrySpend(ent, ent.Comp.Cost))
+            return;
+
         args.Handled = true;
 
         var visions = Hallucinate(target, ent.Comp.Duration, 1f);
@@ -152,7 +155,7 @@ public sealed partial class ST14BugAbilitySystem
 
     private void OnScream(Entity<ST14BrainScreamComponent> ent, ref ST14BrainScreamActionEvent args)
     {
-        if (args.Handled)
+        if (args.Handled || !_reserve.TrySpend(ent, ent.Comp.Cost))
             return;
 
         args.Handled = true;

@@ -1,6 +1,8 @@
 using System.Linq;
 using Content.Client._ST14.Hellwalls; // ST14
+using Content.Client._ST14.Hive; // ST14
 using Content.Client.Gameplay;
+using Content.Shared._ST14.Hive.Components; // ST14
 using Content.Shared.CCVar;
 using Content.Shared.Effects;
 using Content.Shared.IdentityManagement;
@@ -33,6 +35,7 @@ public sealed partial class MeleeWeaponSystem : SharedMeleeWeaponSystem
     [Dependency] private SpriteSystem _sprite = default!;
     [Dependency] private IConfigurationManager _cfg = default!;
     [Dependency] private ST14WallStrikeSystem _wallStrikes = default!; // ST14
+    [Dependency] private ST14BugAimSystem _bugAim = default!; // ST14
 
     private const string MeleeLungeKey = "melee-lunge";
 
@@ -90,6 +93,9 @@ public sealed partial class MeleeWeaponSystem : SharedMeleeWeaponSystem
         }
 
         // TODO using targeted actions while combat mode is enabled should NOT trigger attacks.
+        // ST14: for the bugs that shoot it does not
+        if (_bugAim.HoldsFire && HasComp<ST14BugShooterComponent>(entity))
+            return;
 
         var mousePos = _eyeManager.PixelToMap(_inputManager.MouseScreenPosition);
 
@@ -110,7 +116,8 @@ public sealed partial class MeleeWeaponSystem : SharedMeleeWeaponSystem
         }
 
         // If the gun has AltFireComponent, it can be used to attack.
-        if (TryComp<GunComponent>(weaponUid, out var gun) && gun.UseKey)
+        // ST14: the body of some bugs is a gun, it shoots only while its button is on
+        if (TryComp<GunComponent>(weaponUid, out var gun) && gun.UseKey && !_bugAim.UsesClaws(entity))
         {
             if (!TryComp<AltFireMeleeComponent>(weaponUid, out var altFireComponent) || altDown != BoundKeyState.Down)
                 return;

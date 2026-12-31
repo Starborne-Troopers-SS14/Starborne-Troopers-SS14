@@ -23,6 +23,11 @@ public sealed partial class ST14HiveEvolutionWindow : DefaultWindow
     private static readonly Color CardBorder = Color.FromHex("#5A3A22");
     private static readonly Color CurrentBorder = Color.FromHex("#FFD27A");
 
+    /// <summary>
+    /// All cards are as wide as this, whatever is written on them. Three of them fit into the smallest window
+    /// </summary>
+    private const float CardWidth = 240f;
+
     public event Action<ProtoId<ST14HiveCastePrototype>>? OnEvolve;
     public event Action<ST14HiveTab>? OnOpenTab;
     public event Action<ProtoId<ST14HiveCastePrototype>>? OnOpenSpecies;
@@ -204,26 +209,33 @@ public sealed partial class ST14HiveEvolutionWindow : DefaultWindow
         var columns = new BoxContainer
         {
             Orientation = BoxContainer.LayoutOrientation.Horizontal,
-            HorizontalExpand = true,
+            HorizontalAlignment = HAlignment.Center,
             SeparationOverride = 8,
         };
 
+        var castes = state.Castes
+            .Select(entry => (entry, proto: _prototype.Index(entry.Caste)))
+            .Where(c => c.proto.Tab == tab)
+            .OrderBy(c => c.proto.Order)
+            .ThenBy(c => c.proto.Tier)
+            .ToList();
+        var hasCenter = castes.Any(c => c.proto.Column == ST14HiveColumn.Center);
+
         foreach (var column in new[] { ST14HiveColumn.Left, ST14HiveColumn.Center, ST14HiveColumn.Right })
         {
+            // an empty side keeps its place, or the main line would leave the centre. Without a main line the sides meet there
+            var inColumn = castes.Where(c => c.proto.Column == column).ToList();
+            if (inColumn.Count == 0 && !hasCenter)
+                continue;
+
             var box = new BoxContainer
             {
                 Orientation = BoxContainer.LayoutOrientation.Vertical,
-                HorizontalExpand = true,
+                SetWidth = CardWidth,
                 SeparationOverride = 6,
             };
 
-            var castes = state.Castes
-                .Select(entry => (entry, proto: _prototype.Index(entry.Caste)))
-                .Where(c => c.proto.Tab == tab && c.proto.Column == column)
-                .OrderBy(c => c.proto.Order)
-                .ThenBy(c => c.proto.Tier);
-
-            foreach (var (entry, proto) in castes)
+            foreach (var (entry, proto) in inColumn)
             {
                 box.AddChild(MakeCasteCard(state, entry, proto));
             }
@@ -249,7 +261,8 @@ public sealed partial class ST14HiveEvolutionWindow : DefaultWindow
                 ContentMarginTopOverride = 4,
                 ContentMarginBottomOverride = 6,
             },
-            HorizontalExpand = true,
+            // as high as the one beside it
+            VerticalExpand = true,
         };
 
         var box = new BoxContainer { Orientation = BoxContainer.LayoutOrientation.Vertical };
@@ -280,12 +293,9 @@ public sealed partial class ST14HiveEvolutionWindow : DefaultWindow
 
         if (caste.Description != null)
         {
-            box.AddChild(new Label
-            {
-                Text = Loc.GetString(caste.Description.Value),
-                ClipText = false,
-                Margin = new Thickness(0, 2),
-            });
+            var description = new RichTextLabel { Margin = new Thickness(0, 2) };
+            description.SetMessage(Loc.GetString(caste.Description.Value));
+            box.AddChild(description);
         }
 
         if (caste.EvolvesFrom.Count > 0)
@@ -305,6 +315,8 @@ public sealed partial class ST14HiveEvolutionWindow : DefaultWindow
                 Text = Loc.GetString(StatusText(entry.Status, state.IsLarva)),
                 Disabled = entry.Status != ST14CasteStatus.Available,
                 Margin = new Thickness(0, 4, 0, 0),
+                VerticalExpand = true,
+                VerticalAlignment = VAlignment.Bottom,
             };
             button.OnPressed += _ => OnEvolve?.Invoke(entry.Caste);
             box.AddChild(button);
