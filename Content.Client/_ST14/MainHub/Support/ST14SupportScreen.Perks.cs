@@ -18,13 +18,15 @@ public sealed partial class ST14SupportScreen
     [Dependency] private IClickMapManager _clickMaps = default!;
 
     // the page in canvas units: the list, the stage and the tools side by side
-    private const float ListWidth = 440;
-    private const float ToolsWidth = 484;
-    private const float PanelGap = 24;
-    private const float PanelHeight = 770;
-    private const float ToolsSide = 34;
-    private const float ToolsTop = 162;
-    private const float StateHeight = 92;
+    private const float ListWidth = 420;
+    private const float ToolsWidth = 500;
+    private const float WindowGap = 20;
+    private const float WindowHeight = 722;
+    private const float ToolsSide = 30;
+    private const float ToolsTop = 146;
+    private const float StateHeight = 90;
+    private const float StateEdge = 14;
+    private const float RowStep = 96;
 
     // what is changed goes to the disk and to the server once the player lets go of it
     private const float SaveAfter = 0.6f;
@@ -33,9 +35,9 @@ public sealed partial class ST14SupportScreen
     private ST14CanvasLayout? _perksPage;
     private readonly List<PerkPage> _perkPages = new();
     private PerkPage? _openPerk;
-    private ST14SupportText _toolsTitle = default!;
+    private ST14SupportWindow _stageWindow = default!;
+    private ST14SupportWindow _toolsWindow = default!;
     private ST14SupportText _toolsText = default!;
-    private ST14SupportText _stageTitle = default!;
     private ST14PerkState _perkState = default!;
     private float _saveIn = -1;
     private float _kept;
@@ -65,39 +67,32 @@ public sealed partial class ST14SupportScreen
     private void BuildPerks()
     {
         _perksPage = new ST14CanvasLayout();
-        Canvas.AddAt(_perksPage, new Vector2(0.5f), new Vector2(0, PageMiddle),
-            new Vector2(ListWidth + ToolsWidth + PanelGap * 2 + ST14PerkStage.StageSize.X, PanelHeight));
+        Canvas.AddAt(_perksPage, new Vector2(0.5f), new Vector2(0, WindowsMiddle), new Vector2(Half * 2, WindowHeight));
 
         // the list of perks, and what waits for a supporter outside of the game
-        var list = AddPanel(0, ListWidth);
-        Put(list, Caption("st14-support-choose"), 36, 26, 370, 30);
-        var discord = new ST14SupportButton(ResCache, Loc.GetString("st14-support-discord"), false, 14)
+        var list = AddWindow(0, ListWidth, Loc.GetString("st14-support-choose").ToUpperInvariant()).Canvas;
+        var discord = new ST14SupportButton(ResCache, Loc.GetString("st14-support-discord"), true)
         {
             Icon = "link",
-            FontSize = 17,
+            FontSize = 20,
             ToolTip = ST14HubScreen.DiscordUrl,
         };
         discord.OnPressed += _ => _uriOpener.OpenUri(ST14HubScreen.DiscordUrl);
-        Put(list, discord, 16, PanelHeight - 76, ListWidth - 32, 60);
+        Put(list, discord, 14, WindowHeight - 72, ListWidth - 28, 56);
 
-        // the stage
-        var stage = AddPanel(ListWidth + PanelGap, ST14PerkStage.StageSize.X);
-        Put(stage, new ST14StageLight(_protoMan), 60, 60, 700, 650);
-        _stageTitle = new ST14SupportText(ResCache, ST14HubFont.TextSemiBold, 16) { Color = ST14SupportArt.Dim, Align = ST14TextAlign.Center };
-
-        // the tools
-        var tools = AddPanel(ListWidth + PanelGap * 2 + ST14PerkStage.StageSize.X, ToolsWidth);
-        _toolsTitle = new ST14SupportText(ResCache, ST14HubFont.TextBlack, 29) { Color = ST14SupportArt.Gold };
-        _toolsText = new ST14SupportText(ResCache, ST14HubFont.TextMedium, 17) { Color = ST14SupportArt.Body, Paragraph = true };
-        Put(tools, _toolsTitle, ToolsSide, 24, ToolsWidth - ToolsSide * 2, 44);
-        Put(tools, _toolsText, ToolsSide, 74, ToolsWidth - ToolsSide * 2, 78);
+        // the stage and the tools
+        _stageWindow = AddWindow(ListWidth + WindowGap, ST14PerkStage.StageSize.X);
+        _toolsWindow = AddWindow(ListWidth + WindowGap * 2 + ST14PerkStage.StageSize.X, ToolsWidth);
+        var (stage, tools) = (_stageWindow.Canvas, _toolsWindow.Canvas);
+        _toolsText = new ST14SupportText(ResCache, ST14HubFont.TextMedium, 18) { Color = ST14SupportArt.Body, Paragraph = true };
+        Put(tools, _toolsText, ToolsSide, 56, ToolsWidth - ToolsSide * 2, 80);
         _perkState = new ST14PerkState(ResCache);
         _perkState.OnSubscribe += OpenBoosty;
-        Put(tools, _perkState, 0, PanelHeight - StateHeight, ToolsWidth, StateHeight);
+        Put(tools, _perkState, StateEdge, WindowHeight - StateHeight - StateEdge, ToolsWidth - StateEdge * 2, StateHeight);
 
         // the perks themselves
         _chat = new ST14ChatStage(ResCache, _player.LocalSession?.Name ?? "?");
-        _ghost = new ST14GhostStage(_protoMan);
+        _ghost = new ST14GhostStage(ResCache, _entMan, _protoMan);
         AddPerk(list, stage, tools, "ooc", "chat", 1, _chat, ColorTools(ST14CVars.PerkOocColor, ST14ChatStage.Channel, ShowOocColor));
         AddPerk(list, stage, tools, "ghost", "ghost", 2, _ghost, ColorTools(ST14CVars.PerkGhostColor, Color.White, ShowGhostColor));
         _weaponStage = new ST14WeaponStage(ResCache, _protoMan);
@@ -112,7 +107,6 @@ public sealed partial class ST14SupportScreen
             ("mention", 0, Loc.GetString("st14-support-mention-first")),
             ("tag", 0, Loc.GetString("st14-support-mention-large")),
             ("tick", 0, Loc.GetString("st14-support-mention-self"))));
-        Put(stage, _stageTitle, 40, 26, ST14PerkStage.StageSize.X - 80, 30);
 
         ShowOocColor(Saved(ST14CVars.PerkOocColor));
         ShowGhostColor(Saved(ST14CVars.PerkGhostColor));
@@ -121,20 +115,19 @@ public sealed partial class ST14SupportScreen
         UpdatePerks();
     }
 
-    private ST14CanvasLayout AddPanel(float x, float width)
+    private ST14SupportWindow AddWindow(float x, float width, string title = "")
     {
-        var panel = new ST14CanvasLayout();
-        panel.AddFull(new ST14Sheet(ST14SupportArt.Sheet(ResCache, "glass", 24), ST14SupportArt.Sheet(ResCache, "line", 24, ST14SupportArt.Faint(Color.White, 0.22f))));
-        Put(_perksPage!, panel, x, 0, width, PanelHeight);
-        return panel;
+        var window = new ST14SupportWindow(ResCache, title);
+        Put(_perksPage!, window, x, 0, width, WindowHeight);
+        return window;
     }
 
     /// <summary>
-    /// A small grey heading
+    /// A small golden heading
     /// </summary>
     private ST14SupportText Caption(string loc)
     {
-        return new ST14SupportText(ResCache, ST14HubFont.TextSemiBold, 16, Loc.GetString(loc).ToUpperInvariant()) { Color = ST14SupportArt.Dim };
+        return new ST14SupportText(ResCache, ST14HubFont.TextSemiBold, 16, Loc.GetString(loc).ToUpperInvariant()) { Color = ST14HubStyle.Gold };
     }
 
     private static T Put<T>(ST14CanvasLayout canvas, T control, float x, float y, float width, float height) where T : Control
@@ -145,12 +138,12 @@ public sealed partial class ST14SupportScreen
     private void AddPerk(ST14CanvasLayout list, ST14CanvasLayout stage, ST14CanvasLayout tools, string key, string icon, int tier, Control picture, Control tool,
         bool soon = false)
     {
-        var row = new ST14PerkRow(ResCache, _protoMan, icon, Loc.GetString($"st14-support-{key}"), tier);
+        var row = new ST14PerkRow(ResCache, icon, Loc.GetString($"st14-support-{key}"), tier);
         var page = new PerkPage(key, tier, row, picture, tool, soon);
         row.OnPressed += _ => OpenPerk(page);
-        Put(list, row, 16, 70 + _perkPages.Count * 98, ListWidth - 32, 88);
+        Put(list, row, 14, 54 + _perkPages.Count * RowStep, ListWidth - 28, 88);
         stage.AddFull(picture);
-        Put(tools, tool, ToolsSide, ToolsTop, ToolsWidth - ToolsSide * 2, PanelHeight - StateHeight - ToolsTop - 14);
+        Put(tools, tool, ToolsSide, ToolsTop, ToolsWidth - ToolsSide * 2, WindowHeight - StateHeight - ToolsTop - 28);
         _perkPages.Add(page);
     }
 
@@ -164,9 +157,9 @@ public sealed partial class ST14SupportScreen
             other.Stage.Visible = other.Tools.Visible = other == page;
         }
 
-        _toolsTitle.Text = Loc.GetString($"st14-support-{page.Key}");
+        _toolsWindow.Title = Loc.GetString($"st14-support-{page.Key}").ToUpperInvariant();
         _toolsText.Text = Loc.GetString($"st14-support-{page.Key}-text");
-        _stageTitle.Text = Loc.GetString($"st14-support-{page.Key}-stage").ToUpperInvariant();
+        _stageWindow.Title = Loc.GetString($"st14-support-{page.Key}-stage").ToUpperInvariant();
         UpdatePerkState();
     }
 
@@ -323,7 +316,7 @@ public sealed partial class ST14SupportScreen
     private Control WeaponTools()
     {
         var tools = new ST14CanvasLayout();
-        var grid = new ST14TileGrid(2, 84);
+        var grid = new ST14TileGrid(2, 81);
         var sprites = _entMan.System<SpriteSystem>();
 
         // the guns of the troopers, the tool pistol of the engineer is not a weapon to name
@@ -345,11 +338,11 @@ public sealed partial class ST14SupportScreen
 
         var scroll = new ScrollContainer { HScrollEnabled = false };
         scroll.AddChild(grid);
-        Put(tools, scroll, 0, 0, 416, 366);
+        Put(tools, scroll, 0, 0, 440, 356);
 
-        Put(tools, Caption("st14-support-weapon-name"), 0, 386, 300, 26);
+        Put(tools, Caption("st14-support-weapon-name"), 0, 368, 320, 26);
         _nicknameLeft = new ST14SupportText(ResCache, ST14HubFont.TextMedium, 16) { Color = ST14SupportArt.Dim, Align = ST14TextAlign.Right };
-        Put(tools, _nicknameLeft, 316, 386, 100, 26);
+        Put(tools, _nicknameLeft, 340, 368, 100, 26);
 
         _nickname = new ST14SupportInput(ResCache, ST14HubFont.TextSemiBold, 21,
             text => text.Length <= ST14PerkChoicesEvent.MaxNickname && !text.Any(c => ST14PerkChoicesEvent.NotInNickname.Contains(c)));
@@ -369,7 +362,7 @@ public sealed partial class ST14SupportScreen
         };
         // no need to wait for who says that they are done
         _nickname.Edit.OnTextEntered += _ => _saveIn = MathF.Min(_saveIn, 0);
-        Put(tools, _nickname, 0, 418, 416, 56);
+        Put(tools, _nickname, 0, 398, 440, 54);
         return tools;
     }
 
@@ -412,9 +405,9 @@ public sealed partial class ST14SupportScreen
     {
         var stage = new ST14CanvasLayout();
         _figurine = new ST14FigurineView(ResCache, _entMan, _protoMan);
-        Put(stage, _figurine, 60, 80, ST14PerkStage.StageSize.X - 120, 560);
-        _figurineName = new ST14SupportText(ResCache, ST14HubFont.TextBold, 26) { Color = ST14SupportArt.Gold, Align = ST14TextAlign.Center };
-        Put(stage, _figurineName, 60, 668, ST14PerkStage.StageSize.X - 120, 44);
+        Put(stage, _figurine, 60, 50, ST14PerkStage.StageSize.X - 120, 570);
+        _figurineName = new ST14SupportText(ResCache, ST14HubFont.SemiBold, 27) { Color = ST14SupportArt.Gold, Align = ST14TextAlign.Center };
+        Put(stage, _figurineName, 60, 652, ST14PerkStage.StageSize.X - 120, 44);
         return stage;
     }
 

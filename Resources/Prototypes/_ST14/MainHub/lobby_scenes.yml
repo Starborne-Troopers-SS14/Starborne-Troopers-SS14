@@ -370,27 +370,82 @@
       breathePeriod: 16
       phase: 0.4
 
-# Support screen: a dim sky with slowly drifting stars, nothing in it draws the eye off the cards. The lights over it are
-# drawn by the screen itself.
+# Support screen, both pages stand in pictures of the settings, only without anybody in them. The slogans over them are drawn
+# by the screen itself, they stay over its windows at any shape of the game window.
+# The page of the tiers: the capital of the Federation. The tower with the eagle rises on the left of the slogan, dropships
+# pass on the right of it, the rest of the city goes down into the dark behind the cards.
 - type: st14HubScene
-  id: ST14SupportBackground
+  id: ST14SupportCity
   layers:
-  - id: space
-    texture: /Textures/_ST14/Interface/Lobby/Backgrounds/space.png
-    color: "#5C6478FF"
+  - id: sky
+    texture: /Textures/_ST14/Interface/Hub/Settings/side_extention.png
+    tile: true
+    anchorMin: 0, 0.5
+    anchorMax: 1, 0.5
+    position: 0, 0
+    size: 0, 1080
+    pivot: 0, 0.5
+  - id: city
+    texture: /Textures/_ST14/Interface/Hub/Settings/settings_preferences_bg.png
+    anchorMin: 0.5, 0.5
+    anchorMax: 0.5, 0.5
+    position: -330, -240
+    size: 1920, 1080
+    pivot: 0.5, 0.5
+  - id: dropships
+    texture: /Textures/_ST14/Interface/Lobby/Backgrounds/dropships.png
+    anchorMin: 0.5, 0.5
+    anchorMax: 0.5, 0.5
+    position: 730, -385
+    size: 240, 139
+    pivot: 0.5, 0.5
+    drift:
+      offset: -30, 6
+      offsetPeriod: 40
+  - id: dark
+    texture: /Textures/_ST14/Interface/Hub/Settings/mask_top.png
+    color: "#0B0F14FF"
+    anchorMin: 0, 1
+    anchorMax: 1, 1
+    position: 0, 0
+    size: 0, 700
+    pivot: 0.5, 1
+  - id: scanlines
+    texture: /Textures/_ST14/Interface/Hub/Settings/scanlines.png
+    tile: true
+    color: "#00000062"
     anchorMin: 0, 0
     anchorMax: 1, 1
     position: 0, 0
     size: 0, 0
     pivot: 0.5, 0.5
-  - id: stars
-    texture: /Textures/_ST14/Interface/Lobby/Backgrounds/stars.png
-    color: "#FFFFFF90"
+
+# The page of the perks: a corridor of the ship
+- type: st14HubScene
+  id: ST14SupportCorridor
+  layers:
+  - id: corridor
+    texture: /Textures/_ST14/Interface/Hub/Settings/settings_controls.png
+    color: "#A8A8A8FF"
     anchorMin: 0.5, 0.5
     anchorMax: 0.5, 0.5
     position: 0, 0
-    size: 2100, 1181
+    size: 1920, 1080
     pivot: 0.5, 0.5
-    drift:
-      offset: -10, 3
-      offsetPeriod: 100
+  - id: dark
+    texture: /Textures/_ST14/Interface/Hub/Settings/mask_top.png
+    color: "#000000FF"
+    anchorMin: 0, 1
+    anchorMax: 1, 1
+    position: 0, 0
+    size: 0, 175
+    pivot: 0.5, 1
+  - id: scanlines
+    texture: /Textures/_ST14/Interface/Hub/Settings/scanlines.png
+    tile: true
+    color: "#00000062"
+    anchorMin: 0, 0
+    anchorMax: 1, 1
+    position: 0, 0
+    size: 0, 0
+    pivot: 0.5, 0.5

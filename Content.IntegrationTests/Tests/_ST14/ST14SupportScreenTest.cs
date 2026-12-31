@@ -2,6 +2,7 @@
 using System.Collections.Generic;
 using System.Linq;
 using System.Numerics;
+using Content.Client._ST14.MainHub;
 using Content.Client._ST14.MainHub.Support;
 using Content.Client.Lobby;
 using Content.IntegrationTests.Fixtures;
@@ -10,6 +11,7 @@ using Content.Server._ST14.Supporter;
 using Content.Shared._ST14.CCVar;
 using Content.Shared._ST14.Supporter;
 using Content.Shared.Preferences;
+using Robust.Client.GameObjects;
 using Robust.Client.UserInterface;
 using Robust.Client.UserInterface.Controls;
 using Robust.Shared.Input;
@@ -58,9 +60,9 @@ public sealed class ST14SupportScreenTest : GameTest
 
         if (!settings)
         {
-            // the third card, its perk "figurine": the third line, a little below the middle of the card
+            // the third card, its perk "figurine": the third line under the poster
             var card = Shown<ST14TierCard>()[2];
-            await Click(card, card.Size * new Vector2(0.4f, 526f / 700f));
+            await Click(card, card.Size * new Vector2(0.4f, 547 / ST14TierCard.CardSize.Y));
             await Client.WaitAssertion(() =>
             {
                 Assert.That(Shown<ST14TierCard>(), Is.Empty, "The card did not lead anywhere.");
@@ -104,6 +106,19 @@ public sealed class ST14SupportScreenTest : GameTest
 
             await Client.WaitPost(() => Shown<LineEdit>().Single().SetText("#12ab34", true));
             Assert.That(ClientValue(colors[i]), Is.EqualTo("#12AB34FF"));
+
+            // the ghost in the picture is painted like the one in the game
+            if (i > 0)
+            {
+                await Pair.RunTicksSync(2);
+                await Client.WaitAssertion(() =>
+                {
+                    var ghost = Shown<EntityPrototypeView>().Single().Entity;
+                    Assert.That(CEntMan.System<SpriteSystem>().TryGetLayer(ghost!.Value.Owner, 0, out var layer, true));
+                    Assert.That(layer!.Color, Is.EqualTo(Color.FromHex("#12AB34")));
+                });
+            }
+
             if (i > 0)
                 await Click(Shown<ST14SupportButton>().Single(b => b.Text == reset));
         }
@@ -169,7 +184,7 @@ public sealed class ST14SupportScreenTest : GameTest
             });
         }
 
-        var levels = Shown<ST14SupportTab>()[0];
+        var levels = Shown<ST14HubCategoryButton>()[0];
         await Press(levels, levels.Size / 2);
         await Client.WaitAssertion(() =>
         {
@@ -195,7 +210,7 @@ public sealed class ST14SupportScreenTest : GameTest
 
     private void CheckPlaces(Vector2 size, string where)
     {
-        var parts = Shown<ContainerButton>().Cast<Control>().Concat(Shown<ST14ColorField>()).Concat(Shown<ST14ReadyColors>()).Concat(Shown<ST14SupportInput>()).ToList();
+        var parts = Shown<BaseButton>().Cast<Control>().Concat(Shown<ST14ColorField>()).Concat(Shown<ST14ReadyColors>()).Concat(Shown<ST14SupportInput>()).ToList();
         Assert.That(parts, Is.Not.Empty);
         var boxes = parts.ToDictionary(p => p, p => UIBox2.FromDimensions(p.GlobalPosition, p.Size));
         Assert.Multiple(() =>

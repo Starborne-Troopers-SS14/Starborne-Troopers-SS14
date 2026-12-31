@@ -45,6 +45,8 @@ public static class ST14HubStyle
     public static readonly Color BlueText = Color.FromHex("#E0D4A8");
     public static readonly Color Widget = Color.FromHex("#FFFFFF63");
     public static readonly Color TextShadow = Color.FromHex("#000000B0");
+    private static readonly Color SloganColor = Color.FromHex("#FFCC7C");
+    private static readonly Color SloganOutline = Color.FromHex("#3A1E00");
 
     // Orbitron and Exo 2 look like the original, Noto is always there and covers everything else
     private static readonly Dictionary<ST14HubFont, string[]> FontStacks = new()
@@ -237,6 +239,20 @@ public static class ST14HubStyle
 
         handle.DrawString(font, Vector2.Zero, text, 1f, color);
         handle.SetTransform(baseTransform);
+    }
+
+    /// <summary>
+    /// A line of a golden slogan with a brown outline and a shadow. The position is its top left corner, the size that of its
+    /// letters in points
+    /// </summary>
+    public static void DrawSlogan(DrawingHandleScreen handle, Font font, int size, string text, Vector2 position, float alpha = 1f)
+    {
+        var thickness = MathF.Max(2f, size * 0.07f);
+        var shadow = Color.Black.WithAlpha(0.6f * alpha);
+
+        // drop shadow, then the outlined golden face
+        handle.DrawString(font, position + new Vector2(size * 0.06f), text, 1f, shadow, new TextOutline(thickness, shadow));
+        handle.DrawString(font, position, text, 1f, SloganColor.WithAlpha(alpha), new TextOutline(thickness, SloganOutline.WithAlpha(alpha)));
     }
 
     public static StyleBoxFlat Flat(Color back, Color? border = null, float thickness = 0)

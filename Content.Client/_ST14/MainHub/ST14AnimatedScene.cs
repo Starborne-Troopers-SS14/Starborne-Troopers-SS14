@@ -31,9 +31,6 @@ public sealed partial class ST14AnimatedScene : Control
     private const float GlitchOut = 0.2f;
     private static readonly ProtoId<ShaderPrototype> GlitchShader = "ST14HubGlitch";
 
-    private static readonly Color SloganColor = Color.FromHex("#FFCC7C");
-    private static readonly Color SloganOutline = Color.FromHex("#3A1E00");
-
     private readonly List<SceneData> _playlist = new();
     private int _current;
     private float _time;
@@ -657,19 +654,13 @@ public sealed partial class ST14AnimatedScene : Control
         }
 
         var lineHeight = font.GetLineHeight(1f);
-        var thickness = MathF.Max(2f, fontSize * 0.07f);
-        var shadow = Color.Black.WithAlpha(0.6f * alpha);
 
         handle.SetTransform(Matrix3x2.CreateRotation(angle) * Matrix3x2.CreateTranslation(center) * baseTransform);
 
         var top = -lines.Length * lineHeight / 2f;
         for (var l = 0; l < lines.Length; l++)
         {
-            var pos = new Vector2(-widths[l] / 2f, top);
-
-            // drop shadow, then the outlined golden face
-            handle.DrawString(font, pos + new Vector2(fontSize * 0.06f), lines[l], 1f, shadow, new TextOutline(thickness, shadow));
-            handle.DrawString(font, pos, lines[l], 1f, SloganColor.WithAlpha(alpha), new TextOutline(thickness, SloganOutline.WithAlpha(alpha)));
+            ST14HubStyle.DrawSlogan(handle, font, fontSize, lines[l], new Vector2(-widths[l] / 2f, top), alpha);
             top += lineHeight;
         }
     }

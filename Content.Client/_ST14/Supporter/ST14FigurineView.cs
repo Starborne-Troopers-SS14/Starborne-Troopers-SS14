@@ -9,8 +9,8 @@ using Robust.Shared.Prototypes;
 namespace Content.Client._ST14.Supporter;
 
 /// <summary>
-/// The figurine of a character on the support screen: the picture it has in the game under a lamp, as large as fits with
-/// a whole number of screen pixels to each of its own
+/// The figurine of a character on the support screen: the picture it has in the game under a lamp, on the stand of the lobby,
+/// as large as fits with a whole number of screen pixels to each of its own
 /// </summary>
 public sealed class ST14FigurineView : Control
 {
@@ -19,7 +19,7 @@ public sealed class ST14FigurineView : Control
     /// helmet to the ground, and what it takes up with a little room to all sides
     /// </summary>
     private static readonly Vector2 Middle = new(31.5f, 32.5f);
-    private static readonly Vector2 Taken = new(27, 36);
+    private static readonly Vector2 Taken = new(27, 38);
 
     /// <summary>
     /// The shadow at its feet
@@ -30,8 +30,6 @@ public sealed class ST14FigurineView : Control
     /// The head and shoulders
     /// </summary>
     private static readonly UIBox2 Portrait = new(21, 14, 42, 35);
-
-    private static readonly Color Lamp = Color.FromHex("#F7D68C");
 
     private readonly IResourceCache _cache;
     private readonly IEntityManager _entMan;
@@ -77,7 +75,8 @@ public sealed class ST14FigurineView : Control
 
         // the light of the lamp around the figurine
         var light = new Vector2(MathF.Min(size.X, size.Y) / 2);
-        handle.DrawGlow(_glow, new UIBox2(size / 2 - light, size / 2 + light), Lamp.WithAlpha(0.15f));
+        handle.DrawGlow(_glow, new UIBox2(size / 2 - light, size / 2 + light), ST14SupportArt.Gold.WithAlpha(0.15f));
+        handle.DrawStand(_cache, _glow, Place(Shadow).Center, 30 * zoom, ST14SupportArt.Rim);
 
         if (_shown?.Texture is not { } picture)
             return;

@@ -15,7 +15,7 @@ namespace Content.Client._ST14.MainHub.Support;
 /// </summary>
 public sealed class ST14ColorPicker : Control
 {
-    public static readonly Vector2 PickerSize = new(416, 442);
+    public static readonly Vector2 PickerSize = new(440, 442);
 
     private static readonly Color[] Ready =
     {
@@ -50,15 +50,15 @@ public sealed class ST14ColorPicker : Control
             _field.Hue = _strip.At.Y;
             Pick(FromFields(), true);
         };
-        Put(canvas, _field, 0, 0, 352, 236);
-        Put(canvas, _strip, 368, 0, 48, 236);
+        Put(canvas, _field, 0, 0, 376, 236);
+        Put(canvas, _strip, 392, 0, 48, 236);
 
         _ready = new ST14ReadyColors(cache, Ready);
         _ready.OnPicked += picked => Pick(picked, false);
-        Put(canvas, _ready, 0, 256, 416, 96);
+        Put(canvas, _ready, 0, 258, 440, 98);
 
         _shown = new ST14ColorTile(cache);
-        Put(canvas, _shown, 0, 382, 56, 54);
+        Put(canvas, _shown, 0, 384, 56, 54);
         _number = new ST14SupportInput(cache, ST14HubFont.TextSemiBold, 21, text => text.Length <= 7);
         _number.Edit.OnTextChanged += args =>
         {
@@ -66,15 +66,15 @@ public sealed class ST14ColorPicker : Control
                 Pick(typed, false, false);
         };
         _number.Edit.OnFocusExit += _ => _number.Edit.Text = Number(_color);
-        Put(canvas, _number, 68, 382, 178, 54);
+        Put(canvas, _number, 68, 384, 190, 54);
 
-        var reset = new ST14SupportButton(cache, Loc.GetString("st14-support-reset"), false, 14) { FontSize = 18 };
+        var reset = new ST14SupportButton(cache, Loc.GetString("st14-support-reset"), true, 0.4f) { FontSize = 20 };
         reset.OnPressed += _ =>
         {
             Show(plain);
             OnPicked?.Invoke(null);
         };
-        Put(canvas, reset, 258, 382, 158, 54);
+        Put(canvas, reset, 270, 384, 170, 54);
 
         Show(color ?? plain);
     }
@@ -212,7 +212,7 @@ public sealed class ST14ColorField : Control
         handle.UseShader(_shader);
         handle.DrawTextureRect(Texture.White, PixelSizeBox);
         handle.UseShader(null);
-        handle.DrawRect(PixelSizeBox, ST14SupportArt.Faint(Color.White, 0.3f), false);
+        handle.DrawRect(PixelSizeBox, ST14SupportArt.Faint(ST14SupportArt.Gold, 0.5f), false);
 
         var at = (At * PixelSize).Rounded();
         if (_strip)
@@ -246,9 +246,9 @@ public sealed class ST14ColorField : Control
 public sealed class ST14ReadyColors : Control
 {
     private const int Columns = 8;
-    private const float Side = 43;
+    private const float Side = 44;
 
-    private readonly StyleBoxTexture _tile;
+    private readonly StyleBoxTexture _chip;
     private readonly Color[] _colors;
     private int _over = -1;
 
@@ -258,7 +258,7 @@ public sealed class ST14ReadyColors : Control
 
     public ST14ReadyColors(IResourceCache cache, Color[] colors)
     {
-        _tile = ST14SupportArt.TileBox(cache);
+        _chip = ST14SupportArt.Chip(cache);
         _colors = colors;
         MouseFilter = MouseFilterMode.Stop;
         DefaultCursorShape = CursorShape.Hand;
@@ -317,18 +317,18 @@ public sealed class ST14ReadyColors : Control
             var (x, y) = (i % Columns * step.X, i / Columns * step.Y);
             if (_colors[i].ToHex() == Picked.WithAlpha(1f).ToHex())
             {
-                Tile(handle, scale, x, y, -5, ST14SupportArt.Gold);
-                Tile(handle, scale, x, y, -2.5f, Color.FromHex("#12141A"));
+                Chip(handle, scale, x, y, -5, ST14SupportArt.Gold);
+                Chip(handle, scale, x, y, -2.5f, ST14SupportArt.Field);
             }
 
-            Tile(handle, scale, x, y, i == _over ? -1.5f : 0, _colors[i]);
+            Chip(handle, scale, x, y, i == _over ? -1.5f : 0, _colors[i]);
         }
     }
 
-    private void Tile(DrawingHandleScreen handle, float scale, float x, float y, float inset, Color color)
+    private void Chip(DrawingHandleScreen handle, float scale, float x, float y, float inset, Color color)
     {
-        _tile.Modulate = color;
-        _tile.Draw(handle, ST14SupportArt.Box(scale, x + inset, y + inset, Side - inset * 2, Side - inset * 2), scale);
+        _chip.Modulate = color;
+        _chip.Draw(handle, ST14SupportArt.Box(scale, x + inset, y + inset, Side - inset * 2, Side - inset * 2), scale);
     }
 }
 
@@ -337,27 +337,27 @@ public sealed class ST14ReadyColors : Control
 /// </summary>
 public sealed class ST14ColorTile : Control
 {
-    private readonly StyleBoxTexture _tile;
+    private readonly StyleBoxTexture _chip;
 
     public Color Color
     {
-        set => _tile.Modulate = value;
+        set => _chip.Modulate = value;
     }
 
     public ST14ColorTile(IResourceCache cache)
     {
-        _tile = ST14SupportArt.TileBox(cache);
+        _chip = ST14SupportArt.Chip(cache);
     }
 
     protected override void Draw(DrawingHandleScreen handle)
     {
         base.Draw(handle);
-        _tile.Draw(handle, PixelSizeBox, ST14SupportArt.ScaleOf(this));
+        _chip.Draw(handle, PixelSizeBox, ST14SupportArt.ScaleOf(this));
     }
 }
 
 /// <summary>
-/// A text field in the look of the menu, its letters follow the canvas
+/// A text field like those of the lobby, its letters follow the canvas
 /// </summary>
 public sealed class ST14SupportInput : Control
 {
@@ -410,9 +410,6 @@ public sealed class ST14SupportInput : Control
     {
         base.Draw(handle);
 
-        var edge = MathF.Max(1, MathF.Round(1.3f * ST14SupportArt.ScaleOf(this)));
-        var box = PixelSizeBox;
-        handle.DrawRect(box, ST14SupportArt.Faint(ST14SupportArt.Gold, Edit.HasKeyboardFocus() ? 0.95f : 0.5f));
-        handle.DrawRect(new UIBox2(box.Left + edge, box.Top + edge, box.Right - edge, box.Bottom - edge), Color.FromHex("#0B0C10"));
+        handle.DrawField(PixelSizeBox, ST14SupportArt.ScaleOf(this), Edit.HasKeyboardFocus() ? 0.95f : 0.4f);
     }
 }
