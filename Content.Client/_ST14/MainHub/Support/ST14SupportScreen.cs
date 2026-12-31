@@ -1,6 +1,8 @@
+using System.Linq;
 using System.Numerics;
 using Content.Client._ST14.Supporter;
 using Content.Client.Lobby;
+using Content.Shared._ST14.MainHub;
 using Robust.Client.Graphics;
 using Robust.Client.Player;
 using Robust.Client.UserInterface;
@@ -12,8 +14,10 @@ using Robust.Shared.Timing;
 namespace Content.Client._ST14.MainHub.Support;
 
 /// <summary>
-/// "Support" screen of the main menu and the lobby. It has two pages: the four sponsorships side by side, and all of
-/// their perks in one place, each set up beside a picture of what comes out of it. Supporters come in on the second one
+/// "Support" screen of the main menu and the lobby, built of their parts: the band of news above, the bar with the pages
+/// below, a drawn picture with a golden slogan behind the windows. It has two pages: the four sponsorships as posters side by
+/// side, and all of their perks in one place, each set up beside a picture of what comes out of it. Supporters come in on
+/// the second one
 /// </summary>
 public sealed partial class ST14SupportScreen : ST14WarScreenBase
 {
@@ -41,61 +45,53 @@ public sealed partial class ST14SupportScreen : ST14WarScreenBase
         ("4 200", new (string, string?)[] { ("mention", "mention"), ("cosmetics", "cosmetics") }),
     };
 
-    // canvas units: half the width of everything, the header, the footer. All of it is measured from the middle of the
-    // screen, so the header and the footer stay in line with the page in a window of any shape
-    private const float Half = 896;
-    private const float HeaderHeight = 140;
-    private const float FooterHeight = 112;
+    // the pictures behind the two pages
+    private static readonly ProtoId<ST14HubScenePrototype> LevelsScene = "ST14SupportCity";
+    private static readonly ProtoId<ST14HubScenePrototype> PerksScene = "ST14SupportCorridor";
 
-    // the middle between the header and the footer, from the middle of the screen
-    private const float PageMiddle = (HeaderHeight - FooterHeight) / 2;
+    private const int NewsCount = 3;
 
-    private const float CardStep = 454;
-    private const float CardMiddle = PageMiddle - 19;
-    private const float FairLine = PageMiddle + 359;
+    // canvas units, all of it is measured from the middle of the screen: the band, the windows and the bar stay in line with
+    // each other in a window of any shape. Half the width of everything, the lower edge of the band of news, and the middle
+    // between it and the bar
+    private const float Half = 930;
+    private const float BandBottom = 85;
+    private const float PageMiddle = (BandBottom - ST14HubStyle.HubBarClear) / 2;
+
+    // the slogan stands over the windows, both together fill the page
+    private const float SloganLine = PageMiddle - 366;
+    private const float WindowsMiddle = PageMiddle + 57;
+    private const float CardStep = 470;
+
+    // what stands in the bar: the pages, the steps, the way to Boosty and the way out
+    private static readonly (float Left, float Width) LevelsTab = (-Half, 190);
+    private static readonly (float Left, float Width) PerksTab = (-Half + 205, 305);
+    private static readonly (float Left, float Width) Steps = (-Half + 545, 785);
+    private static readonly (float Left, float Width) Boosty = (Half - 480, 390);
+    private static readonly (float Left, float Width) Exit = (Half - 60, 60);
 
     private readonly ST14SupporterClientSystem _supporter;
     private readonly ST14TierStatus _status;
-    private readonly ST14SupportTab _levelsTab;
-    private readonly ST14SupportTab _perksTab;
+    private readonly ST14HubCategoryButton _levelsTab;
+    private readonly ST14HubCategoryButton _perksTab;
+    private readonly ST14LabelFitGroup _tabFits = new();
     private readonly List<ST14TierCard> _cards = new();
-    private readonly ST14SupportText _fairUnderCards;
-    private readonly ST14SupportText _fairInFooter;
-    private readonly ST14SupportSteps _steps;
+    private readonly ST14Slogan _slogan;
 
     // seconds since the page came up
     private float _shown;
 
-    public ST14SupportScreen() : base("ST14SupportBackground")
+    public ST14SupportScreen() : base(LevelsScene)
     {
         _supporter = _entMan.System<ST14SupporterClientSystem>();
-        Scene.ScanlineAlpha = 0.12f;
-
-        // cold light from above and warm light from below, over the stars
-        Canvas.AddAt(new ST14StageLight(_protoMan) { Color = Color.FromHex("#3A4C78").WithAlpha(0.42f) }, new Vector2(0.5f, 0), new Vector2(0, -60),
-            new Vector2(3000, 1500));
-        Canvas.AddAt(new ST14StageLight(_protoMan) { Color = Color.FromHex("#7A4E17").WithAlpha(0.22f) }, new Vector2(0.5f, 1), new Vector2(0, 40),
-            new Vector2(3200, 1000));
-
-        // the header: the name of the screen, the pages in the middle, the level of the player
-        Canvas.Add(new TextureRect
-        {
-            Texture = ST14HubStyle.Tex(ResCache, "mask_bottom.png"),
-            Stretch = TextureRect.StretchMode.Scale,
-            ModulateSelfOverride = Color.Black.WithAlpha(0.8f),
-        }, Vector2.Zero, new Vector2(1, 0), Vector2.Zero, new Vector2(0, HeaderHeight + 40), new Vector2(0.5f, 0));
-        Canvas.Add(new ST14FadingLine(ResCache) { Color = ST14HubStyle.NewsBar }, Vector2.Zero, new Vector2(1, 0), new Vector2(0, HeaderHeight - 2),
-            new Vector2(0, 2), new Vector2(0.5f, 0));
-        Canvas.AddAt(new ST14SupportText(ResCache, ST14HubFont.TextBlack, 41, Loc.GetString("st14-support-title").ToUpperInvariant()) { Color = ST14SupportArt.Gold },
-            new Vector2(0.5f, 0), new Vector2(-Half, 62), new Vector2(600, 50), new Vector2(0, 0.5f));
-        Canvas.AddAt(new ST14SupportText(ResCache, ST14HubFont.Italic, 18, Loc.GetString("st14-support-subtitle")) { Color = ST14SupportArt.Dim },
-            new Vector2(0.5f, 0), new Vector2(1 - Half, 101), new Vector2(600, 30), new Vector2(0, 0.5f));
-
-        _levelsTab = AddTab("st14-support-page-levels", -130, false);
-        _perksTab = AddTab("st14-support-page-perks", 130, true);
+        // the pictures of the settings have their own lines
+        Scene.ScanlineAlpha = 0;
 
         _status = new ST14TierStatus(ResCache, _protoMan);
-        Canvas.AddAt(_status, new Vector2(0.5f, 0), new Vector2(Half, 74), new Vector2(560, 100), new Vector2(1, 0.5f));
+        AddBand();
+
+        _slogan = new ST14Slogan(ResCache, 54, -1.7f);
+        Canvas.AddAt(_slogan, new Vector2(0.5f), new Vector2(0, SloganLine), new Vector2(1500, 90));
 
         // the four sponsorships
         for (var tier = 1; tier <= ST14SupporterTiers.Max; tier++)
@@ -104,56 +100,101 @@ public sealed partial class ST14SupportScreen : ST14WarScreenBase
             var card = new ST14TierCard(ResCache, _protoMan, tier, Tiers[tier - 1].Price, PerksOf(tier));
             card.OnOpen += key => OpenPerkOf(openTier, key);
             card.OnSubscribe += OpenBoosty;
-            Canvas.AddAt(card, new Vector2(0.5f), new Vector2((tier - 2.5f) * CardStep, CardMiddle), ST14TierCard.CardSize);
+            Canvas.AddAt(card, new Vector2(0.5f), new Vector2((tier - 2.5f) * CardStep, WindowsMiddle), ST14TierCard.CardSize);
             _cards.Add(card);
         }
 
-        var fair = Loc.GetString("st14-support-fair");
-        _fairUnderCards = new ST14SupportText(ResCache, ST14HubFont.Italic, 18, fair) { Color = ST14SupportArt.Dim, Align = ST14TextAlign.Center };
-        Canvas.AddAt(_fairUnderCards, new Vector2(0.5f), new Vector2(0, FairLine), new Vector2(1700, 30));
+        // the bar of the main menu, what a sponsorship is not stands in the line over it like the state of the server there
+        AddBar(Canvas, ResCache);
+        Canvas.AddAt(new ST14SupportText(ResCache, ST14HubFont.Italic, 20, Loc.GetString("st14-support-fair")) { Color = Color.White, Align = ST14TextAlign.Center },
+            new Vector2(0.5f, 1), new Vector2(0, -(ST14HubStyle.HubBarHeight - ST14HubStyle.HubBarTop / 2)), new Vector2(Half * 2, 32));
 
-        // the footer: the way back, how to get a sponsorship and the way to Boosty
-        Canvas.Add(new PanelContainer { PanelOverride = ST14HubStyle.Flat(Color.FromHex("#090A0EF4")) }, new Vector2(0, 1), Vector2.One, Vector2.Zero,
-            new Vector2(0, FooterHeight), new Vector2(0.5f, 1));
-        Canvas.Add(new PanelContainer { PanelOverride = ST14HubStyle.Flat(ST14SupportArt.Faint(Color.White, 0.22f)) }, new Vector2(0, 1), Vector2.One,
-            new Vector2(0, -FooterHeight), new Vector2(0, 1.5f), new Vector2(0.5f, 0));
+        _levelsTab = AddTab("levels", "tab_eagle", LevelsTab, false);
+        _perksTab = AddTab("perks", "tab_medal", PerksTab, true);
+        AddToBar(new ST14SupportSteps(ResCache, Loc.GetString("st14-support-step-1"), Loc.GetString("st14-support-step-2"), Loc.GetString("st14-support-step-3")),
+            Steps, 60);
 
-        var back = new ST14SupportButton(ResCache, Loc.GetString("st14-support-back").ToUpperInvariant(), false)
-        {
-            Icon = "back",
-            IconFirst = true,
-            FontSize = 18,
-            PressSound = ST14HubSound.Back,
-        };
-        back.OnPressed += _ => GoBack();
-        Canvas.AddAt(back, new Vector2(0.5f, 1), new Vector2(-Half, -FooterHeight / 2), new Vector2(170, 60), new Vector2(0, 0.5f));
-
-        _steps = new ST14SupportSteps(ResCache, Loc.GetString("st14-support-step-1"), Loc.GetString("st14-support-step-2"), Loc.GetString("st14-support-step-3"));
-        _fairInFooter = new ST14SupportText(ResCache, ST14HubFont.Italic, 18, fair) { Color = ST14SupportArt.Dim };
-        foreach (var line in new Control[] { _steps, _fairInFooter })
-        {
-            Canvas.AddAt(line, new Vector2(0.5f, 1), new Vector2(212 - Half, -FooterHeight / 2), new Vector2(1160, 50), new Vector2(0, 0.5f));
-        }
-
-        var boosty = new ST14SupportButton(ResCache, Loc.GetString("st14-support-boosty").ToUpperInvariant(), true, 18)
+        var boosty = new ST14SupportButton(ResCache, Loc.GetString("st14-support-boosty").ToUpperInvariant())
         {
             Icon = "link",
-            FontSize = 22,
+            Tint = ST14HubStyle.Orange,
             ToolTip = BoostyUrl,
         };
         boosty.OnPressed += _ => OpenBoosty();
-        Canvas.AddAt(boosty, new Vector2(0.5f, 1), new Vector2(Half, -FooterHeight / 2), new Vector2(390, 66), new Vector2(1, 0.5f));
+        AddToBar(boosty, Boosty, 64);
+
+        var exit = new ST14HubIconButton(ST14HubStyle.Tex(ResCache, "exit.png"), ST14HubStyle.Gold)
+        {
+            PressSound = ST14HubSound.Back,
+            ToolTip = Loc.GetString("st14-hub-war-back"),
+        };
+        exit.OnPressed += _ => GoBack();
+        AddToBar(exit, Exit, 60);
 
         ShowPage(false);
         UpdateStatus();
         _supporter.TierChanged += UpdateStatus;
     }
 
-    private ST14SupportTab AddTab(string loc, float x, bool perks)
+    /// <summary>
+    /// The band of news of the main menu with the seal of the Federation at its start and the level of the player at its end
+    /// </summary>
+    private void AddBand()
     {
-        var tab = new ST14SupportTab(ResCache, Loc.GetString(loc).ToUpperInvariant());
+        const float height = 50;
+        const float middle = BandBottom - height / 2;
+
+        // over the whole width of the screen
+        void AddAcross(Control part, float y, float tall)
+        {
+            Canvas.Add(part, Vector2.Zero, new Vector2(1, 0), new Vector2(0, y), new Vector2(0, tall), new Vector2(0.5f, 0));
+        }
+
+        TextureRect Strip(string texture, Color color)
+        {
+            return new TextureRect
+            {
+                Texture = ST14HubStyle.Tex(ResCache, texture),
+                Stretch = TextureRect.StretchMode.Scale,
+                ModulateSelfOverride = color,
+            };
+        }
+
+        // the band lets light through, over a day sky it needs the dark it has in the main menu
+        AddAcross(Strip("mask_bottom.png", ST14HubStyle.NewsFade), 0, 230);
+        AddAcross(new PanelContainer { PanelOverride = ST14HubStyle.Flat(Color.Black.WithAlpha(0.85f)) }, BandBottom - height, height);
+        AddAcross(Strip("objectivebanner.png", ST14HubStyle.NewsBar), BandBottom - height, height);
+
+        var line = new BoxContainer { Orientation = BoxContainer.LayoutOrientation.Horizontal, SeparationOverride = 25 };
+        var title = ST14HubStyle.Label(ResCache, Loc.GetString("st14-support-title"), ST14HubFont.Regular, 27, ST14HubStyle.News);
+        title.VAlign = Label.VAlignMode.Center;
+        line.AddChild(title);
+        line.AddChild(new ST14NewsTicker(ResCache, 27)
+        {
+            Color = ST14HubStyle.News,
+            HorizontalExpand = true,
+            Text = string.Join("     ///     ", Enumerable.Range(1, NewsCount).Select(i => Loc.GetString($"st14-support-news-{i}"))),
+        });
+        Canvas.AddAt(line, new Vector2(0.5f, 0), new Vector2(92 - Half, middle), new Vector2(Half * 2 - 92 - 640, height), new Vector2(0, 0.5f));
+
+        Canvas.AddAt(new TextureRect { Texture = ST14SupportArt.Tex(ResCache, "seal"), Stretch = TextureRect.StretchMode.Scale },
+            new Vector2(0.5f, 0), new Vector2(-Half, middle), new Vector2(76, 76), new Vector2(0, 0.5f));
+        Canvas.AddAt(_status, new Vector2(0.5f, 0), new Vector2(Half, middle), new Vector2(620, 84), new Vector2(1, 0.5f));
+    }
+
+    /// <summary>
+    /// Places a part in the middle of the grey band of the bar
+    /// </summary>
+    private void AddToBar(Control part, (float Left, float Width) place, float height)
+    {
+        Canvas.AddAt(part, new Vector2(0.5f, 1), new Vector2(place.Left, -ST14HubStyle.HubBarCenter), new Vector2(place.Width, height), new Vector2(0, 0.5f));
+    }
+
+    private ST14HubCategoryButton AddTab(string page, string icon, (float Left, float Width) place, bool perks)
+    {
+        var tab = new ST14HubCategoryButton(ResCache, Loc.GetString($"st14-support-page-{page}"), ST14SupportArt.Tex(ResCache, icon)) { FitGroup = _tabFits };
         tab.OnPressed += _ => ShowPage(perks);
-        Canvas.AddAt(tab, new Vector2(0.5f, 0), new Vector2(x, 74), new Vector2(250, 60));
+        AddToBar(tab, place, 60);
         return tab;
     }
 
@@ -217,6 +258,8 @@ public sealed partial class ST14SupportScreen : ST14WarScreenBase
         if (perks)
             LoadCharacters();
 
+        Scene.SetScene(perks ? PerksScene : LevelsScene);
+        _slogan.Text = Loc.GetString(perks ? "st14-support-slogan-perks" : "st14-support-slogan-levels");
         _levelsTab.Selected = !perks;
         _perksTab.Selected = perks;
         foreach (var card in _cards)
@@ -224,8 +267,6 @@ public sealed partial class ST14SupportScreen : ST14WarScreenBase
             card.Visible = !perks;
         }
 
-        _fairUnderCards.Visible = _steps.Visible = !perks;
-        _fairInFooter.Visible = perks;
         Place();
     }
 
@@ -251,7 +292,7 @@ public sealed partial class ST14SupportScreen : ST14WarScreenBase
         {
             var come = Eased(_shown / 0.3f);
             _perksPage.Modulate = Color.White.WithAlpha(come);
-            Canvas.MoveTo(_perksPage, new Vector2(36 * (1 - come), PageMiddle));
+            Canvas.MoveTo(_perksPage, new Vector2(36 * (1 - come), WindowsMiddle));
             return;
         }
 
@@ -259,10 +300,8 @@ public sealed partial class ST14SupportScreen : ST14WarScreenBase
         {
             var come = Eased((_shown - i * 0.05f) / 0.32f);
             _cards[i].Modulate = Color.White.WithAlpha(come);
-            Canvas.MoveTo(_cards[i], new Vector2((i - 1.5f) * CardStep, CardMiddle + 30 * (1 - come)));
+            Canvas.MoveTo(_cards[i], new Vector2((i - 1.5f) * CardStep, WindowsMiddle + 30 * (1 - come)));
         }
-
-        _fairUnderCards.Modulate = Color.White.WithAlpha(Eased((_shown - 0.2f) / 0.3f));
     }
 
     private static float Eased(float t)

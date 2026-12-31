@@ -11,20 +11,23 @@ using Robust.Shared.Timing;
 namespace Content.Client._ST14.MainHub.Support;
 
 /// <summary>
-/// The size of the stage in the middle of the settings page, in canvas units
+/// The window in the middle of the settings page in canvas units: its size, and the middle of the leather under its header
 /// </summary>
 public static class ST14PerkStage
 {
-    public static readonly Vector2 StageSize = new(820, 770);
+    public static readonly Vector2 StageSize = new(900, 722);
+    public static readonly Vector2 Middle = new(StageSize.X / 2, (ST14SupportWindow.Header + StageSize.Y - ST14SupportWindow.Edge) / 2);
 }
 
 /// <summary>
-/// The general chat with a line of the player in it, their name in its colour
+/// The general chat as it is in the lobby, with a line of the player in it, their name in its colour
 /// </summary>
 public sealed class ST14ChatStage : Control
 {
     private const float TextSize = 21;
-    private const float Step = 48;
+    private const float Step = 52;
+    private const float ChatWidth = 760;
+    private const float ChatHeight = 452;
 
     /// <summary>
     /// The colour of the channel in the game
@@ -32,6 +35,7 @@ public sealed class ST14ChatStage : Control
     public static readonly Color Channel = ChatChannel.OOC.TextColor();
 
     private readonly IResourceCache _cache;
+    private readonly StyleBoxTexture _plate;
     private readonly string _player;
     private readonly string _own = Loc.GetString("st14-support-chat-own");
     private readonly string _hint = Loc.GetString("st14-support-chat-hint");
@@ -45,6 +49,7 @@ public sealed class ST14ChatStage : Control
     public ST14ChatStage(IResourceCache cache, string player)
     {
         _cache = cache;
+        _plate = ST14SupportArt.Leather(cache, size: 0.4f);
         _player = player;
         _others = new[]
         {
@@ -63,32 +68,31 @@ public sealed class ST14ChatStage : Control
         if (scale <= 0)
             return;
 
-        const float left = 56;
-        const float top = 196;
-        const float width = 708;
-        const float height = 388;
-        handle.DrawRect(ST14SupportArt.Box(scale, left - 1.5f, top - 1.5f, width + 3, height + 3), ST14SupportArt.Faint(Color.White, 0.16f));
-        handle.DrawRect(ST14SupportArt.Box(scale, left, top, width, height), Color.FromHex("#0B0C10"));
+        var left = ST14PerkStage.Middle.X - ChatWidth / 2;
+        var top = ST14PerkStage.Middle.Y - ChatHeight / 2;
+        handle.DrawField(ST14SupportArt.Box(scale, left, top, ChatWidth, ChatHeight), scale);
 
-        var y = top + 44;
+        var y = top + 50;
         for (var i = 0; i < _others.Length; i++)
         {
             // the player speaks in the middle of the talk
             if (i == 2)
             {
-                handle.DrawRect(ST14SupportArt.Box(scale, left + 12, y - Step / 2 + 1, width - 24, Step - 2), ST14SupportArt.Faint(Color.White, 0.10f));
-                Say(handle, _player, _own, NameColor ?? Channel, y, left + 28, width - 56);
+                handle.DrawRect(ST14SupportArt.Box(scale, left + 14, y - Step / 2 + 1, ChatWidth - 28, Step - 2), ST14SupportArt.Faint(ST14SupportArt.Gold, 0.24f));
+                Say(handle, _player, _own, NameColor ?? Channel, y, left + 30, ChatWidth - 60);
                 y += Step;
             }
 
-            Say(handle, _others[i].Name, _others[i].Text, Channel, y, left + 28, width - 56);
+            Say(handle, _others[i].Name, _others[i].Text, Channel, y, left + 30, ChatWidth - 60);
             y += Step;
         }
 
-        var field = top + height - 74;
-        handle.DrawRect(ST14SupportArt.Box(scale, left + 26, field, width - 52, 50), ST14SupportArt.Faint(Color.White, 0.16f));
-        handle.DrawRect(ST14SupportArt.Box(scale, left + 27.5f, field + 1.5f, width - 55, 47), Color.FromHex("#101218"));
-        handle.DrawLine(this, _cache, ST14HubFont.TextMedium, 18, _hint, new Vector2(left + 44, field + 25), ST14SupportArt.Dim.WithAlpha(0.7f));
+        // the channel and the line to write in
+        var line = top + ChatHeight - 44;
+        _plate.Draw(handle, ST14SupportArt.Box(scale, left + 14, line - 24, 92, 48), scale);
+        handle.DrawLine(this, _cache, ST14HubFont.TextSemiBold, 18, "OOC", new Vector2(left + 60, line), Channel, ST14TextAlign.Center);
+        handle.DrawField(ST14SupportArt.Box(scale, left + 116, line - 24, ChatWidth - 130, 48), scale, 0.22f);
+        handle.DrawLine(this, _cache, ST14HubFont.TextMedium, 18, _hint, new Vector2(left + 134, line), ST14SupportArt.Dim.WithAlpha(0.8f));
     }
 
     private void Say(DrawingHandleScreen handle, string name, string text, Color color, float y, float x, float room)
@@ -122,43 +126,40 @@ public sealed class ST14ChatStage : Control
 }
 
 /// <summary>
-/// The ghost of the player in its colour, floating over the light it throws
+/// The ghost of the player in its colour, floating over the stand it lights up
 /// </summary>
 public sealed class ST14GhostStage : Control
 {
     private static readonly EntProtoId Ghost = "MobObserver";
-    private const float Middle = 370;
+    private const float Line = 336;
+    private const float StandLine = 612;
     private const float Room = 420;
 
+    // the ghost is that much of its own pixels off the middle of its picture
+    private const float Off = 0.5f;
+
+    private readonly IResourceCache _cache;
+    private readonly IEntityManager _entMan;
+    private readonly ShaderInstance _glow;
     private readonly ST14CanvasLayout _canvas = new();
-    private readonly ST14StageLight _light;
-    private readonly ST14StageLight _floor;
     private readonly EntityPrototypeView _ghost;
     private float _time;
     private float _zoom;
 
-    public Color Color
-    {
-        set
-        {
-            _ghost.Modulate = value;
-            _light.Color = value.WithAlpha(0.11f);
-            _floor.Color = value.WithAlpha(0.16f);
-        }
-    }
+    // the ghost that was painted last and its colour, the view makes a new one whenever the menu opens
+    private (EntityUid Ghost, Color Color) _painted;
 
-    public ST14GhostStage(IPrototypeManager protoMan)
+    public Color Color = Color.White;
+
+    public ST14GhostStage(IResourceCache cache, IEntityManager entMan, IPrototypeManager protoMan)
     {
+        _cache = cache;
+        _entMan = entMan;
+        _glow = ST14SupportArt.Glow(protoMan);
         AddChild(_canvas);
-        _light = new ST14StageLight(protoMan);
-        _floor = new ST14StageLight(protoMan);
-        _canvas.AddAt(_light, Vector2.Zero, new Vector2(ST14PerkStage.StageSize.X / 2, Middle), new Vector2(620, 620));
-        _canvas.AddAt(_floor, Vector2.Zero, new Vector2(ST14PerkStage.StageSize.X / 2, 632), new Vector2(420, 90));
-
         _ghost = new EntityPrototypeView { Stretch = SpriteView.StretchMode.None, OverrideDirection = Direction.South };
-        _canvas.AddAt(_ghost, Vector2.Zero, new Vector2(ST14PerkStage.StageSize.X / 2, Middle), new Vector2(Room, Room));
+        _canvas.AddAt(_ghost, Vector2.Zero, new Vector2(ST14PerkStage.Middle.X, Line), new Vector2(Room, Room));
         _ghost.SetPrototype(Ghost);
-        Color = Color.White;
     }
 
     protected override void FrameUpdate(FrameEventArgs args)
@@ -167,24 +168,48 @@ public sealed class ST14GhostStage : Control
         if (!VisibleInTree)
             return;
 
-        _time += args.DeltaSeconds;
-        _canvas.MoveTo(_ghost, new Vector2(ST14PerkStage.StageSize.X / 2, Middle + 9 * MathF.Sin(_time * 1.5f)));
+        // as the game paints it
+        if (_ghost.Entity is { } ghost && _painted != (ghost.Owner, Color))
+        {
+            _painted = (ghost.Owner, Color);
+            _entMan.System<ST14GhostColorSystem>().Paint(ghost.Owner, Color);
+        }
 
         // whole screen pixels to a pixel of the sprite
-        var zoom = MathF.Max(1, MathF.Floor(Room * ST14SupportArt.ScaleOf(this) / EyeManager.PixelsPerMeter));
+        var scale = ST14SupportArt.ScaleOf(this);
+        var zoom = MathF.Max(1, MathF.Floor(Room * scale / EyeManager.PixelsPerMeter));
+        _time += args.DeltaSeconds;
+        _canvas.MoveTo(_ghost, new Vector2(ST14PerkStage.Middle.X + Off * zoom / scale, Line + 9 * MathF.Sin(_time * 1.5f)));
         if (zoom == _zoom)
             return;
 
         _zoom = zoom;
         _ghost.Scale = new Vector2(zoom / UIScale);
     }
+
+    protected override void Draw(DrawingHandleScreen handle)
+    {
+        base.Draw(handle);
+
+        var scale = ST14SupportArt.ScaleOf(this);
+        if (scale <= 0)
+            return;
+
+        var middle = ST14PerkStage.Middle.X;
+        handle.DrawGlow(_glow, ST14SupportArt.Box(scale, middle - 320, Line - 290, 640, 640), Color.WithAlpha(0.13f));
+        handle.DrawStand(_cache, _glow, new Vector2(middle, StandLine) * scale, 460 * scale, Color);
+    }
 }
 
 /// <summary>
-/// The gun under a lamp, and a brass plate with the name everybody will read
+/// The gun over the stand, and a golden plate with the name everybody will read
 /// </summary>
 public sealed class ST14WeaponStage : Control
 {
+    private const float StandLine = 508;
+    private const float PlateLine = 636;
+    private const float PlateHeight = 60;
+
     private readonly IResourceCache _cache;
     private readonly StyleBoxTexture _plate;
     private readonly ShaderInstance _glow;
@@ -196,7 +221,8 @@ public sealed class ST14WeaponStage : Control
     {
         _cache = cache;
         _glow = ST14SupportArt.Glow(protoMan);
-        _plate = ST14SupportArt.Sheet(cache, "tab", 14, Color.FromHex("#DDB765"));
+        _plate = ST14SupportArt.Plate(cache);
+        _plate.Modulate = ST14SupportArt.Gold;
     }
 
     protected override void Draw(DrawingHandleScreen handle)
@@ -207,14 +233,16 @@ public sealed class ST14WeaponStage : Control
         if (scale <= 0)
             return;
 
-        var middle = ST14PerkStage.StageSize.X / 2;
-        handle.DrawGlow(_glow, ST14SupportArt.Box(scale, middle - 400, 50, 800, 520), ST14SupportArt.Gold.WithAlpha(0.15f));
-        handle.DrawShadow(_cache, ST14SupportArt.Box(scale, middle - 260, 458, 520, 60), 0.8f);
-        Gun?.Draw(handle, ST14SupportArt.Box(scale, middle - 330, 140, 660, 340));
+        var middle = ST14PerkStage.Middle.X;
+        handle.DrawGlow(_glow, ST14SupportArt.Box(scale, middle - 400, 20, 800, 520), ST14SupportArt.Gold.WithAlpha(0.15f));
+        handle.DrawStand(_cache, _glow, new Vector2(middle, StandLine) * scale, 600 * scale, ST14SupportArt.Rim);
+        handle.DrawShadow(_cache, ST14SupportArt.Box(scale, middle - 230, StandLine - 26, 460, 52), 0.8f);
+        Gun?.Draw(handle, ST14SupportArt.Box(scale, middle - 340, 110, 680, 330));
 
-        var width = MathF.Min(700, MathF.Max(380, ST14SupportArt.MeasureLine(this, _cache, ST14HubFont.TextBold, 25, Plate) + 84));
-        _plate.Draw(handle, ST14SupportArt.Box(scale, middle - width / 2, 562, width, 66), scale);
-        handle.DrawLine(this, _cache, ST14HubFont.TextBold, 25, Plate, new Vector2(middle, 595), Color.FromHex("#2A1A08"), ST14TextAlign.Center, width - 50);
+        // like the tab that is open in the lobby
+        var width = MathF.Min(740, MathF.Max(380, ST14SupportArt.MeasureLine(this, _cache, ST14HubFont.TextSemiBold, 25, Plate) + 90));
+        _plate.Draw(handle, ST14SupportArt.Box(scale, middle - width / 2, PlateLine - PlateHeight / 2, width, PlateHeight), scale);
+        handle.DrawLine(this, _cache, ST14HubFont.TextSemiBold, 25, Plate, new Vector2(middle - 4, PlateLine), Color.Black, ST14TextAlign.Center, width - 60);
     }
 }
 
@@ -225,19 +253,28 @@ public sealed class ST14CreditsStage : Control
 {
     private const float Speed = 42;
     private const char Star = '*';
-    private const float Left = 56;
-    private const float Top = 100;
-    private const float RollWidth = 708;
+    private const float RollWidth = 780;
     private const float RollHeight = 600;
 
+    private readonly StyleBoxTexture _frame;
     private readonly Roll _roll;
 
     public ST14CreditsStage(IResourceCache cache)
     {
+        _frame = ST14SupportArt.PictureFrame(cache);
         var canvas = new ST14CanvasLayout();
         AddChild(canvas);
         _roll = new Roll(cache);
-        canvas.AddAt(_roll, Vector2.Zero, new Vector2(Left, Top), new Vector2(RollWidth, RollHeight), Vector2.Zero);
+        canvas.AddAt(_roll, Vector2.Zero, ST14PerkStage.Middle, new Vector2(RollWidth, RollHeight));
+    }
+
+    protected override void Draw(DrawingHandleScreen handle)
+    {
+        base.Draw(handle);
+
+        var scale = ST14SupportArt.ScaleOf(this);
+        var corner = ST14PerkStage.Middle - new Vector2(RollWidth, RollHeight) / 2 - new Vector2(4);
+        _frame.Draw(handle, ST14SupportArt.Box(scale, corner.X, corner.Y, RollWidth + 8, RollHeight + 8), scale);
     }
 
     /// <summary>
@@ -303,8 +340,6 @@ public sealed class ST14CreditsStage : Control
                     DrawCredit(handle, font, size, text, y, color);
                 y += size * 0.65f;
             }
-
-            handle.DrawRect(PixelSizeBox, ST14SupportArt.Faint(Color.White, 0.2f), false);
         }
 
         /// <summary>
@@ -327,18 +362,19 @@ public sealed class ST14CreditsStage : Control
 }
 
 /// <summary>
-/// The trooper of the player as a dark shape: what they will wear is not made yet
+/// The trooper of the player as a dark shape on the stand under the red stamp of the mode selection: what they will wear is
+/// not made yet
 /// </summary>
 public sealed class ST14CosmeticsStage : Control
 {
     // what a person takes up in the picture of a figurine
     private static readonly UIBox2 Person = new(18, 14, 45, 50);
+    private const float StandLine = 600;
 
     private readonly IResourceCache _cache;
     private readonly ShaderInstance _shader;
     private readonly ShaderInstance _glow;
-    private readonly StyleBoxTexture _plate;
-    private readonly string _soon = Loc.GetString("st14-support-soon").ToUpperInvariant();
+    private readonly string _soon = Loc.GetString("st14-support-soon");
 
     public ST14FigurinePicture? Trooper;
 
@@ -347,7 +383,6 @@ public sealed class ST14CosmeticsStage : Control
         _cache = cache;
         _shader = protoMan.Index(ST14FigurineSystem.PictureShader).Instance();
         _glow = ST14SupportArt.Glow(protoMan);
-        _plate = ST14SupportArt.Sheet(cache, "tab", 14, ST14SupportArt.Quiet);
     }
 
     protected override void Draw(DrawingHandleScreen handle)
@@ -358,19 +393,19 @@ public sealed class ST14CosmeticsStage : Control
         if (scale <= 0)
             return;
 
-        var middle = ST14PerkStage.StageSize.X / 2;
-        handle.DrawGlow(_glow, ST14SupportArt.Box(scale, middle - 350, 2, 700, 700), ST14SupporterTiers.Colors[3].WithAlpha(0.34f));
+        var middle = ST14PerkStage.Middle.X;
+        handle.DrawGlow(_glow, ST14SupportArt.Box(scale, middle - 330, 30, 660, 660), ST14SupporterTiers.Colors[3].WithAlpha(0.34f));
+        handle.DrawStand(_cache, _glow, new Vector2(middle, StandLine) * scale, 460 * scale, ST14SupportArt.Rim);
         if (Trooper?.Texture is { } picture)
         {
-            var zoom = MathF.Max(1, MathF.Floor(430 * scale / Person.Height));
-            var corner = (new Vector2(middle, 352) * scale - Person.Center * zoom).Rounded();
+            // the feet on the stand
+            var zoom = MathF.Max(1, MathF.Floor(470 * scale / Person.Height));
+            var corner = (new Vector2(middle, StandLine + 8) * scale - new Vector2(Person.Center.X, Person.Bottom) * zoom).Rounded();
             handle.UseShader(_shader);
             handle.DrawTextureRect(picture, UIBox2.FromDimensions(corner, (Vector2) ST14FigurineSystem.PictureSize * zoom), Color.Black);
             handle.UseShader(null);
         }
 
-        handle.DrawLine(this, _cache, ST14HubFont.Black, 120, "?", new Vector2(middle, 350), ST14SupportArt.Gold, ST14TextAlign.Center);
-        _plate.Draw(handle, ST14SupportArt.Box(scale, middle - 190, 614, 380, 62), scale);
-        handle.DrawLine(this, _cache, ST14HubFont.TextBold, 21, _soon, new Vector2(middle, 645), Color.White, ST14TextAlign.Center, 340);
+        ST14ClassifiedStamp.DrawStamp(handle, _cache, _soon, ST14PerkStage.Middle * scale, new Vector2(500, 84) * scale, -6.6f, scale);
     }
 }

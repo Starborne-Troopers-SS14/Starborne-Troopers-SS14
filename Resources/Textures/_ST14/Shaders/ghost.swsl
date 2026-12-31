@@ -1,0 +1,37 @@
+// The ghost of a supporter in the colour they picked, see ST14GhostColorSystem. A ghost is thin, its body covers a sixth of
+// what is behind it: a dark or a deep colour gave no light through that and the ghost was gone. Here every coloured ghost is a
+// little more solid, the darker its colour the more, and its outline gets as light as it takes to be seen in the dark
+
+light_mode unshaded;
+
+// how much light the colours give to the eye
+const highp vec3 EYE = vec3(0.2126, 0.7152, 0.0722);
+
+// a ghost brighter than this needs no more help than the others, and the light an outline has at least
+const highp float SEEN = 0.40;
+const highp float OUTLINE = 0.22;
+
+// how solid the body and the outline are in a bright colour and in black
+const highp vec2 BRIGHT = vec2(0.34, 0.86);
+const highp vec2 BLACK = vec2(0.84, 0.95);
+
+void fragment() {
+    highp vec4 c = zTexture(UV);
+    highp vec3 tint = MODULATE.rgb;
+    highp float light = dot(tint, EYE);
+
+    // the outline of a dark ghost: the same hue as bright as it has to be, with some white if it cannot be that bright by
+    // itself. Black has no hue, it gets a grey one
+    highp float peak = max(max(tint.r, tint.g), tint.b);
+    highp vec3 hue = mix(vec3(1.0), tint / max(peak, 0.0001), smoothstep(0.0, 0.01, peak));
+    highp float full = dot(hue, EYE);
+    highp vec3 edge = full > OUTLINE ? hue * OUTLINE / full : mix(hue, vec3(1.0), (OUTLINE - full) / (1.0 - full));
+
+    // the body is thin in the picture, the outline and the face are not
+    highp float line = smoothstep(0.38, 0.58, c.a);
+    highp vec2 solid = mix(BRIGHT, BLACK, clamp(1.0 - light / SEEN, 0.0, 1.0));
+
+    COLOR = vec4(c.rgb * (light < OUTLINE ? mix(tint, edge, line) : tint), step(0.02, c.a) * mix(solid.x, solid.y, line));
+    // the colour is in there already
+    MODULATE = vec4(1.0);
+}

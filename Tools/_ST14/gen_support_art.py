@@ -1,12 +1,15 @@
-"""Draw the art of the support menu (ST14SupportScreen): the emblems of the four sponsorships, the icons of the perks, the
-sheets, frames and plates. Nothing is taken from anywhere, all of it is worked out here.
+"""Draw the art of the support menu (ST14SupportScreen): the emblems of the four sponsorships, the windows of their cards in
+their metals, the rays and the print of their posters, the seal of the news band, the icons of the perks and of the pages.
 
 Usage: py Tools/_ST14/gen_support_art.py <repo root>
 
 Writes into Resources/Textures/_ST14/Interface/Support, needs pillow and numpy.
 
+The eagle and the wings of the emblems follow the outlines of those of Terran Command, the windows and the seal are made from
+its pictures in Interface/Hub/UI. The rest is worked out here. No drawn characters in this menu, that is on purpose.
+
 Emblems and icons come in several sizes: the client has no mipmaps and takes the one next to the size on the screen, see
-ST14SupportArt. Sheets are drawn at twice their size in canvas units, their corners must be told to ST14SupportArt.
+ST14SupportArt. Everything else is drawn at twice its size in canvas units.
 """
 import math
 import sys
@@ -31,9 +34,32 @@ METAL = {
     "silver": ["#0C1015", "#39434F", "#7F8D9B", "#BECAD6", "#EAF0F6", "#FFFFFF"],
     "gold": ["#1C0E02", "#603906", "#B07713", "#EDB93A", "#FFE591", "#FFFCEB"],
     "steel": ["#07090C", "#1F262E", "#424D59", "#6F7B88", "#A5B0BC", "#EDF2F7"],
+    "crimson": ["#120203", "#430A0C", "#86181A", "#C23A33", "#EE8F7E", "#FFEDE7"],
 }
 
-SHIELD = [(-0.36, -0.76), (0.36, -0.76), (0.62, -0.52), (0.62, 0.16), (0.0, 0.80), (-0.62, 0.16), (-0.62, -0.52)]
+# the plate of the emblems of Terran Command, without its top left and bottom right corners
+PLATE = [(-0.38, -0.80), (0.80, -0.80), (0.80, 0.38), (0.38, 0.80), (-0.80, 0.80), (-0.80, -0.38)]
+
+# the outline of the eagle of the Federation, from the emblem in Hub/UI/loading_background.png, one unit is half its height
+EAGLE = [((x - 680) / 479, (y - 551) / 479) for x, y in (
+    (574, 72), (784, 72), (800, 330), (900, 318), (1010, 297), (1138, 266), (1186, 418), (1100, 452), (1100, 602), (1028, 628),
+    (992, 474), (948, 490), (948, 634), (878, 662), (846, 514), (796, 530), (762, 852), (808, 882), (802, 950), (750, 976),
+    (744, 1030), (616, 1030), (610, 976), (556, 950), (550, 882), (598, 852), (564, 530), (514, 514), (482, 662), (412, 634),
+    (412, 490), (368, 474), (332, 628), (260, 602), (260, 452), (174, 418), (222, 266), (350, 297), (460, 318), (558, 330),
+    (560, 264), (454, 248), (490, 118), (574, 118))]
+
+# the feathers of the right wing of the Mobile Infantry, from Lobby/Backgrounds/mi_logo.png: 0 to 1 from the body outwards
+# and down
+FEATHERS = [[((x - 118) / 1660, (y - 14) / 1660) for x, y in feather] for feather in (
+    ((270, 140), (255, 78), (275, 14), (860, 183), (850, 208), (872, 226), (1265, 292), (1256, 342), (1778, 458), (1700, 468),
+     (1640, 466), (1070, 372), (1085, 350), (1062, 326), (660, 268), (690, 216), (668, 202), (438, 202), (450, 296), (118, 296),
+     (118, 176)),
+    ((473, 237), (636, 237), (622, 262), (620, 292), (1032, 352), (1022, 398), (1536, 488), (1200, 532), (1150, 534), (826, 438),
+     (860, 410), (848, 386), (480, 266)),
+    ((490, 306), (806, 406), (780, 428), (772, 455), (1076, 546), (880, 574), (848, 574), (584, 432), (614, 430), (614, 398),
+     (476, 322)),
+    ((380, 328), (416, 328), (536, 394), (506, 398), (506, 432), (756, 564), (486, 580), (400, 440), (436, 440), (436, 402)),
+    ((134, 330), (342, 330), (388, 402), (350, 424), (455, 595), (134, 428)))]
 
 
 def rgb(text):
@@ -114,13 +140,13 @@ class Emblem:
         mask = Image.fromarray((p.cover() * 255).astype(np.uint8)).filter(ImageFilter.GaussianBlur(soft / PX))
         self.over(p.box, np.zeros(p.d.shape + (3,), np.float32), np.asarray(mask, np.float32) / 255 * strength)
 
-    def metal(self, points, kind, bevel=0.03, bright=0.0, line=0.006, shadow=None):
-        """A piece of metal with a round edge"""
+    def metal(self, points, kind, bevel=0.03, bright=0.0, line=0.006, shadow=None, cut=0.0):
+        """A piece of metal with a round edge, or with a flat one as steep as told"""
         if shadow:
             self.shadow(points, *shadow)
         p = Piece(points, 0.03)
         inside = np.clip(-p.d, 0, bevel) / bevel
-        v = light(bevel * np.sin(inside * math.pi / 2) * 1.05) + bright
+        v = light(bevel * (inside * cut if cut else np.sin(inside * math.pi / 2) * 1.05)) + bright
         # a broad sheen over the flat of it, and the marks of a brush
         v = v + 0.10 * np.cos((p.x * 0.55 + p.y) * 3.1 + 0.5) + BRUSH[p.box] * 0.04
         if line:
@@ -220,46 +246,36 @@ def laurel(emblem, kind, line, size, count):
                              shadow=(0.008, 0.010, 0.6))
 
 
-def wings(emblem, back, front):
-    """Blades stepped down from the longest at the top, a darker row looks out from under them"""
-    for kind, shift, length, bright in ((back, 0.060, 0.93, -0.06), (front, 0.0, 1.0, 0.05)):
-        for flip in (False, True):
-            for i in range(5)[::-1]:
-                size = (1.18 - 0.17 * i) * length
-                thick = 0.150 - 0.008 * i
-                blade = [(0, 0), (size * 0.72, -0.045), (size, -0.150 + 0.018 * i), (size - 0.10, thick * 0.62),
-                         (size * 0.55, thick * 0.95), (0, thick)]
-                emblem.metal(place(blade, 0.36 + 0.02 * i, -0.50 + 0.170 * i + shift, -0.20 + 0.085 * i, flip), kind, 0.030, bright,
-                             shadow=(0.012, 0.014, 0.6))
+def wings(emblem, kind, x, y, wide, high, lift):
+    """The wings of the Mobile Infantry, raised: x and y are where the upper edge meets the body"""
+    for flip in (False, True):
+        for feather in FEATHERS[::-1]:
+            points = [(x + u * wide, y + v * high - u * lift) for u, v in feather]
+            emblem.metal(place(points, flip=flip), kind, 0.026, 0.05, shadow=(0.014, 0.016, 0.7), cut=1.0)
 
 
 def draw_emblem(tier):
-    """0 is no subscription: a bare shield"""
+    """0 is no subscription: the plate in dark steel, the eagle hardly stands out from it"""
     emblem = Emblem()
-    kind = ("steel", "bronze", "silver", "gold", "gold")[tier]
-    dark, bright = (("#07090C", "#242B34"), ("#140905", "#8A431B"), ("#070D15", "#456A93"), ("#1D0E02", "#B9690C"), ("#1C0205", "#D02226"))[tier]
-    scale, dy = (0.90, 0.06) if tier == 4 else (1.0, 0.0)
+    frame, eagle = (("steel", "steel"), ("bronze", "bronze"), ("silver", "silver"), ("gold", "gold"), ("gold", "gold"))[tier]
+    dark, bright = (("#07090C", "#20262E"), ("#120703", "#6E3312"), ("#060C15", "#3D618C"), ("#0B0906", "#3A2B12"), ("#1C0205", "#C41E22"))[tier]
+    scale, dy = (0.80, 0.08) if tier == 4 else (0.90, -0.02) if tier == 3 else (1.0, 0.0)
     if tier == 4:
-        wings(emblem, "steel", "silver")
-        laurel(emblem, kind, [(0.10 * scale, 0.90 * scale + dy * 0.6), (0.42 * scale, 0.72 * scale + dy), (0.68 * scale, 0.45 * scale + dy)], 0.24 * scale, 5)
+        wings(emblem, "silver", 0.46, -0.30, 1.10, 3.10, 1.22)
+        laurel(emblem, frame, [(0.12, 0.90), (0.48, 0.86), (0.80, 0.62)], 0.22, 5)
     if tier == 3:
-        laurel(emblem, kind, [(0.10, 0.90), (0.42, 0.72), (0.70, 0.42), (0.86, 0.05), (0.90, -0.32)], 0.24, 9)
+        laurel(emblem, frame, [(0.14, 0.89), (0.56, 0.85), (0.90, 0.58), (1.05, 0.20), (1.08, -0.22), (0.98, -0.58)], 0.24, 11)
 
-    outer = place(SHIELD, 0, dy, scale=scale)
-    emblem.metal(outer, kind, 0.050 * scale, 0.03, shadow=(0.03, 0.04, 0.85))
-    emblem.dark(Piece(inset(outer, 0.064 * scale), 0.02), 0.78)
-    emblem.metal(inset(outer, 0.076 * scale), "steel" if tier < 3 else kind, 0.022 * scale, -0.03, line=0)
+    outer = place(PLATE, 0, dy, scale=scale)
+    emblem.metal(outer, frame, 0.045 * scale, 0.03, shadow=(0.03, 0.04, 0.85))
+    emblem.dark(Piece(inset(outer, 0.074 * scale), 0.02), 0.80)
+    emblem.metal(inset(outer, 0.086 * scale), frame, 0.016 * scale, -0.08, line=0)
     emblem.enamel(inset(outer, 0.114 * scale), dark, bright, (0, dy - 0.10 * scale), scale)
 
-    count = min(tier, 3)
-    k = (1, 1.06, 1.0, 0.92, 0.86)[tier] * scale
-    w, h, t, step = 0.375 * k, 0.205 * k, 0.128 * k, 0.192 * k
-    top = dy + (0, -0.11, -0.10, -0.10, 0.0)[tier] * scale - ((count - 1) * step + h + t) / 2
-    for i in range(count):
-        chevron = [(-w, h), (0, 0), (w, h), (w, h + t), (0, t), (-w, h + t)]
-        emblem.metal(place(chevron, 0, top + i * step), kind, 0.030 * scale, 0.10, shadow=(0.014, 0.016, 0.8))
+    bird = place(EAGLE, 0, dy + 0.01, scale=0.60 * scale)
+    emblem.metal(bird, eagle, 0.046 * scale, -0.16 if tier == 0 else 0.04, shadow=(0.026, 0.024, 0.9), cut=1.15)
     if tier == 4:
-        emblem.star(0, dy - 0.68 * scale, 0.31, "gold")
+        emblem.star(0, dy - 0.93 * scale, 0.25, "gold")
     return emblem.image()
 
 
@@ -378,12 +394,6 @@ def link(d):
     d.polygon(pts(17, 4, 28, 4, 28, 15, 24.2, 11.2, 15.6, 19.8, 12.2, 16.4, 20.8, 7.8), fill=255)
 
 
-def back(d):
-    d.line(pts(19.5, 5, 8.5, 16, 19.5, 27), fill=255, width=int(3.8 * U), joint="curve")
-    for x, y in ((19.5, 5), (19.5, 27)):
-        d.ellipse(box(x - 1.9, y - 1.9, x + 1.9, y + 1.9), fill=255)
-
-
 def go(d):
     d.line(pts(12.5, 5, 23.5, 16, 12.5, 27), fill=255, width=int(3.8 * U), joint="curve")
     for x, y in ((12.5, 5), (12.5, 27)):
@@ -396,96 +406,108 @@ def soon(d):
     d.line(pts(16, 9.4, 16, 16.4, 21, 19.4), fill=255, width=int(3 * U), joint="curve")
 
 
-ICONS = (chat, ghost, tag, figurine, cosmetics, mention, role, channel, early, lock, tick, everything, link, back, go, soon)
-
-# ----------------------------------------------------------------------------------------------------------------- sheets
-
-CUT = 48     # the cut corner of a sheet, 24 canvas units
-EDGE = 56    # its patch margin
-
-
-def cover(size, points):
-    """A polygon with smooth edges, drawn eight times larger"""
-    k = 8
-    image = Image.new("L", (size[0] * k, size[1] * k), 0)
-    ImageDraw.Draw(image).polygon([(x * k, y * k) for x, y in points], fill=255)
-    return np.asarray(image.resize(size, Image.BOX), np.float32) / 255
+def medal(d):
+    # on its ribbon, a star is cut out of it
+    d.polygon(pts(7.5, 2, 14, 2, 18.4, 12, 12.4, 14.5), fill=255)
+    d.polygon(pts(24.5, 2, 18, 2, 13.6, 12, 19.6, 14.5), fill=255)
+    d.ellipse(box(6.8, 11.2, 25.2, 29.6), fill=255)
+    d.polygon([((16 + math.cos(-math.pi / 2 + i * math.pi / 5) * (2.7 if i % 2 else 6.4)) * U,
+                (20.6 + math.sin(-math.pi / 2 + i * math.pi / 5) * (2.7 if i % 2 else 6.4)) * U) for i in range(10)], fill=0)
 
 
-def cut_box(w, h, cut, off=0.0, both=True):
-    """A box without its bottom right corner, and without the top left one"""
-    c = cut + off * (math.sqrt(2) - 1)
-    lo, right, bottom = off, w - off, h - off
-    first = [(c, lo)] if both else [(lo, lo)]
-    last = [(lo, c)] if both else []
-    return first + [(right, lo), (right, h - c), (w - c, bottom), (lo, bottom)] + last
+def eagle(d):
+    d.polygon([((16 + x * 13.6) * U, (16 + y * 13.6) * U) for x, y in EAGLE], fill=255)
 
 
-def sheet(colour, alpha, name, out):
-    """Colour 0 to 1 by row or for the whole, alpha by pixel, with a little noise against stripes in the dark"""
-    h, w = alpha.shape
-    colour = np.broadcast_to(np.asarray(colour, np.float32).reshape(-1, 1, 3), (h, w, 3)).copy() * 255
-    noise = np.random.default_rng(11).random((h, w, 1)).astype(np.float32) - 0.5
-    data = np.dstack([np.clip(colour + noise * (colour < 254), 0, 255) + 0.5, alpha[..., None] * 255 + 0.5]).astype(np.uint8)
-    save(Image.fromarray(data, "RGBA"), name, out)
+ICONS = (chat, ghost, tag, figurine, cosmetics, mention, role, channel, early, lock, tick, everything, link, go, soon)
+TABS = (eagle, medal)
+
+# ----------------------------------------------------------------------------------------------------------- frames, posters
+
+# the metal of the windows of the four tiers
+WINDOWS = ("bronze", "silver", "gold", "crimson")
+
+# a poster in canvas units, drawn at twice that
+POSTER = (424, 328)
 
 
-def rows(h, top, bottom, edge=0):
-    """A colour for each row, the fade between the patch margins"""
-    t = np.clip((np.arange(h) - edge) / max(1, h - 2 * edge - 1), 0, 1)[:, None]
-    return rgb(top) * (1 - t) + rgb(bottom) * t
+def recast(picture, kind):
+    """The brass of a frame of Terran Command cast in another metal, its leather stays"""
+    data = np.asarray(picture.convert("RGBA"), np.float32) / 255
+    v = data[..., :3] @ np.array([0.30, 0.59, 0.11], np.float32)
+    metal = ramp(METAL[kind], 0.04 + v * 0.96)
+    share = smooth(0.13, 0.26, v)[..., None]
+    out = np.dstack([data[..., :3] * (1 - share) + metal * share, data[..., 3]])
+    return Image.fromarray((np.clip(out, 0, 1) * 255 + 0.5).astype(np.uint8), "RGBA")
 
 
-def draw_sheets(out):
-    w, h = EDGE * 2 + 16, EDGE * 2 + 200
-    whole = cover((w, h), cut_box(w, h, CUT))
-    # dark glass, a white one to be coloured, frames of two widths
-    sheet(rows(h, "#171A22", "#0C0E13", EDGE), whole * 0.95, "glass", out)
-    small = EDGE * 2 + 16
-    solid = cover((small, small), cut_box(small, small, CUT))
-    sheet(rgb("#FFFFFF"), solid, "fill", out)
-    for name, thick in (("line", 2.6), ("line_bold", 5.2)):
-        sheet(rgb("#FFFFFF"), np.clip(solid - cover((small, small), cut_box(small, small, CUT, thick)), 0, 1), name, out)
+def grey(value, alpha):
+    value = np.broadcast_to(value, alpha.shape)
+    return Image.fromarray((np.clip(np.dstack([value, value, value, alpha]), 0, 1) * 255 + 0.5).astype(np.uint8), "RGBA")
 
-    # plates of buttons and tabs: light from above, a bright edge at the top
-    ph = EDGE * 2 + 8
-    for name, both in (("plate", False), ("tab", True)):
-        shape = cover((small, ph), cut_box(small, ph, CUT, both=both))
-        shade = rows(ph, "#FFFFFF", "#C4C4C4")
-        shade[:3] = 1
-        shade[3:] *= 0.965
-        sheet(shade, shape, name, out)
 
-    # the foot of a sheet of glass, to be coloured
-    sheet(rgb("#FFFFFF"), cover((small, small), cut_box(small, small, CUT, both=False)), "foot", out)
-
-    # a rounded tile for icons and colours, a ring for numbers
-    k = 8
-    tile = Image.new("L", (32 * k, 32 * k), 0)
-    ImageDraw.Draw(tile).rounded_rectangle((0, 0, 32 * k - 1, 32 * k - 1), 8 * k, fill=255)
-    sheet(rgb("#FFFFFF"), np.asarray(tile.resize((32, 32), Image.BOX), np.float32) / 255, "tile", out)
-    ring = Image.new("L", (72 * k, 72 * k), 0)
-    ImageDraw.Draw(ring).ellipse((2 * k, 2 * k, 70 * k, 70 * k), outline=255, width=int(4.4 * k))
-    sheet(rgb("#FFFFFF"), np.asarray(ring.resize((72, 72), Image.BOX), np.float32) / 255, "ring", out)
-
-    # a line that fades out at both ends
-    t = np.linspace(0, 1, 512)
-    sheet(rgb("#FFFFFF"), np.broadcast_to(smooth(0, 0.35, t) * smooth(1, 0.65, t), (4, 512)).astype(np.float32), "fade", out)
-
-    # beams of light that turn behind an emblem
-    n = 512
+def draw_poster(out):
+    # the rays that turn behind an emblem, 16 of them
+    n = 1024
     y, x = (np.mgrid[0:n, 0:n].astype(np.float32) + 0.5) / n * 2 - 1
     r, a = np.sqrt(x * x + y * y), np.arctan2(y, x)
-    beams = 0.5 + 0.5 * np.cos(a * 12) + 0.35 * np.cos(a * 5 + 1.3) + 0.2 * np.cos(a * 19 + 0.4)
-    sheet(rgb("#FFFFFF"), (np.clip(beams, 0, 1.4) / 1.4 * smooth(1.0, 0.25, r) * smooth(0.02, 0.2, r)).astype(np.float32), "beams", out)
+    # the edge of a ray is a pixel wide wherever it is
+    rays = np.clip(np.sin(a * 16) * r * n / 32 + 0.5, 0, 1)
+    save(grey(np.float32(1), (rays * smooth(1.0, 0.97, r)).astype(np.float32)), "rays", out)
+
+    # the print of a poster over them: dark corners, and dots that grow towards the edges
+    w, h = POSTER[0] * 2, POSTER[1] * 2
+    y, x = np.mgrid[0:h, 0:w].astype(np.float32) + 0.5
+    off = np.sqrt(((x - w / 2) / (w / 2)) ** 2 + ((y - h * 0.44) / (h / 2)) ** 2)
+    step = 15.0
+    u, v = (x + y) / math.sqrt(2) / step, (x - y) / math.sqrt(2) / step
+    dot = np.sqrt((u - np.round(u)) ** 2 + (v - np.round(v)) ** 2)
+    size = 0.58 * smooth(0.55, 1.45, off)
+    dots = np.clip((size - dot) * step + 0.5, 0, 1) * (size > 0.02)
+    shade = np.maximum(0.62 * smooth(0.45, 1.5, off), 0.42 * dots + 0.45 * smooth(0.45, 1.5, off))
+    save(grey(np.float32(0), shade.astype(np.float32)), "print", out)
+
+
+def draw_chip(out):
+    """A colour to pick: a plate without two of its corners, white where the colour comes through"""
+    k, n, c = 8, 64, 14
+    def shape(off):
+        cut = c + off * (math.sqrt(2) - 1)
+        points = [(cut, off), (n - off, off), (n - off, n - cut), (n - cut, n - off), (off, n - off), (off, cut)]
+        image = Image.new("L", (n * k, n * k), 0)
+        ImageDraw.Draw(image).polygon([(x * k, y * k) for x, y in points], fill=255)
+        return np.asarray(image.resize((n, n), Image.BOX), np.float32) / 255
+
+    whole, face = shape(0), shape(3)
+    y = np.linspace(0, 1, n, dtype=np.float32)[:, None]
+    edge = 0.78 - 0.40 * y
+    save(grey(edge * (1 - face) + face, whole), "chip", out)
+
+
+def draw_seal(ui, out):
+    """The seal of the Federation from the loading screen, on dark glass"""
+    picture = Image.open(ui / "loading_background.png").convert("RGB")
+    n, side = 1120, 296
+    middle = (960, 506.5)
+    crop = picture.crop((round(middle[0] - side / 2), round(middle[1] - side / 2), round(middle[0] + side / 2), round(middle[1] + side / 2)))
+    crop = crop.resize((n, n), Image.LANCZOS)
+    y, x = (np.mgrid[0:n, 0:n].astype(np.float32) + 0.5) - n / 2
+    mask = np.clip(141.5 * n / side - np.sqrt(x * x + y * y) + 0.5, 0, 1)
+    data = np.dstack([np.asarray(crop, np.float32), mask * 255])
+    save(Image.fromarray((data + 0.5).astype(np.uint8), "RGBA").resize((192, 192), Image.LANCZOS), "seal", out)
 
 
 # ------------------------------------------------------------------------------------------------------------------ files
 
-LICENSE = """- files: [{files}]
+LICENSE = """- files: [{ours}]
   license: "Custom"
   copyright: "(c) Starborne Troopers. All rights reserved."
   source: "https://github.com/Starborne-Troopers-SS14/Starborne-Troopers-SS14"
+
+- files: [{theirs}]
+  license: "Custom"
+  copyright: "Made from Starship Troopers: Terran Command art, © The Artistocrats / Slitherine / Sony Pictures. Used with permission."
+  source: "https://store.steampowered.com/app/1202130/"
 """
 
 
@@ -501,23 +523,48 @@ def emblem_files(job):
         save(image.resize((width, round(width / RATIO)), Image.LANCZOS), f"tier_{tier}_{width}", out)
 
 
+def two_tone(mask, width):
+    """An icon in the manner of the options menu: a bright outline around a darker body, to be coloured"""
+    small = mask.resize((256, 256), Image.LANCZOS)
+    body = small
+    for _ in range(4):
+        body = body.filter(ImageFilter.MinFilter(5))
+    value = 1 - 0.40 * np.asarray(body.resize((width, width), Image.LANCZOS), np.float32) / 255
+    return grey(value, np.asarray(mask.resize((width, width), Image.LANCZOS), np.float32) / 255)
+
+
 def main():
-    out = Path(sys.argv[1]) / "Resources/Textures/_ST14/Interface/Support"
+    root = Path(sys.argv[1]) / "Resources/Textures/_ST14/Interface"
+    ui, out = root / "Hub/UI", root / "Support"
     out.mkdir(parents=True, exist_ok=True)
     with ProcessPoolExecutor(5) as pool:
         list(pool.map(emblem_files, [(tier, out) for tier in range(5)]))
 
     for draw in ICONS:
-        mask = icon(draw)
         for width in ICON_WIDTHS:
-            small = mask.resize((width, width), Image.LANCZOS)
-            white = Image.new("L", small.size, 255)
-            save(Image.merge("RGBA", (white, white, white, small)), f"icon_{draw.__name__}_{width}", out)
+            save(two_tone(icon(draw), width), f"icon_{draw.__name__}_{width}", out)
 
-    draw_sheets(out)
-    names = ", ".join(f'"{p.name}"' for p in sorted(out.glob("*.png")))
-    (out / "attributions.yml").write_text(LICENSE.format(files=names), encoding="utf-8", newline="\n")
-    print(len(list(out.glob("*.png"))), "pictures in", out)
+    # the tabs of the bar, in the gold of the icons there
+    for draw in TABS:
+        mark = np.asarray(two_tone(icon(draw), 104), np.float32) / 255
+        t = ((1 - mark[..., :1]) / 0.40).clip(0, 1)
+        gold = rgb("#E2CC7E") * (1 - t) + rgb("#A1903F") * t
+        save(Image.fromarray((np.dstack([gold, mark[..., 3]]) * 255 + 0.5).astype(np.uint8), "RGBA"), f"tab_{draw.__name__}", out)
+
+    window = Image.open(ui / "window_style.png")
+    for tier, kind in enumerate(WINDOWS, 1):
+        save(recast(window, kind), f"window_{tier}", out)
+
+    draw_poster(out)
+    draw_chip(out)
+    draw_seal(ui, out)
+
+    made = [p.name for p in sorted(out.glob("*.png"))]
+    theirs = [n for n in made if n.startswith(("window_", "tier_")) or n in ("seal.png", "tab_eagle.png")]
+    ours = [n for n in made if n not in theirs]
+    names = [", ".join(f'"{n}"' for n in group) for group in (ours, theirs)]
+    (out / "attributions.yml").write_text(LICENSE.format(ours=names[0], theirs=names[1]), encoding="utf-8", newline="\n")
+    print(len(made), "pictures in", out)
 
 
 if __name__ == "__main__":

@@ -54,6 +54,12 @@
   kind: source
   path: "/Textures/_ST14/Shaders/support_color.swsl"
 
+# the ghost of a supporter in any colour, see ST14GhostColorSystem
+- type: shader
+  id: ST14Ghost
+  kind: source
+  path: "/Textures/_ST14/Shaders/ghost.swsl"
+
 # cracks of a wall the bugs are breaking down, see ST14WallCracksSystem
 - type: shader
   id: ST14WallCracks

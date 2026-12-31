@@ -1,5 +1,6 @@
 using System.Numerics;
 using System.Text;
+using Content.Client._ST14.MainHub.Galaxy;
 using Robust.Client.Graphics;
 using Robust.Client.ResourceManagement;
 using Robust.Client.UserInterface;
@@ -15,20 +16,17 @@ public enum ST14TextAlign : byte
 }
 
 /// <summary>
-/// Pictures and colours of the support menu and the way its parts are drawn: everything is laid out in units of the
-/// 1920x1080 canvas and drawn with the scale of the canvas, so the menu keeps its proportions in any window. The pictures
-/// come from Tools/_ST14/gen_support_art.py
+/// Pictures and colours of the support menu and the way its parts are drawn. The frames, plates and leather are those of the
+/// main menu and the lobby, only everything here is laid out in units of the 1920x1080 canvas and drawn with the scale of the
+/// canvas, so the menu keeps its proportions in any window. Its own pictures come from Tools/_ST14/gen_support_art.py
 /// </summary>
 public static class ST14SupportArt
 {
     private const string Dir = "/Textures/_ST14/Interface/Support/";
     private const string ShadowPath = "/Textures/_ST14/Interface/Lobby/soft_glow.png";
+    private const string StandPath = "/Textures/_ST14/Interface/Lobby/pedestal.png";
 
     private static readonly ProtoId<ShaderPrototype> GlowShader = "ST14SupportGlow";
-
-    // pixels of a sheet: its cut corner, and how far from its edge the part that stretches begins
-    private const float CornerPixels = 48;
-    private const float PatchPixels = 56;
 
     // from the smallest, there are no mipmaps
     private static readonly int[] EmblemWidths = { 200, 400, 800 };
@@ -42,17 +40,23 @@ public static class ST14SupportArt
     /// <summary>
     /// How much of the width of its picture the emblem of a tier takes up, the rest is empty on both sides
     /// </summary>
-    public static readonly float[] EmblemWidth = { 0.40f, 0.40f, 0.40f, 0.66f, 0.94f };
+    public static readonly float[] EmblemWidth = { 0.50f, 0.50f, 0.50f, 0.76f, 0.98f };
 
     public static readonly Color Text = Color.FromHex("#F1EAD8");
-    public static readonly Color Body = Color.FromHex("#B9B19E");
-    public static readonly Color Dim = Color.FromHex("#938D7D");
-    public static readonly Color Gold = Color.FromHex("#F7D68C");
-    public static readonly Color Orange = Color.FromHex("#FFB445");
-    public static readonly Color OnOrange = Color.FromHex("#221304");
-    public static readonly Color Quiet = Color.FromHex("#444956");
+    public static readonly Color Body = Color.FromHex("#CFC5AA");
+    public static readonly Color Dim = Color.FromHex("#A69C80");
+    public static readonly Color Gold = ST14HubStyle.GoldLight;
     public static readonly Color Good = Color.FromHex("#A3E08F");
-    public static readonly Color Tile = Color.FromHex("#262A34");
+
+    /// <summary>
+    /// The light on the rim of the stand of a soldier
+    /// </summary>
+    public static readonly Color Rim = new(0.36f, 0.75f, 0.9f);
+
+    /// <summary>
+    /// Black glass of the fields and lists of the lobby
+    /// </summary>
+    public static readonly Color Field = Color.FromHex("#0E0D0B");
 
     public static Texture Tex(IResourceCache cache, string name)
     {
@@ -69,17 +73,15 @@ public static class ST14SupportArt
     }
 
     /// <summary>
-    /// The shader of <see cref="DrawGlow"/>: a round light, or one that fades out to the right
+    /// The shader of <see cref="DrawGlow"/>
     /// </summary>
-    public static ShaderInstance Glow(IPrototypeManager protoMan, bool side = false)
+    public static ShaderInstance Glow(IPrototypeManager protoMan)
     {
-        var shader = protoMan.Index(GlowShader).InstanceUnique();
-        shader.SetParameter("side", side);
-        return shader;
+        return protoMan.Index(GlowShader).Instance();
     }
 
     /// <summary>
-    /// A soft light that fills a box in pixels, its opacity is how bright it is
+    /// A soft round light that fills a box in pixels, its opacity is how bright it is
     /// </summary>
     public static void DrawGlow(this DrawingHandleScreen handle, ShaderInstance glow, UIBox2 box, Color color)
     {
@@ -117,30 +119,88 @@ public static class ST14SupportArt
         return widths[^1];
     }
 
+    #region Frames
+
+    // All of them are drawn with ScaleOf. The metal ends on the edge of the box they are drawn in, the shadow lies outside
+
     /// <summary>
-    /// A sheet whose cut corners are <paramref name="cut"/> canvas units wide. It is drawn with <see cref="ScaleOf"/>
+    /// The window of the main menu and the lobby, cast in the metal of a tier if there is one
     /// </summary>
-    public static StyleBoxTexture Sheet(IResourceCache cache, string name, float cut, Color? tint = null)
+    public static StyleBoxTexture Window(IResourceCache cache, int tier = 0)
     {
-        var box = new StyleBoxTexture
-        {
-            Texture = Tex(cache, name),
-            TextureScale = new Vector2(cut / CornerPixels),
-            Modulate = tint ?? Color.White,
-        };
-        box.SetPatchMargin(StyleBox.Margin.All, PatchPixels);
+        var box = ST14HubStyle.Patch(cache, "window_style.png", 88, 93, 94, 49);
+        if (tier > 0)
+            box.Texture = Tex(cache, $"window_{tier}");
+
+        (box.ExpandMarginLeft, box.ExpandMarginTop, box.ExpandMarginRight, box.ExpandMarginBottom) = (3, 2, 6, 2);
         return box;
     }
 
     /// <summary>
-    /// A small plate with round corners, for icons and colours
+    /// The metal plate with a cut corner of every button there
     /// </summary>
-    public static StyleBoxTexture TileBox(IResourceCache cache, Color? tint = null)
+    public static StyleBoxTexture Plate(IResourceCache cache, float size = 0.5f)
     {
-        var box = new StyleBoxTexture { Texture = Tex(cache, "tile"), TextureScale = new Vector2(0.5f), Modulate = tint ?? Color.White };
-        box.SetPatchMargin(StyleBox.Margin.All, 10);
+        var box = ST14HubStyle.MainButton(cache, Color.White);
+        box.TextureScale = new Vector2(size);
+        (box.ExpandMarginLeft, box.ExpandMarginTop) = (6 * size, 4 * size);
+        (box.ExpandMarginRight, box.ExpandMarginBottom) = (12 * size, 12 * size);
         return box;
     }
+
+    /// <summary>
+    /// The leather plate of the lists and icons, a hot one has a golden light inside its edge
+    /// </summary>
+    public static StyleBoxTexture Leather(IResourceCache cache, bool hot = false, float size = 0.5f)
+    {
+        var box = ST14HqArt.Tile(cache, hot);
+        box.TextureScale = new Vector2(size);
+        return box;
+    }
+
+    /// <summary>
+    /// The thin silver frame around the pictures of the mode selection, the picture goes over its middle
+    /// </summary>
+    public static StyleBoxTexture PictureFrame(IResourceCache cache)
+    {
+        var box = new StyleBoxTexture { Texture = ST14HubStyle.WarTex(cache, "card_frame.png"), TextureScale = new Vector2(0.5f) };
+        box.SetPatchMargin(StyleBox.Margin.All, 8);
+        return box;
+    }
+
+    /// <summary>
+    /// A small plate without two of its corners in any colour, to pick one
+    /// </summary>
+    public static StyleBoxTexture Chip(IResourceCache cache)
+    {
+        var box = new StyleBoxTexture { Texture = Tex(cache, "chip"), TextureScale = new Vector2(0.5f) };
+        box.SetPatchMargin(StyleBox.Margin.All, 18);
+        return box;
+    }
+
+    /// <summary>
+    /// The lit stand of the soldier in the lobby: a disc with a light rim, its middle and width are in pixels
+    /// </summary>
+    public static void DrawStand(this DrawingHandleScreen handle, IResourceCache cache, ShaderInstance glow, Vector2 middle, float width, Color rim)
+    {
+        var half = new Vector2(width / 2, width / 8);
+        var disc = cache.GetResource<TextureResource>(StandPath).Texture;
+        handle.DrawGlow(glow, new UIBox2(middle - half * 1.5f, middle + half * 1.5f), rim.WithAlpha(0.22f));
+        handle.DrawTextureRect(disc, new UIBox2(middle - half, middle + half), Color.White.WithAlpha(0.9f));
+        handle.DrawTextureRect(disc, new UIBox2(middle - half, middle + half), rim.WithAlpha(0.45f));
+    }
+
+    /// <summary>
+    /// Black glass with a thin gold edge, like the text fields of the lobby
+    /// </summary>
+    public static void DrawField(this DrawingHandleScreen handle, UIBox2 box, float scale, float gold = 0.35f)
+    {
+        var edge = MathF.Max(1, MathF.Round(1.2f * scale));
+        handle.DrawRect(box, Color.InterpolateBetween(Field, ST14HubStyle.Gold, gold));
+        handle.DrawRect(new UIBox2(box.Left + edge, box.Top + edge, box.Right - edge, box.Bottom - edge), Field);
+    }
+
+    #endregion
 
     /// <summary>
     /// Screen pixels to a unit of the canvas the control lies on
@@ -211,11 +271,12 @@ public static class ST14SupportArt
     }
 
     /// <summary>
-    /// Draws a line of text at a point in canvas units, its capitals centred on the height of the point or standing on it.
-    /// The text gets smaller when it is wider than <paramref name="room"/>. Returns the width it takes up in canvas units
+    /// Draws a line of text at a point in canvas units, its capitals centred on the height of the point. The text gets smaller
+    /// when it is wider than <paramref name="room"/>. With an outline it stands out from metal, like all text on the plates of
+    /// the main menu. Returns the width it takes up in canvas units
     /// </summary>
     public static float DrawLine(this DrawingHandleScreen handle, Control on, IResourceCache cache, ST14HubFont font, float size, string text,
-        Vector2 at, Color color, ST14TextAlign align = ST14TextAlign.Left, float room = 0, bool onBaseline = false)
+        Vector2 at, Color color, ST14TextAlign align = ST14TextAlign.Left, float room = 0, bool outline = false)
     {
         var scale = ScaleOf(on);
         if (text.Length == 0 || scale <= 0)
@@ -232,8 +293,9 @@ public static class ST14SupportArt
         };
 
         // whole pixels keep the letters sharp
-        var baseline = MathF.Round(at.Y * scale + (onBaseline ? 0 : capital / 2f));
-        handle.DrawString(drawn, new Vector2(MathF.Round(left), baseline - drawn.GetAscent(on.UIScale)), text, on.UIScale, color);
+        var baseline = MathF.Round(at.Y * scale + capital / 2f);
+        TextOutline? dark = outline ? new TextOutline(MathF.Max(1, 1.5f * scale / on.UIScale), ST14HubStyle.TextShadow) : null;
+        handle.DrawString(drawn, new Vector2(MathF.Round(left), baseline - drawn.GetAscent(on.UIScale)), text, on.UIScale, color, dark);
         return width / scale;
     }
 

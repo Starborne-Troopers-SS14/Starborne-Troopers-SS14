@@ -130,7 +130,7 @@ public sealed partial class ST14LobbyScreen : Control
         AddChild(_settings);
 
         // the support screen of the main menu, also reachable from the lobby
-        _support.OnBack += () => _support.Visible = false;
+        _support.OnBack += () => ShowSupport(false);
         AddChild(_support);
 
         // no side in the war yet: the choice over everything, it cannot be skipped
@@ -164,6 +164,16 @@ public sealed partial class ST14LobbyScreen : Control
         }
 
         return false;
+    }
+
+    /// <summary>
+    /// The support screen covers everything, the picture of the lobby under it is not drawn meanwhile
+    /// </summary>
+    private void ShowSupport(bool show)
+    {
+        _support.Visible = show;
+        _lobbyScene.Visible = !show && !_editorShown;
+        _editorScene.Visible = !show && _editorShown;
     }
 
     /// <summary>
@@ -236,7 +246,7 @@ public sealed partial class ST14LobbyScreen : Control
             StyleClasses = { "ButtonBig" },
             ModulateSelfOverride = ST14HubStyle.Orange,
         };
-        support.OnPressed += _ => _support.Visible = true;
+        support.OnPressed += _ => ShowSupport(true);
         buttons.Insert(0, support);
         buttons.AddRange(_lobby.HeaderContainer.Children.Where(c => c is BaseButton).ToList());
         // leaving the server is only in the main menu

@@ -1,3 +1,4 @@
+using Content.Client._ST14.Supporter; // ST14
 using Content.Client.Movement.Systems;
 using Content.Shared.Actions;
 using Content.Shared.Chat;
@@ -20,6 +21,7 @@ namespace Content.Client.Ghost
         [Dependency] private ContentEyeSystem _contentEye = default!;
         [Dependency] private SpriteSystem _sprite = default!;
         [Dependency] private SharedNightVisionSystem _nv = default!;
+        [Dependency] private ST14GhostColorSystem _ghostColor = default!; // ST14
 
         [Dependency] private EntityQuery<NightVisionComponent> _nightVisionQuery;
 
@@ -129,7 +131,7 @@ namespace Content.Client.Ghost
         [SubscribeLocalEvent]
         private void OnGhostState(EntityUid uid, GhostComponent component, ref AfterAutoHandleStateEvent args)
         {
-            _sprite.LayerSetColor(uid, 0, component.Color);
+            _ghostColor.Paint(uid, component.Color); // ST14: any colour can be seen on a ghost
 
             if (uid != _playerManager.LocalEntity)
                 return;

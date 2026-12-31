@@ -12,13 +12,19 @@ using Robust.Shared.Timing;
 namespace Content.Client._ST14.MainHub.Support;
 
 /// <summary>
-/// A perk in the list on the left: its icon, what is set right now and the tier it comes with
+/// A perk in the list on the left on a plate of leather: its icon, what is set right now and the tier it comes with. The open
+/// one has the golden light of the plates in the command table
 /// </summary>
 public sealed class ST14PerkRow : ContainerButton
 {
+    private const float IconMiddle = 46;
+    private const float TextLeft = 88;
+    private const float TierWidth = 50;
+
     private readonly IResourceCache _cache;
-    private readonly StyleBoxTexture _tile;
-    private readonly ShaderInstance _glow;
+    private readonly StyleBoxTexture _plate;
+    private readonly StyleBoxTexture _hotPlate;
+    private readonly StyleBoxTexture _chip;
     private readonly string _icon;
     private readonly string _title;
     private readonly int _tier;
@@ -34,11 +40,12 @@ public sealed class ST14PerkRow : ContainerButton
     public string Value = string.Empty;
     public Color? Chip;
 
-    public ST14PerkRow(IResourceCache cache, IPrototypeManager protoMan, string icon, string title, int tier)
+    public ST14PerkRow(IResourceCache cache, string icon, string title, int tier)
     {
         _cache = cache;
-        _glow = ST14SupportArt.Glow(protoMan, true);
-        _tile = ST14SupportArt.TileBox(cache);
+        _plate = ST14SupportArt.Leather(cache);
+        _hotPlate = ST14SupportArt.Leather(cache, true);
+        _chip = ST14SupportArt.Chip(cache);
         _icon = icon;
         _title = title;
         _tier = tier;
@@ -74,48 +81,50 @@ public sealed class ST14PerkRow : ContainerButton
 
         var size = PixelSize / scale;
         var middle = size.Y / 2;
-        var bright = Locked ? 0.55f + 0.25f * MathF.Max(_lit, _on) : 1f;
+        var bright = Locked ? 0.62f + 0.30f * MathF.Max(_lit, _on) : 1f;
 
-        // light that fades out to the right, and a gold edge on the open one
-        handle.DrawGlow(_glow, PixelSizeBox, ST14SupportArt.Faint(ST14SupportArt.Gold, MathF.Max(0.32f * _on, 0.17f * _lit)));
+        _plate.Modulate = ST14SupportArt.Brighter(Color.White, 0.84f + 0.16f * _lit);
+        _plate.Draw(handle, PixelSizeBox, scale);
         if (_on > 0.01f)
-            handle.DrawRect(ST14SupportArt.Box(scale, 0, middle - middle * _on, 4, size.Y * _on), ST14SupportArt.Gold);
-
-        _tile.Modulate = Color.InterpolateBetween(ST14SupportArt.Tile, ST14SupporterTiers.Colors[_tier], 0.12f + 0.12f * _on).WithAlpha(bright);
-        _tile.Draw(handle, ST14SupportArt.Box(scale, 20, middle - 25, 50, 50), scale);
-        handle.DrawIcon(this, _cache, _icon, new Vector2(45, middle), 32, Color.White.WithAlpha(bright));
-
-        const float left = 90;
-        var room = size.X - left - 84;
-        handle.DrawLine(this, _cache, ST14HubFont.TextSemiBold, 21, _title, new Vector2(left, middle - 13), ST14SupportArt.Text.WithAlpha(bright), room: room);
-
-        var x = left;
-        if (Chip is { } chip)
         {
-            _tile.Modulate = chip.WithAlpha(bright);
-            _tile.Draw(handle, ST14SupportArt.Box(scale, x, middle + 6, 18, 18), scale * 0.7f);
-            x += 27;
+            _hotPlate.Modulate = Color.White.WithAlpha(_on);
+            _hotPlate.Draw(handle, PixelSizeBox, scale);
         }
 
-        handle.DrawLine(this, _cache, ST14HubFont.TextMedium, 16, Value, new Vector2(x, middle + 15), ST14SupportArt.Dim.WithAlpha(bright), room: room - x + left);
+        handle.DrawIcon(this, _cache, _icon, new Vector2(IconMiddle, middle), 38, ST14SupportArt.Gold.WithAlpha(bright));
+
+        var room = size.X - TextLeft - TierWidth - 32;
+        var title = Color.InterpolateBetween(ST14SupportArt.Text, ST14SupportArt.Gold, _on);
+        handle.DrawLine(this, _cache, ST14HubFont.TextSemiBold, 21, _title, new Vector2(TextLeft, middle - 13), title.WithAlpha(bright), room: room);
+
+        var x = TextLeft;
+        if (Chip is { } chip)
+        {
+            _chip.Modulate = chip.WithAlpha(bright);
+            _chip.Draw(handle, ST14SupportArt.Box(scale, x, middle + 6, 18, 18), scale * 0.5f);
+            x += 26;
+        }
+
+        handle.DrawLine(this, _cache, ST14HubFont.TextMedium, 16, Value, new Vector2(x, middle + 15), ST14SupportArt.Dim.WithAlpha(bright), room: room - x + TextLeft);
 
         // the tier it belongs to
-        _tile.Modulate = ST14SupportArt.Faint(Color.White, 0.10f);
-        _tile.Draw(handle, ST14SupportArt.Box(scale, size.X - 66, middle - 16, 48, 32), scale);
-        handle.DrawLine(this, _cache, ST14HubFont.Bold, 16, ST14SupporterTiers.Numerals[_tier], new Vector2(size.X - 42, middle),
+        var box = ST14SupportArt.Box(scale, size.X - TierWidth - 18, middle - 17, TierWidth, 34);
+        handle.DrawField(box, scale, 0.30f * bright);
+        handle.DrawLine(this, _cache, ST14HubFont.Bold, 17, ST14SupporterTiers.Numerals[_tier], new Vector2(size.X - 18 - TierWidth / 2, middle),
             ST14SupporterTiers.Colors[_tier].WithAlpha(bright), ST14TextAlign.Center);
     }
 }
 
 /// <summary>
-/// Foot of the tools: whether the perk works, that a change was kept, or how to get it
+/// The striped foot of the tools, like that of the settings: whether the perk works, that a change was kept, or how to get it
 /// </summary>
 public sealed class ST14PerkState : Control
 {
-    private const float ButtonWidth = 156;
+    private const float ButtonWidth = 168;
+    private const string StripesPath = "/Textures/Interface/Nano/stripeback.svg.96dpi.png";
 
     private readonly IResourceCache _cache;
-    private readonly StyleBoxTexture _plate;
+    private readonly StyleBoxTexture _stripes;
     private readonly ST14SupportButton _button;
     private Color _color;
     private string _icon = "tick";
@@ -130,12 +139,20 @@ public sealed class ST14PerkState : Control
     public ST14PerkState(IResourceCache cache)
     {
         _cache = cache;
-        _plate = ST14SupportArt.Sheet(cache, "foot", 24);
+        _stripes = new StyleBoxTexture
+        {
+            Texture = cache.GetResource<TextureResource>(StripesPath).Texture,
+            Mode = StyleBoxTexture.StretchMode.Tile,
+        };
         var canvas = new ST14CanvasLayout();
         AddChild(canvas);
-        _button = new ST14SupportButton(cache, Loc.GetString("st14-support-subscribe").ToUpperInvariant(), true, 14) { FontSize = 17 };
+        _button = new ST14SupportButton(cache, Loc.GetString("st14-support-subscribe").ToUpperInvariant(), corner: 0.4f)
+        {
+            FontSize = 20,
+            Tint = ST14HubStyle.Orange,
+        };
         _button.OnPressed += _ => OnSubscribe?.Invoke();
-        canvas.AddAt(_button, new Vector2(1, 0.5f), new Vector2(-32, 0), new Vector2(ButtonWidth, 50), new Vector2(1, 0.5f));
+        canvas.AddAt(_button, new Vector2(1, 0.5f), new Vector2(-16, 0), new Vector2(ButtonWidth, 50), new Vector2(1, 0.5f));
     }
 
     public void Show(string icon, Color color, string title, string text, bool subscribe)
@@ -171,29 +188,30 @@ public sealed class ST14PerkState : Control
 
         var size = PixelSize / scale;
         var flash = Math.Clamp(1 - _kept / 0.9f, 0, 1);
-        _plate.Modulate = ST14SupportArt.Faint(_color, 0.13f + 0.27f * flash);
-        _plate.Draw(handle, PixelSizeBox, scale);
-        handle.DrawRect(ST14SupportArt.Box(scale, 0, 0, size.X, 1.5f), ST14SupportArt.Faint(_color, 0.5f + 0.4f * flash));
+        _stripes.Draw(handle, PixelSizeBox, scale);
+        handle.DrawRect(PixelSizeBox, ST14SupportArt.Faint(_color, 0.10f + 0.30f * flash));
+        handle.DrawRect(ST14SupportArt.Box(scale, 0, 0, size.X, 1.5f), ST14SupportArt.Faint(_color, 0.6f + 0.4f * flash));
 
         var middle = size.Y / 2;
-        handle.DrawIcon(this, _cache, _icon, new Vector2(48, middle), 28 * (1 + 0.25f * flash), _color);
-        var room = size.X - 80 - (_button.Visible ? ButtonWidth + 50 : 30);
-        handle.DrawLine(this, _cache, ST14HubFont.TextSemiBold, 19, _title, new Vector2(80, middle - 12), _color, room: room);
-        handle.DrawLine(this, _cache, ST14HubFont.TextMedium, 16, _text, new Vector2(80, middle + 14), ST14SupportArt.Body, room: room);
+        handle.DrawIcon(this, _cache, _icon, new Vector2(36, middle), 32 * (1 + 0.25f * flash), _color);
+        const float left = 68;
+        var room = size.X - left - (_button.Visible ? ButtonWidth + 32 : 20);
+        handle.DrawLine(this, _cache, ST14HubFont.TextSemiBold, 20, _title, new Vector2(left, middle - 12), _color, room: room);
+        handle.DrawLine(this, _cache, ST14HubFont.TextMedium, 16, _text, new Vector2(left, middle + 14), ST14SupportArt.Body, room: room);
     }
 }
 
 /// <summary>
-/// What there is to know about a perk that needs no tools: a few plates under each other, with an icon or the emblem of
-/// the tier it is about
+/// What there is to know about a perk that needs no tools: a few plates of leather under each other, with an icon or the
+/// emblem of the tier it is about
 /// </summary>
 public sealed class ST14PerkFacts : Control
 {
-    private const float Gap = 12;
+    private const float Gap = 10;
     private const float TextSize = 18;
 
     private readonly IResourceCache _cache;
-    private readonly StyleBoxTexture _tile;
+    private readonly StyleBoxTexture _plate;
     private readonly float _height;
     private readonly (string Icon, int Tier, string Text)[] _facts;
     private readonly List<string>[] _lines;
@@ -205,7 +223,7 @@ public sealed class ST14PerkFacts : Control
     public ST14PerkFacts(IResourceCache cache, float height, params (string Icon, int Tier, string Text)[] facts)
     {
         _cache = cache;
-        _tile = ST14SupportArt.TileBox(cache);
+        _plate = ST14SupportArt.Leather(cache);
         _height = height;
         _facts = facts;
         _lines = new List<string>[facts.Length];
@@ -223,21 +241,20 @@ public sealed class ST14PerkFacts : Control
         for (var i = 0; i < _facts.Length; i++)
         {
             var (icon, tier, text) = _facts[i];
-            var left = tier > 0 ? 150f : 88f;
+            var left = tier > 0 ? 168f : 88f;
             if (_wrappedAt != PixelSize.X || _lines[i] == null)
-                _lines[i] = ST14SupportArt.Wrap(this, _cache, ST14HubFont.TextMedium, TextSize, text, width - left - 16);
+                _lines[i] = ST14SupportArt.Wrap(this, _cache, ST14HubFont.TextMedium, TextSize, text, width - left - 18);
 
             var top = i * (_height + Gap);
             var middle = top + _height / 2;
-            _tile.Modulate = Color.FromHex("#1B1E26");
-            _tile.Draw(handle, ST14SupportArt.Box(scale, 0, top, width, _height), scale);
+            _plate.Draw(handle, ST14SupportArt.Box(scale, 0, top, width, _height), scale);
 
             var lines = _lines[i];
             var y = middle - (lines.Count - 1) * 12;
             if (tier > 0)
             {
-                var emblem = 120 * scale;
-                var corner = (new Vector2(75, middle) * scale - new Vector2(emblem, emblem / ST14SupportArt.EmblemRatio) / 2).Rounded();
+                var emblem = 140 * scale;
+                var corner = (new Vector2(85, middle) * scale - new Vector2(emblem, emblem / ST14SupportArt.EmblemRatio) / 2).Rounded();
                 handle.DrawTextureRect(ST14SupportArt.Emblem(_cache, tier, emblem),
                     UIBox2.FromDimensions(corner, new Vector2(emblem, emblem / ST14SupportArt.EmblemRatio).Rounded()));
                 y += 14;
@@ -245,7 +262,7 @@ public sealed class ST14PerkFacts : Control
             }
             else
             {
-                handle.DrawIcon(this, _cache, icon, new Vector2(46, middle), 34, ST14SupportArt.Gold);
+                handle.DrawIcon(this, _cache, icon, new Vector2(46, middle), 38, ST14SupportArt.Gold);
             }
 
             for (var l = 0; l < lines.Count; l++)
@@ -255,27 +272,6 @@ public sealed class ST14PerkFacts : Control
         }
 
         _wrappedAt = PixelSize.X;
-    }
-}
-
-/// <summary>
-/// A soft light as large as its box
-/// </summary>
-public sealed class ST14StageLight : Control
-{
-    private readonly ShaderInstance _glow;
-
-    public Color Color = Color.FromHex("#4A5E86").WithAlpha(0.30f);
-
-    public ST14StageLight(IPrototypeManager protoMan)
-    {
-        _glow = ST14SupportArt.Glow(protoMan);
-    }
-
-    protected override void Draw(DrawingHandleScreen handle)
-    {
-        base.Draw(handle);
-        handle.DrawGlow(_glow, PixelSizeBox, Color);
     }
 }
 
@@ -327,12 +323,14 @@ public sealed class ST14TileGrid : Container
 }
 
 /// <summary>
-/// One of several to pick from: a picture and a name. Pictures are drawn with <see cref="OnPicture"/>, in pixels of the tile
+/// One of several to pick from on a plate of leather: a picture and a name, the picked one has the golden light. Pictures are
+/// drawn with <see cref="OnPicture"/>, in pixels of the tile
 /// </summary>
 public sealed class ST14PickTile : ContainerButton
 {
     private readonly IResourceCache _cache;
-    private readonly StyleBoxTexture _tile;
+    private readonly StyleBoxTexture _plate;
+    private readonly StyleBoxTexture _hotPlate;
     private readonly bool _wide;
     private float _lit;
     private float _on;
@@ -349,7 +347,8 @@ public sealed class ST14PickTile : ContainerButton
     {
         _cache = cache;
         _wide = wide;
-        _tile = ST14SupportArt.TileBox(cache);
+        _plate = ST14SupportArt.Leather(cache, size: 0.4f);
+        _hotPlate = ST14SupportArt.Leather(cache, true, 0.4f);
         MuteSounds = true;
         RectClipContent = true;
         StyleBoxOverride = new StyleBoxEmpty();
@@ -381,39 +380,34 @@ public sealed class ST14PickTile : ContainerButton
         if (scale <= 0)
             return;
 
-        // the picked one has a gold edge around it
         var size = PixelSize / scale;
+        _plate.Modulate = ST14SupportArt.Brighter(Color.White, 0.84f + 0.16f * _lit);
+        _plate.Draw(handle, PixelSizeBox, scale);
         if (_on > 0.01f)
         {
-            _tile.Modulate = ST14SupportArt.Gold.WithAlpha(_on);
-            _tile.Draw(handle, PixelSizeBox, scale);
+            _hotPlate.Modulate = Color.White.WithAlpha(_on);
+            _hotPlate.Draw(handle, PixelSizeBox, scale);
         }
 
-        var edge = MathF.Max(1, MathF.Round(2 * scale));
-        var inside = new UIBox2(edge, edge, PixelSize.X - edge, PixelSize.Y - edge);
-        _tile.Modulate = Color.InterpolateBetween(Color.FromHex("#1B1E26"), Color.FromHex("#343A48"), MathF.Max(_lit * 0.7f, _on * 0.8f));
-        _tile.Draw(handle, inside, scale);
-
-        var color = Color.InterpolateBetween(ST14SupportArt.Body, ST14SupportArt.Text, MathF.Max(_lit, _on));
+        var color = Color.InterpolateBetween(Color.InterpolateBetween(ST14SupportArt.Body, ST14SupportArt.Text, _lit), ST14SupportArt.Gold, _on);
         if (_wide)
         {
-            // the picture stands in a darker frame
-            var side = size.Y - 16;
-            var frame = ST14SupportArt.Box(scale, 8, 8, side, side);
-            _tile.Modulate = Color.FromHex("#0D0F14");
-            _tile.Draw(handle, frame, scale);
+            // the picture stands in a field of black glass
+            var side = size.Y - 24;
+            var frame = ST14SupportArt.Box(scale, 14, 12, side, side);
+            handle.DrawField(frame, scale);
             OnPicture?.Invoke(handle, frame);
 
-            var left = side + 26;
+            var left = side + 32;
             var two = Text.Length > 0;
-            handle.DrawLine(this, _cache, ST14HubFont.TextSemiBold, 19, Title, new Vector2(left, size.Y / 2 - (two ? 12 : 0)), color, room: size.X - left - 16);
+            handle.DrawLine(this, _cache, ST14HubFont.TextSemiBold, 19, Title, new Vector2(left, size.Y / 2 - (two ? 12 : 0)), color, room: size.X - left - 18);
             if (two)
-                handle.DrawLine(this, _cache, ST14HubFont.TextMedium, 15, Text, new Vector2(left, size.Y / 2 + 14), ST14SupportArt.Dim, room: size.X - left - 16);
+                handle.DrawLine(this, _cache, ST14HubFont.TextMedium, 15, Text, new Vector2(left, size.Y / 2 + 14), ST14SupportArt.Dim, room: size.X - left - 18);
             return;
         }
 
-        OnPicture?.Invoke(handle, ST14SupportArt.Box(scale, 10, 6, size.X - 20, size.Y - 34));
-        handle.DrawLine(this, _cache, ST14HubFont.TextMedium, 15, Title, new Vector2(size.X / 2, size.Y - 17), color, ST14TextAlign.Center, size.X - 16);
+        OnPicture?.Invoke(handle, ST14SupportArt.Box(scale, 12, 8, size.X - 24, size.Y - 36));
+        handle.DrawLine(this, _cache, ST14HubFont.TextMedium, 15, Title, new Vector2(size.X / 2, size.Y - 18), color, ST14TextAlign.Center, size.X - 26);
     }
 }
 
