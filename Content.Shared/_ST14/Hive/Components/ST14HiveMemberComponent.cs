@@ -46,6 +46,9 @@ public sealed partial class ST14HiveMemberComponent : Component
     [DataField]
     public ProtoId<EmoteSoundsPrototype>? EmoteSounds;
 
+    /// <summary>
+    /// Its last cry. A bug without one dies with that of pain
+    /// </summary>
     [DataField]
     public SoundSpecifier? DeathSound;
 

@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.IO;
 using System.Linq;
 using System.Numerics;
 using Content.IntegrationTests.Fixtures;
@@ -111,12 +112,10 @@ public sealed class ST14SectorTest : GameTest
             var storm = entMan.EntityQuery<ST14SandstormWallComponent, TransformComponent>(true).Count(x => x.Item2.MapID == mapId);
             var points = entMan.EntityQuery<SpawnPointComponent, TransformComponent>(true).Where(x => x.Item2.MapID == mapId).Select(x => x.Item1.Job?.Id).ToList();
             var queens = entMan.EntityQuery<ST14SectorQueenSlotComponent, TransformComponent>(true).Count(x => x.Item2.MapID == mapId);
-            var gates = entMan.EntityQuery<ST14SectorGateComponent, TransformComponent>(true).Where(x => x.Item2.MapID == mapId).Select(x => x.Item1.Edge).ToList();
 
             Assert.Multiple(() =>
             {
                 Assert.That(storm, Is.GreaterThan(1000), "The storm does not run along the edges.");
-                Assert.That(gates, Is.Empty, "The template still has the old passages: every stretch of an edge crosses now.");
                 Assert.That(entMan.GetComponentOrNull<ParallaxComponent>(map.Value)?.Parallax, Is.EqualTo(SandstormSky),
                     "The template opens onto space instead of the sandstorm.");
                 Assert.That(points, Does.Contain("ST14Engineer"), "No landing points for the troopers.");
@@ -130,6 +129,65 @@ public sealed class ST14SectorTest : GameTest
             });
 
             entMan.DeleteEntity(map.Value);
+        });
+    }
+
+    /// <summary>
+    /// A map saved while there were passages on the edges of the sectors still loads, without them
+    /// </summary>
+    [Test]
+    public async Task OldPassagesAreGoneTest()
+    {
+        const string old = """
+            meta:
+              format: 7
+              category: Map
+              engineVersion: 266.0.0
+              forkId: ""
+              forkVersion: ""
+              time: 12/01/2026 00:00:00
+              entityCount: 2
+            maps:
+            - 1
+            grids: []
+            orphans: []
+            nullspace: []
+            tilemap:
+              0: Space
+            entities:
+            - proto: ""
+              entities:
+              - uid: 1
+                components:
+                - type: MetaData
+                  name: Old sector
+                - type: Transform
+                - type: Map
+                - type: GridTree
+                - type: Broadphase
+                - type: OccluderTree
+            - proto: ST14SectorGateEast
+              entities:
+              - uid: 2
+                components:
+                - type: Transform
+                  pos: 0.5,0.5
+                  parent: 1
+                - type: ST14SectorGate
+                  edge: 3
+            ...
+
+            """;
+
+        var server = Pair.Server;
+        await server.WaitAssertion(() =>
+        {
+            Assert.That(server.System<MapLoaderSystem>().TryLoadGeneric(new StringReader(old), "old sector", out var result), "An old map does not load.");
+            Assert.That(result!.Entities, Is.EquivalentTo(result.Maps.Select(m => m.Owner)), "The passage is still there.");
+            foreach (var map in result.Maps)
+            {
+                server.EntMan.DeleteEntity(map);
+            }
         });
     }
 

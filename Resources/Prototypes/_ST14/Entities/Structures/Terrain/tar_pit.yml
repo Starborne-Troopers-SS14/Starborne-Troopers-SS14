@@ -11,6 +11,9 @@
     drawdepth: FloorObjects
     layers:
     - state: puddle
+  - type: Tag
+    tags:
+    - HideContextMenu
 
 - type: entity
   parent: ST14BaseTerrainPuddle

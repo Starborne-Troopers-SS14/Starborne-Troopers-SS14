@@ -51,8 +51,10 @@
     shoes: ST14ClothingShoesCombatBoots
     back: ST14ClothingBackpack
     pocket1: ST14WeaponPistolPeacemaker
-    pocket2: ST14MagazinePeacemaker
+    pocket2: ST14Flashlight
   storage:
+    belt:
+    - ST14MagazinePeacemaker
     back:
     - ST14ClothingOuterCoatFormalJacket
     - ST14MagazinePeacemaker

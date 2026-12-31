@@ -37,5 +37,7 @@ public static class ST14RetiredComponents
         "ST14TrenchRot",
         "ST14Decay",
         "ST14MaintenanceProvider",
+
+        "ST14SectorGate", // the passages between the sectors, any stretch of an edge leads over now
     };
 }

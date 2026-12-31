@@ -1,4 +1,5 @@
 using System.Numerics;
+using Content.Client._ST14.Caves; // ST14
 using Content.Shared.Light.Components;
 using Content.Shared.Light.EntitySystems;
 using Content.Shared.Maps;
@@ -21,6 +22,7 @@ public sealed partial class RoofOverlay : Overlay
     private readonly SharedRoofSystem _roof = default!;
     private readonly SharedTransformSystem _xformSystem;
     private readonly TurfSystem _turf;
+    private readonly ST14CaveSightSystem _caveSight; // ST14
 
     private List<Entity<MapGridComponent>> _grids = new();
 
@@ -38,6 +40,7 @@ public sealed partial class RoofOverlay : Overlay
         _roof = _entManager.System<SharedRoofSystem>();
         _xformSystem = _entManager.System<SharedTransformSystem>();
         _turf = _entManager.System<TurfSystem>();
+        _caveSight = _entManager.System<ST14CaveSightSystem>(); // ST14
 
         ZIndex = ContentZIndex;
     }
@@ -60,6 +63,7 @@ public sealed partial class RoofOverlay : Overlay
         _mapSystem.FindGridsIntersecting(args.MapId, bounds, ref _grids, approx: true, includeMap: true);
         var lightScale = viewport.LightRenderTarget.Size / (Vector2) viewport.Size;
         var scale = viewport.RenderScale / (Vector2.One / lightScale);
+        var sight = _caveSight.Under(args.MapUid); // ST14: the hive sees in the dark of its caves
 
         worldHandle.RenderInRenderTarget(target,
             () =>
@@ -128,7 +132,7 @@ public sealed partial class RoofOverlay : Overlay
                         }
 
                         var local = _lookup.GetLocalBounds(tileRef, grid.Comp.TileSize);
-                        worldHandle.DrawRect(local, color.Value);
+                        worldHandle.DrawRect(local, sight ?? color.Value); // ST14: sight
                     }
                 }
             }, null);

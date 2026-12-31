@@ -30,6 +30,7 @@
     belt: ST14ClothingBeltStandard
     shoes: ST14ClothingShoesCombatBoots
     back: ST14ClothingBackpack
+    pocket2: ST14Flashlight
   inhand:
   - ST14WeaponRifleMoritaRifle
   storage:
@@ -65,6 +66,7 @@
     belt: ST14ClothingBeltStandard
     shoes: ST14ClothingShoesCombatBoots
     back: ST14ClothingBackpack
+    pocket2: ST14Flashlight
   inhand:
   - ST14WeaponRifleEPulse44
   storage:
@@ -101,6 +103,7 @@
     belt: ST14ClothingBeltStandard
     shoes: ST14ClothingShoesCombatBoots
     back: ST14ClothingBackRadioPack
+    pocket2: ST14Flashlight
   inhand:
   - ST14WeaponRifleMoritaCarbine
   storage:

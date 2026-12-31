@@ -514,6 +514,16 @@
     baseWalkSpeed: 0
     baseSprintSpeed: 0
   - type: ST14HiveQueen
+    painSound:
+      collection: ST14BugQueenPain
+      params:
+        volume: -2
+        pitch: 0.75
+    deathSound:
+      collection: ST14BugQueenDeath
+      params:
+        volume: 2
+        pitch: 0.7
 
 - type: entity
   parent: SpawnPointJobBase
